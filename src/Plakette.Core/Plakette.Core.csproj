@@ -116,40 +116,41 @@
   <!-- Versionen wie Avalonia 12.1.6 (SkiaSharp 3.119.4), damit die App nur eine Fassung lädt. Native Skia-Bibliotheken
        bringt in der App Avalonia.Skia mit, unter Linux zusätzlich Plakette.Platform.Linux. -->
   <ItemGroup>
-    <PackageReference Include="SkiaSharp" Version="3.119.4" />
-    <PackageReference Include="ZXingCpp" Version="0.5.3" />
+    <PackageReference Include="SkiaSharp" Version="4.151.1" />
+    <PackageReference Include="ZXingCpp" Version="0.5.4" />
     <!-- Textformung (rechts nach links, Ligaturschriften) für die Grafikschrift, Version wie Avalonia.HarfBuzz 12.1.6 -->
-    <PackageReference Include="HarfBuzzSharp" Version="8.3.1.3" />
+    <PackageReference Include="HarfBuzzSharp" Version="14.4.0" />
   </ItemGroup>
 
   <!-- B7 Bilder: SVG (Svg.Skia, MIT, passend zu SkiaSharp 3.119), TIFF und Fax (LibTiff.Net, BSD-3-Clause), JPEG 2000
        (CoreJ2K, BSD-3-Clause), PDF-Seiten (PDFium, BSD-3-Clause/Apache-2.0, vorgebaut von bblanchon/pdfium-binaries für
        Windows, Linux und macOS; 151 ist die letzte Fassung für macOS 12). Alle übrigen Formate liest Skia bzw. Plakette selbst (Rendering/Images). -->
   <ItemGroup>
-    <PackageReference Include="Svg.Skia" Version="5.1.1" />
+    <PackageReference Include="Svg.Skia" Version="5.2.4" />
     <PackageReference Include="BitMiracle.LibTiff.NET" Version="2.4.660" />
-    <PackageReference Include="CoreJ2K" Version="2.4.1.108" />
-    <PackageReference Include="bblanchon.PDFium.Win32" Version="151.0.7920" />
-    <PackageReference Include="bblanchon.PDFium.Linux" Version="151.0.7920" />
-    <PackageReference Include="bblanchon.PDFium.macOS" Version="151.0.7920" />
+    <PackageReference Include="CoreJ2K" Version="2.4.2.112" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="160.0.8193" />
+    <PackageReference Include="bblanchon.PDFium.Linux" Version="160.0.8193" />
+    <PackageReference Include="bblanchon.PDFium.macOS" Version="160.0.8193" />
   </ItemGroup>
 
   <!-- B9 Datenbanken: nur Treiber mit freizügiger Lizenz (THIRD-PARTY-NOTICES.txt). Excel ohne Office, ODBC unter allen
        Systemen (Access über ODBC nur unter Windows), SQL Server, SQLite, PostgreSQL, MySQL/MariaDB. -->
   <ItemGroup>
     <PackageReference Include="ExcelDataReader" Version="3.9.0" />
-    <PackageReference Include="ExcelNumberFormat" Version="1.1.0" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.13" />
-    <PackageReference Include="MySqlConnector" Version="2.6.2" />
-    <PackageReference Include="Npgsql" Version="10.0.4" />
-    <PackageReference Include="System.Data.Odbc" Version="10.0.13" />
+    <PackageReference Include="ExcelNumberFormat" Version="1.2.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <PackageReference Include="MySqlConnector" Version="3.0.0" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="System.Data.Odbc" Version="11.0.0" />
   </ItemGroup>
 
   <!-- B17 Druckwege und Hardware: serielle Schnittstellen (Waage, Scanner, serielle und Bluetooth-Drucker) unter allen
        Systemen (MIT, THIRD-PARTY-NOTICES.txt) -->
   <ItemGroup>
-    <PackageReference Include="System.IO.Ports" Version="10.0.13" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="14.4.0" />
+    <PackageReference Include="System.IO.Ports" Version="11.0.0" />
   </ItemGroup>
 
   <!-- Inter (SIL OFL 1.1, aus Avalonia.Fonts.Inter 12.1.6): Vorschau der Druckerschrift, Grafikschrift und Klarschrift
