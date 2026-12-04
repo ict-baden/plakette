@@ -266,7 +266,12 @@ public partial class PrintersPage : UserControl, IPage
         if (Save(s => PrinterSetup.Add(s, printer)))
             _state.Report(NoticeKind.Success, string.Format(CultureInfo.CurrentCulture, PrinterStrings.Printers_Added, name));
         // C15: zeigen, was erkannt bzw. gesetzt wurde
-        if (kind != PrinterKind.Group && PrinterSetup.Find(_state.Settings, printer.Id) is { } added) ShowAdded(added, isGuided);
+        if (kind != PrinterKind.Group && PrinterSetup.Find(_state.Settings, printer.Id) is { } added)
+        {
+            ShowAdded(added, isGuided);
+            // Gleich mit abfragen: welche Etiketten liegen im Drucker (Abfrage, wo möglich, sonst Auswahl; überspringbar)
+            ShowMediaStep(added, ask: true);
+        }
         return true;
     }
 

@@ -182,4 +182,31 @@
   <data name="Page_Start_Width" xml:space="preserve">
     <value>Ancho</value>
   </data>
+  <data name="Page_Start_Simple_SetupTitle" xml:space="preserve">
+    <value>Aún no hay ninguna impresora configurada</value>
+  </data>
+  <data name="Page_Start_Simple_SetupText" xml:space="preserve">
+    <value>Configure su impresora de etiquetas una vez; las etiquetas nuevas se ajustarán a ella.</value>
+  </data>
+  <data name="Page_Start_Simple_Create" xml:space="preserve">
+    <value>Crear etiqueta nueva</value>
+  </data>
+  <data name="Page_Start_Simple_Other" xml:space="preserve">
+    <value>Otra impresora u otro formato</value>
+  </data>
+  <data name="Page_Start_Simple_Back" xml:space="preserve">
+    <value>Volver a la selección sencilla</value>
+  </data>
+  <data name="Page_Start_Simple_For" xml:space="preserve">
+    <value>Para {0}</value>
+  </data>
+  <data name="Page_Start_Simple_General" xml:space="preserve">
+    <value>Etiqueta general (sin impresora configurada)</value>
+  </data>
+  <data name="Page_Start_Simple_Format" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="Page_Start_Simple_Loaded" xml:space="preserve">
+    <value>{0} – las etiquetas cargadas</value>
+  </data>
 </root>

@@ -22,8 +22,8 @@ internal static class PrinterUxScreenshots
     /// <summary>Die Namen der Bilder (ohne Theme und Endung), in der Reihenfolge der Aufnahme.</summary>
     internal static readonly string[] Names =
     [
-        "start-ptouch", "start-industrie", "designer-ptouch", "designer-ptouch-band", "designer-ql",
-        "drucker-ptouch", "drucker-hinzufuegen", "unterstuetzte-drucker",
+        "start-ptouch", "start-industrie", "start-eingelegt", "designer-ptouch", "designer-ptouch-band", "designer-ql",
+        "drucker-ptouch", "drucker-hinzufuegen", "drucker-etikett-abfrage", "unterstuetzte-drucker",
     ];
 
     /// <summary>Kennung des P-touch-Druckers der Bilder.</summary>
@@ -54,6 +54,12 @@ internal static class PrinterUxScreenshots
             written += await SaveAsync(window, "start-ptouch", save, () => start.Chooser.ScrollIntoView());
             start.Chooser.ChooseType(DeviceType.Industrial);
             written += await SaveAsync(window, "start-industrie", save, () => start.Chooser.ScrollIntoView());
+            // Ein Drucker mit gemerkter eingelegter Rolle: sie steht oben als „Eingelegt“ und ist vorausgewählt
+            if (state.Settings.Printers.FirstOrDefault(p => p.LoadedMedia is not null) is { } loaded)
+            {
+                start.Chooser.ChoosePrinter(loaded);
+                written += await SaveAsync(window, "start-eingelegt", save, () => start.Chooser.ScrollIntoView());
+            }
             start.Chooser.Show(ChooserStep.Printer);
 
             // Designer: P-touch-Band (gelb in der Ansicht) und Brother-QL-Endlosrolle
@@ -94,6 +100,12 @@ internal static class PrinterUxScreenshots
             printers.ChooseGuideType(DeviceType.TapeLabeler);
             printers.ShowAddedForScreenshot(PtouchId);
             written += await SaveAsync(window, "drucker-hinzufuegen", save, () => printers.ScrollToAdd());
+            // Nach dem Anlegen: „Welche Etiketten sind eingelegt?“ mit der Meldung des Druckers (nichts wird gefragt oder gemerkt)
+            printers.ShowMediaStepForScreenshot(PtouchId, new MediaReport(true,
+                new LoadedMedia { WidthMm = 12, Media = MediaType.Continuous, Source = LoadedMediaSource.Printer },
+                true, null, [], null));
+            written += await SaveAsync(window, "drucker-etikett-abfrage", save, () => printers.ScrollToAdd());
+            printers.MediaStep?.Close();
 
             // Übersicht „Unterstützte Drucker“
             var overview = new SupportedPrintersWindow(state).Window;

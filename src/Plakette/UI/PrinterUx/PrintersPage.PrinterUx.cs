@@ -49,6 +49,21 @@ public partial class PrintersPage
     /// <summary>Öffnet die Übersicht „Unterstützte Drucker“ (Tests ersetzen das Fenster).</summary>
     internal Func<Task>? ShowOverview { get; set; }
 
+    /// <summary>
+    /// Darf und kann der neue Drucker nach seinem Material gefragt werden? Standard: <see cref="MediaQuery.CanReport"/> und
+    /// keine Sperre durch Sperrliste bzw. Freigabeliste. Tests ersetzen es (nie ein echter Drucker).
+    /// </summary>
+    internal Func<PrinterDefinition, bool>? CanQueryMedia { get; set; }
+
+    /// <summary>Fragt den Drucker nach dem Material (Standard: <see cref="MediaQuery.QueryAsync"/>; Tests: Fake-Drucker).</summary>
+    internal Func<PrinterDefinition, CancellationToken, Task<MediaReport>>? QueryMedia { get; set; }
+
+    /// <summary>Der Schritt „Welche Etiketten sind eingelegt?“ nach dem Anlegen; null = keiner (Tests).</summary>
+    internal LoadedMediaStep? MediaStep { get; private set; }
+
+    /// <summary>Die laufende Abfrage des Schritts (Tests warten darauf); null = keine.</summary>
+    internal Task? MediaStepQuery { get; private set; }
+
     private void InitPrinterUx()
     {
         // Hinweis nach dem Hinzufügen: unter der Liste, wo die neue Karte erscheint
@@ -212,6 +227,59 @@ public partial class PrintersPage
         // Die Familie gilt für genau einen Drucker: der nächste von Hand eingegebene bekommt wieder den Vorschlag
         if (guided) ClearGuide();
         _addedHint.BringIntoView();
+    }
+
+    /// <summary>
+    /// Zeigt nach dem Anlegen unter dem Hinweis den Schritt „Welche Etiketten sind eingelegt?“: wo der Drucker sein Material
+    /// meldet, wird er gefragt (<paramref name="ask"/>), sonst bzw. zusätzlich stehen die passenden Formate zur Wahl. Die Wahl
+    /// wird die eingelegte Rolle des Druckers (wie auf der Druckerkarte).
+    /// </summary>
+    private void ShowMediaStep(PrinterDefinition printer, bool ask)
+    {
+        CloseMediaStep();
+        if (printer.Kind == PrinterKind.Group) return;
+        var step = new LoadedMediaStep(printer, _state.Stocks.Entries);
+        bool query = ask && (CanQueryMedia ?? DefaultCanQueryMedia)(printer);
+        if (!query && !step.HasContent) return;
+        step.Chosen += (s, media) => SaveLoadedMedia(s.PrinterId, media);
+        step.Closed += s =>
+        {
+            AddedHintHost.Children.Remove(s);
+            if (ReferenceEquals(MediaStep, s)) MediaStep = null;
+        };
+        MediaStep = step;
+        AddedHintHost.Children.Add(step);
+        MediaStepQuery = query ? step.AskAsync(QueryMedia ?? DefaultQueryMedia) : null;
+    }
+
+    private void CloseMediaStep()
+    {
+        MediaStep?.Close();
+        MediaStepQuery = null;
+    }
+
+    private bool DefaultCanQueryMedia(PrinterDefinition printer) =>
+        Devices.DeviceSettings.Restrictions(_state.Settings).Check(printer) is null && MediaQuery.CanReport(printer, _state.Platform());
+
+    private Task<MediaReport> DefaultQueryMedia(PrinterDefinition printer, CancellationToken ct) => MediaQuery.QueryAsync(printer, _state.Platform(), ct);
+
+    /// <summary>Merkt die eingelegte Rolle des Druckers (dieselbe Ablage wie die Druckerkarte) und meldet es.</summary>
+    private void SaveLoadedMedia(string id, LoadedMedia media)
+    {
+        if (PrinterSetup.Find(_state.Settings, id) is not { } printer) return;
+        if (Save(s => s with { Printers = [.. s.Printers.Select(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase) ? p with { LoadedMedia = LoadedMedia.Normalize(media) } : p)] }))
+            _state.Report(NoticeKind.Success, string.Format(CultureInfo.CurrentCulture, PrinterUxStrings.PrinterUx_Loaded_Saved, printer.Name, media.Describe()));
+    }
+
+    /// <summary>
+    /// Nur <c>--screenshots</c>: der Schritt „Welche Etiketten sind eingelegt?“ für den Drucker <paramref name="id"/> mit der
+    /// Meldung <paramref name="report"/>, als hätte er geantwortet (es wird nichts gefragt).
+    /// </summary>
+    internal void ShowMediaStepForScreenshot(string id, MediaReport report)
+    {
+        if (PrinterSetup.Find(_state.Settings, id) is not { } printer) return;
+        ShowMediaStep(printer, ask: false);
+        MediaStep?.ShowReport(report);
     }
 
     /// <summary>Nur <c>--screenshots</c>: der Hinweis, als wäre der Drucker <paramref name="id"/> eben hinzugefügt worden.</summary>

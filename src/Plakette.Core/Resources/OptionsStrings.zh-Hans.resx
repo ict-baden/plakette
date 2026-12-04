@@ -1163,4 +1163,7 @@ Plakette 以打印机的语言（默认 ZPL）直接发送打印数据：发送�
   <data name="Options_Desc_TestLabelBranding" xml:space="preserve">
     <value>打印机卡片和 AI 助手的测试标签显示 ICT Baden 的徽标、简短文字、二维码和页脚。关闭：仅含边框和检查元素的中性测试标签。</value>
   </data>
+  <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
+    <value>新建标签或打开已保存的标签。按 F1 打开帮助。</value>
+  </data>
 </root>

@@ -1,7 +1,7 @@
 {
   "name": "plakette",
   "displayName": "Plakette",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Design, check, preview and save labels with Plakette: the MCP server Plakette.exe mcp and a skill that explains the label model and the workflow.",
   "author": {
     "name": "ICT Baden GmbH",

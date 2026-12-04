@@ -21,12 +21,12 @@ public partial class DesignerPage
 
     private void InitializeViewMode()
     {
-        // Gestalten und drucken: Neu, Öffnen, Speichern, Rückgängig/Wiederholen, Einfügen, Drehen, Duplizieren, Löschen,
+        // Gestalten und drucken: Neu, Öffnen, PDF oder Bild importieren, Speichern, Rückgängig/Wiederholen, Einfügen, Drehen, Duplizieren, Löschen,
         // Drucken – Trenner ordnet die Leiste selbst. Die Zwischenablage bleibt über Strg+X/C/V und das Kontextmenü, damit
         // „Drucken“ auch in längeren Sprachen in der Leiste steht statt unter „Weitere Befehle“
         _simpleCommands =
         [
-            NewButton, OpenButton, SaveButton, UndoButton, RedoButton, InsertButton, RotateButton, DuplicateButton, DeleteButton, PrintButton,
+            NewButton, OpenButton, PictureImportButton, SaveButton, UndoButton, RedoButton, InsertButton, RotateButton, DuplicateButton, DeleteButton, PrintButton,
         ];
         CommandPanel.Include = command => _simpleView != true || command is Border || _simpleCommands.Contains(command);
         _objectsCard = SideGrid.Children.OfType<Border>().First(b => Grid.GetRow(b) == 0);

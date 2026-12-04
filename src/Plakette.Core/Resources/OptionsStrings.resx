@@ -1163,4 +1163,7 @@ The page About shows version, licences and loaded modules. Technical support and
   <data name="Options_Desc_TestLabelBranding" xml:space="preserve">
     <value>The test label of the printer card and of the AI assistant shows the ICT Baden logo, a short text, a QR code and the footer. Off: a neutral test label with only the frame and the check parts.</value>
   </data>
+  <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
+    <value>Create a new label or open a saved one. F1 opens the help.</value>
+  </data>
 </root>

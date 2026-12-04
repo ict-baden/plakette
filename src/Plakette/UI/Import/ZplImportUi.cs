@@ -108,15 +108,30 @@ internal static class ZplImportUi
             .SelectMany(importer => importer.Extensions).Distinct(StringComparer.OrdinalIgnoreCase).Select(extension => "*" + extension)],
     };
 
+    /// <summary>Der zuletzt gezeigte Bericht (für <see cref="ShowReportOnce"/>; schwach gehalten).</summary>
+    private static readonly WeakReference<ImportReport?> s_lastShown = new(null);
+
     /// <summary>Zeigt den Bericht, wenn etwas angenähert oder nicht übernommen wurde.</summary>
     internal static ImportReportWindow? ShowReport(Control page, ImportResult result)
     {
         var report = result.Report;
         if (report.Count(ImportOutcome.Approximated) + report.Count(ImportOutcome.Missing) == 0) return null;
+        s_lastShown.SetTarget(report);
         var window = new ImportReportWindow(report, AppState.MessagesFor(report));
         if (TopLevel.GetTopLevel(page) is Window owner && owner.IsVisible) window.Show(owner);
         else window.Show();
         return window;
+    }
+
+    /// <summary>
+    /// Wie <see cref="ShowReport"/>, aber nichts, wenn genau dieser Bericht eben schon gezeigt wurde (z. B. von der Karte der
+    /// Startseite, die jeden Import meldet, solange sie im Baum hängt).
+    /// </summary>
+    internal static ImportReportWindow? ShowReportOnce(Control page, ImportResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (s_lastShown.TryGetTarget(out var shown) && ReferenceEquals(shown, result.Report)) return null;
+        return ShowReport(page, result);
     }
 
     /// <summary>Fenster im Stil der übrigen Dialoge.</summary>

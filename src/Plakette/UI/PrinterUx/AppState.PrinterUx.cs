@@ -19,6 +19,42 @@ internal sealed partial class AppState
     }
 
     /// <summary>
+    /// Das vorausgewählte Format eines neuen Etiketts für <paramref name="printer"/>: das Format der eingelegten Rolle
+    /// (<see cref="Core.Printing.PrinterDefinition.LoadedMedia"/>) aus den passenden Formaten seiner Familie und dem
+    /// Etikettenkatalog (<see cref="Core.Devices.LoadedFormats.For"/>); null = keine Rolle gemerkt oder kein passendes Format.
+    /// Für jede Oberfläche, die „Neues Etikett“ für einen Drucker anbietet (Startseite, einfache Ansicht).
+    /// </summary>
+    public Core.Devices.FamilyFormat? LoadedFormat(Core.Printing.PrinterDefinition printer)
+    {
+        ArgumentNullException.ThrowIfNull(printer);
+        return Core.Devices.LoadedFormats.For(printer, Stocks.Entries);
+    }
+
+    /// <summary>
+    /// Neues Etikett für <paramref name="printer"/> ohne weitere Auswahl (z. B. aus der einfachen Ansicht): gebunden an den
+    /// Drucker, mit seiner Auflösung und im Format <paramref name="format"/> (null = das der eingelegten Rolle,
+    /// <see cref="LoadedFormat"/>; ohne Rolle die gemerkte Größe für neue Etiketten). Nach Rückfrage bei ungespeicherten
+    /// Änderungen; false, wenn nichts angelegt wurde.
+    /// </summary>
+    public Task<bool> NewForPrinterAsync(Core.Printing.PrinterDefinition printer, Core.Devices.FamilyFormat? format = null)
+    {
+        ArgumentNullException.ThrowIfNull(printer);
+        return NewForPrinterAsync(UI.PrinterUx.NewLabelChooser.PropertiesFor(this, printer, format ?? LoadedFormat(printer)));
+    }
+
+    /// <summary>
+    /// Gibt einem neuen Etikett ohne Vorgabe das Format der eingelegten Rolle seines Druckers (gebundener Drucker, sonst der
+    /// aktive): Größe, Material und – bei einem Katalogformat – den Eintrag. Ohne gemerkte Rolle bleibt alles, wie es ist.
+    /// </summary>
+    private void ApplyLoadedFormat(Core.Model.LabelDefinition label)
+    {
+        var id = label.Setup.Printer?.PrinterId;
+        var printer = (id is null ? null : Settings.Printers.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase))) ?? ActivePrinter;
+        if (printer is null || LoadedFormat(printer) is not { } format) return;
+        Core.Devices.PrinterFamilies.Apply(label, null, format);
+    }
+
+    /// <summary>
     /// Nur <c>--screenshots</c> (Spezifikation 0.3 §7 C15 Abnahme 3): zeigt <paramref name="document"/> als neues, unverändertes
     /// Etikett (wie der Assistent) und danach wieder das Demo-Etikett; es wird nichts gespeichert.
     /// </summary>

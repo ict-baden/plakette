@@ -431,4 +431,43 @@
   <data name="PrinterUx_Demo_RollText" xml:space="preserve">
     <value>Armario de red</value>
   </data>
+  <data name="PrinterUx_Loaded_Question" xml:space="preserve">
+    <value>¿Qué etiquetas están cargadas en «{0}»?</value>
+  </data>
+  <data name="PrinterUx_Loaded_Intro" xml:space="preserve">
+    <value>Plakette recuerda las etiquetas cargadas en esta impresora y las preselecciona para etiquetas nuevas. Puede cambiarlas en cualquier momento en la tarjeta de la impresora.</value>
+  </data>
+  <data name="PrinterUx_Loaded_Asking" xml:space="preserve">
+    <value>Consultando a la impresora qué etiquetas están cargadas…</value>
+  </data>
+  <data name="PrinterUx_Loaded_Reported" xml:space="preserve">
+    <value>La impresora informa: {0}</value>
+  </data>
+  <data name="PrinterUx_Loaded_UseReported" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="PrinterUx_Loaded_UseMatch" xml:space="preserve">
+    <value>Usar «{0}»</value>
+  </data>
+  <data name="PrinterUx_Loaded_NoWidth" xml:space="preserve">
+    <value>La impresora no informa del ancho de las etiquetas; elija el formato a continuación.</value>
+  </data>
+  <data name="PrinterUx_Loaded_Choose" xml:space="preserve">
+    <value>Elegir el formato cargado</value>
+  </data>
+  <data name="PrinterUx_Loaded_Skip" xml:space="preserve">
+    <value>Omitir</value>
+  </data>
+  <data name="PrinterUx_Loaded_Saved" xml:space="preserve">
+    <value>Etiquetas cargadas en «{0}» guardadas: {1}.</value>
+  </data>
+  <data name="PrinterUx_Start_Loaded" xml:space="preserve">
+    <value>Cargado en «{0}»</value>
+  </data>
+  <data name="PrinterUx_Start_LoadedName" xml:space="preserve">
+    <value>Cargado: {0}</value>
+  </data>
+  <data name="PrinterUx_Start_LoadedTip" xml:space="preserve">
+    <value>Según la tarjeta de la impresora, estas etiquetas están cargadas y por eso están preseleccionadas. Los demás formatos adecuados aparecen debajo.</value>
+  </data>
 </root>

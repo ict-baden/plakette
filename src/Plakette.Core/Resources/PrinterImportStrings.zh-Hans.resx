@@ -862,4 +862,31 @@
   <data name="PrinterImport_Raster_Report_repeated" xml:space="preserve">
     <value>关于 {1} 的相同提示另出现 {0} 次</value>
   </data>
+  <data name="PrinterImport_Picture_Title" xml:space="preserve">
+    <value>导入 PDF 或图像</value>
+  </data>
+  <data name="PrinterImport_Picture_CardTitle" xml:space="preserve">
+    <value>将 PDF 或图像作为标签</value>
+  </data>
+  <data name="PrinterImport_Picture_Text" xml:space="preserve">
+    <value>将 PDF 或图像（PNG、JPEG、BMP、GIF、TIFF、WebP）转换为同样大小的新标签（PDF 的每一页成为一个标签），并在设计器中打开</value>
+  </data>
+  <data name="PrinterImport_Picture_Button" xml:space="preserve">
+    <value>导入 PDF 或图像…</value>
+  </data>
+  <data name="PrinterImport_Picture_Short" xml:space="preserve">
+    <value>导入 PDF</value>
+  </data>
+  <data name="PrinterImport_Picture_Tip" xml:space="preserve">
+    <value>将 PDF 或图像导入为新标签</value>
+  </data>
+  <data name="PrinterImport_Picture_FileAll" xml:space="preserve">
+    <value>PDF 和图像</value>
+  </data>
+  <data name="PrinterImport_Picture_FilePdf" xml:space="preserve">
+    <value>PDF 文档</value>
+  </data>
+  <data name="PrinterImport_Picture_FileImages" xml:space="preserve">
+    <value>图像</value>
+  </data>
 </root>

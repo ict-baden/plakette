@@ -179,4 +179,31 @@
   <data name="Page_Start_Width" xml:space="preserve">
     <value>Breite</value>
   </data>
+  <data name="Page_Start_Simple_SetupTitle" xml:space="preserve">
+    <value>Noch kein Drucker eingerichtet</value>
+  </data>
+  <data name="Page_Start_Simple_SetupText" xml:space="preserve">
+    <value>Richten Sie Ihren Etikettendrucker einmal ein – neue Etiketten passen dann gleich dazu.</value>
+  </data>
+  <data name="Page_Start_Simple_Create" xml:space="preserve">
+    <value>Neues Etikett anlegen</value>
+  </data>
+  <data name="Page_Start_Simple_Other" xml:space="preserve">
+    <value>Anderer Drucker oder anderes Format</value>
+  </data>
+  <data name="Page_Start_Simple_Back" xml:space="preserve">
+    <value>Zurück zur einfachen Auswahl</value>
+  </data>
+  <data name="Page_Start_Simple_For" xml:space="preserve">
+    <value>Für {0}</value>
+  </data>
+  <data name="Page_Start_Simple_General" xml:space="preserve">
+    <value>Allgemeines Etikett (kein Drucker eingerichtet)</value>
+  </data>
+  <data name="Page_Start_Simple_Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Page_Start_Simple_Loaded" xml:space="preserve">
+    <value>{0} – die geladene Rolle</value>
+  </data>
 </root>

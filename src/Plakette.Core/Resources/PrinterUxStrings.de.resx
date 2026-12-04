@@ -428,4 +428,43 @@
   <data name="PrinterUx_Demo_RollText" xml:space="preserve">
     <value>Netzwerkschrank</value>
   </data>
+  <data name="PrinterUx_Loaded_Question" xml:space="preserve">
+    <value>Welche Etiketten sind in „{0}“ eingelegt?</value>
+  </data>
+  <data name="PrinterUx_Loaded_Intro" xml:space="preserve">
+    <value>Plakette merkt sich die eingelegten Etiketten für diesen Drucker und wählt sie bei neuen Etiketten vor. Ändern lässt sich das jederzeit auf der Druckerkarte.</value>
+  </data>
+  <data name="PrinterUx_Loaded_Asking" xml:space="preserve">
+    <value>Der Drucker wird gefragt, welche Etiketten eingelegt sind …</value>
+  </data>
+  <data name="PrinterUx_Loaded_Reported" xml:space="preserve">
+    <value>Der Drucker meldet: {0}</value>
+  </data>
+  <data name="PrinterUx_Loaded_UseReported" xml:space="preserve">
+    <value>Übernehmen</value>
+  </data>
+  <data name="PrinterUx_Loaded_UseMatch" xml:space="preserve">
+    <value>„{0}“ übernehmen</value>
+  </data>
+  <data name="PrinterUx_Loaded_NoWidth" xml:space="preserve">
+    <value>Die Breite der Etiketten meldet der Drucker nicht – bitte das Format unten wählen.</value>
+  </data>
+  <data name="PrinterUx_Loaded_Choose" xml:space="preserve">
+    <value>Eingelegtes Format wählen</value>
+  </data>
+  <data name="PrinterUx_Loaded_Skip" xml:space="preserve">
+    <value>Überspringen</value>
+  </data>
+  <data name="PrinterUx_Loaded_Saved" xml:space="preserve">
+    <value>Eingelegte Etiketten für „{0}“ gemerkt: {1}.</value>
+  </data>
+  <data name="PrinterUx_Start_Loaded" xml:space="preserve">
+    <value>Eingelegt in „{0}“</value>
+  </data>
+  <data name="PrinterUx_Start_LoadedName" xml:space="preserve">
+    <value>Eingelegt: {0}</value>
+  </data>
+  <data name="PrinterUx_Start_LoadedTip" xml:space="preserve">
+    <value>Diese Etiketten sind laut Druckerkarte eingelegt und darum vorausgewählt. Die anderen passenden Formate stehen darunter zur Wahl.</value>
+  </data>
 </root>

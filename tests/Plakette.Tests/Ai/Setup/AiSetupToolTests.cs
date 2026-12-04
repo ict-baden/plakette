@@ -99,6 +99,9 @@ public sealed class AiSetupToolTests
             Assert.True((bool)added["added"]!);
             Assert.True((bool)added["default"]!);
             Assert.True((bool)added["canReportMedia"]!);
+            // Wie in der Oberfläche: gleich danach die eingelegten Etiketten klären (Hinweis, nichts gespeichert)
+            Assert.Contains("printer_media_query", (string)added["nextStep"]!, StringComparison.Ordinal);
+            Assert.Null(Assert.Single(Saved(host).Printers).LoadedMedia);
             var printer = Assert.Single(Saved(host).Printers);
             Assert.Equal((string)added["printerId"]!, printer.Id);
             Assert.Equal(PrinterKind.System, printer.Kind);

@@ -862,4 +862,31 @@
   <data name="PrinterImport_Raster_Report_repeated" xml:space="preserve">
     <value>La même remarque pour {1} apparaît encore {0} fois</value>
   </data>
+  <data name="PrinterImport_Picture_Title" xml:space="preserve">
+    <value>Importer un PDF ou une image</value>
+  </data>
+  <data name="PrinterImport_Picture_CardTitle" xml:space="preserve">
+    <value>PDF ou image comme étiquette</value>
+  </data>
+  <data name="PrinterImport_Picture_Text" xml:space="preserve">
+    <value>Transforme un PDF ou une image (PNG, JPEG, BMP, GIF, TIFF, WebP) en une nouvelle étiquette de même taille – chaque page du PDF devient une étiquette – et l’ouvre dans le concepteur</value>
+  </data>
+  <data name="PrinterImport_Picture_Button" xml:space="preserve">
+    <value>Importer un PDF ou une image …</value>
+  </data>
+  <data name="PrinterImport_Picture_Short" xml:space="preserve">
+    <value>Importer un PDF</value>
+  </data>
+  <data name="PrinterImport_Picture_Tip" xml:space="preserve">
+    <value>Importer un PDF ou une image comme nouvelle étiquette</value>
+  </data>
+  <data name="PrinterImport_Picture_FileAll" xml:space="preserve">
+    <value>PDF et images</value>
+  </data>
+  <data name="PrinterImport_Picture_FilePdf" xml:space="preserve">
+    <value>Document PDF</value>
+  </data>
+  <data name="PrinterImport_Picture_FileImages" xml:space="preserve">
+    <value>Images</value>
+  </data>
 </root>

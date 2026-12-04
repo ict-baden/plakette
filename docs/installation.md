@@ -21,7 +21,7 @@ Which package to download, what it needs, what happens at the first start, and h
 
 ## Downloads
 
-Plakette is published on the repository page under [*Releases*](https://github.com/ict-baden/plakette/releases/latest); the current version is **Plakette 1.3.0**. Releases of a version carry the version in the file names (for example `Plakette-1.3.0-x64.msi`); `Plakette.exe` keeps its name, so scripts that call it keep working when you replace it, and [`releases/latest/download/Plakette.exe`](https://github.com/ict-baden/plakette/releases/latest/download/Plakette.exe) always delivers the current version. Builds from `main` are published in the pre-release [*latest*](https://github.com/ict-baden/plakette/releases/tag/latest) under the same names without the version (for example `Plakette-x64.msi` and `plakette_amd64.deb`). The `SHA256SUMS.txt` of the same release lets you verify a download (see [Checking a download](#checking-a-download)), and `Plakette-<version>-sbom.cdx.json` lists the bundled components (CycloneDX). What changed is in the [CHANGELOG](../CHANGELOG.md).
+Plakette is published on the repository page under [*Releases*](https://github.com/ict-baden/plakette/releases/latest); the current version is **Plakette 1.4.0**. Releases of a version carry the version in the file names (for example `Plakette-1.4.0-x64.msi`); `Plakette.exe` keeps its name, so scripts that call it keep working when you replace it, and [`releases/latest/download/Plakette.exe`](https://github.com/ict-baden/plakette/releases/latest/download/Plakette.exe) always delivers the current version. Builds from `main` are published in the pre-release [*latest*](https://github.com/ict-baden/plakette/releases/tag/latest) under the same names without the version (for example `Plakette-x64.msi` and `plakette_amd64.deb`). The `SHA256SUMS.txt` of the same release lets you verify a download (see [Checking a download](#checking-a-download)), and `Plakette-<version>-sbom.cdx.json` lists the bundled components (CycloneDX). What changed is in the [CHANGELOG](../CHANGELOG.md).
 
 | File | System | Runtime | Use it for |
 |---|---|---|---|
@@ -42,7 +42,7 @@ All packages contain the same program: the same pages, the same command line, th
 gh release download -R ict-baden/plakette -p 'Plakette-*-x64.msi' -p SHA256SUMS.txt --clobber
 Invoke-WebRequest https://github.com/ict-baden/plakette/releases/latest/download/Plakette.exe -OutFile Plakette.exe
 # a fixed version
-Invoke-WebRequest https://github.com/ict-baden/plakette/releases/download/v1.3.0/Plakette-1.3.0-x64.msi -OutFile Plakette-1.3.0-x64.msi
+Invoke-WebRequest https://github.com/ict-baden/plakette/releases/download/v1.4.0/Plakette-1.4.0-x64.msi -OutFile Plakette-1.4.0-x64.msi
 # the newest build from main
 Invoke-WebRequest https://github.com/ict-baden/plakette/releases/download/latest/Plakette-x64.msi -OutFile Plakette-x64.msi
 ```
@@ -52,7 +52,7 @@ Invoke-WebRequest https://github.com/ict-baden/plakette/releases/download/latest
 Every release has a `SHA256SUMS.txt` with the SHA-256 checksum of each file. Compare the checksum of your download with the line of the same name:
 
 ```powershell
-(Get-FileHash Plakette-1.3.0-x64.msi -Algorithm SHA256).Hash.ToLower()   # Windows
+(Get-FileHash Plakette-1.4.0-x64.msi -Algorithm SHA256).Hash.ToLower()   # Windows
 ```
 
 ```sh
@@ -60,7 +60,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing                              # Linu
 shasum -a 256 -c SHA256SUMS.txt --ignore-missing                          # macOS
 ```
 
-The release files of a version also carry a build provenance attestation from GitHub: `gh attestation verify Plakette-1.3.0-x64.msi -R ict-baden/plakette` confirms that the file was built by the workflow of this repository from the tagged source.
+The release files of a version also carry a build provenance attestation from GitHub: `gh attestation verify Plakette-1.4.0-x64.msi -R ict-baden/plakette` confirms that the file was built by the workflow of this repository from the tagged source.
 
 **Code signing.** The release notes say whether the Windows files are code-signed. A program or MSI without a signature makes Windows SmartScreen show *Windows protected your PC* on the first start; *More info* › *Run anyway* starts it – check the checksum first. macOS asks once before the first start of an app that is not notarised (see [macOS](#macos)).
 
@@ -71,8 +71,8 @@ The release files of a version also carry a build provenance attestation from Gi
 **Silent installation and software distribution** (Intune, group policy, scripts) – as administrator:
 
 ```bat
-msiexec /i Plakette-1.3.0-x64.msi /qn
-msiexec /i Plakette-1.3.0-x64.msi /qn DESKTOPSHORTCUT=1 ASSOCIATEZPL=1 LANGUAGE=de UPDATECHECK=0 /l*v plakette.log
+msiexec /i Plakette-1.4.0-x64.msi /qn
+msiexec /i Plakette-1.4.0-x64.msi /qn DESKTOPSHORTCUT=1 ASSOCIATEZPL=1 LANGUAGE=de UPDATECHECK=0 /l*v plakette.log
 ```
 
 Exit code 0 means installed, 3010 installed but a restart is pending. To uninstall silently, address the installed product rather than an MSI file: every build has its own product code, so `msiexec /x` with a newer download than the installed one fails with error 1605. Plakette's upgrade code stays the same for all versions, and Windows Installer finds the installed product by it:

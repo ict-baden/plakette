@@ -428,4 +428,43 @@
   <data name="PrinterUx_Demo_RollText" xml:space="preserve">
     <value>Network cabinet</value>
   </data>
+  <data name="PrinterUx_Loaded_Question" xml:space="preserve">
+    <value>Which labels are loaded in “{0}”?</value>
+  </data>
+  <data name="PrinterUx_Loaded_Intro" xml:space="preserve">
+    <value>Plakette remembers the loaded labels for this printer and preselects them for new labels. You can change them on the printer card at any time.</value>
+  </data>
+  <data name="PrinterUx_Loaded_Asking" xml:space="preserve">
+    <value>Asking the printer which labels are loaded …</value>
+  </data>
+  <data name="PrinterUx_Loaded_Reported" xml:space="preserve">
+    <value>The printer reports: {0}</value>
+  </data>
+  <data name="PrinterUx_Loaded_UseReported" xml:space="preserve">
+    <value>Use this</value>
+  </data>
+  <data name="PrinterUx_Loaded_UseMatch" xml:space="preserve">
+    <value>Use “{0}”</value>
+  </data>
+  <data name="PrinterUx_Loaded_NoWidth" xml:space="preserve">
+    <value>The printer does not report the width of the labels – please choose the format below.</value>
+  </data>
+  <data name="PrinterUx_Loaded_Choose" xml:space="preserve">
+    <value>Choose the loaded format</value>
+  </data>
+  <data name="PrinterUx_Loaded_Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="PrinterUx_Loaded_Saved" xml:space="preserve">
+    <value>Loaded labels for “{0}” remembered: {1}.</value>
+  </data>
+  <data name="PrinterUx_Start_Loaded" xml:space="preserve">
+    <value>Loaded in “{0}”</value>
+  </data>
+  <data name="PrinterUx_Start_LoadedName" xml:space="preserve">
+    <value>Loaded: {0}</value>
+  </data>
+  <data name="PrinterUx_Start_LoadedTip" xml:space="preserve">
+    <value>These labels are loaded according to the printer card, so they are preselected. The other matching formats are listed below.</value>
+  </data>
 </root>

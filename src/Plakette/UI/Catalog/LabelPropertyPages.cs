@@ -5,6 +5,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Plakette.Core.Catalog;
+using Plakette.Core.Devices;
 using Plakette.Core.Model;
 using Plakette.Core.Printing;
 using Plakette.Core.Resources;
@@ -88,7 +89,7 @@ internal sealed class PrinterPage(LabelProperties model, bool wizard) : Property
         stack.Children.Add(CatalogUi.Text(wizard ? CatalogStrings.Catalog_Wizard_PrinterText : CatalogStrings.Catalog_Props_PrinterText, "caption"));
         var printers = new List<(string, PrinterDefinition?)> { (CatalogStrings.Catalog_Printer_Program, null) };
         printers.AddRange(Model.Settings.Printers.Select(p => (string.Format(CultureInfo.CurrentCulture, CatalogStrings.Catalog_Printer_Entry, p.Name, p.Dpi), (PrinterDefinition?)p)));
-        _printer = CatalogUi.Choice(printers, Model.Printer, p => Model.SetPrinter(p, fallbackToRoll: wizard));
+        _printer = CatalogUi.Choice(printers, Model.Printer, Choose);
         stack.Children.Add(CatalogUi.Labeled(CatalogStrings.Catalog_Field_Printer, _printer));
         _hint = CatalogUi.Text(Model.Settings.Printers.Count == 0 ? CatalogStrings.Catalog_Printer_None : "", "caption");
         stack.Children.Add(_hint);
@@ -106,8 +107,18 @@ internal sealed class PrinterPage(LabelProperties model, bool wizard) : Property
     }
 
     /// <summary>Wählt einen Drucker nach Kennung (Tests); null = Drucker des Programms.</summary>
-    public void Choose(string? id) =>
-        Model.SetPrinter(id is null ? null : Model.Settings.Printers.First(p => p.Id == id), fallbackToRoll: wizard);
+    public void Choose(string? id) => Choose(id is null ? null : Model.Settings.Printers.First(p => p.Id == id));
+
+    /// <summary>
+    /// Bindet an den Drucker; im Assistenten bekommt das neue Etikett dazu das Format seiner eingelegten Rolle
+    /// (<see cref="LoadedFormats.For"/>) vorausgewählt – Größe und Material lassen sich in den nächsten Schritten ändern.
+    /// </summary>
+    private void Choose(PrinterDefinition? printer)
+    {
+        Model.SetPrinter(printer, fallbackToRoll: wizard);
+        if (wizard && printer is not null && LoadedFormats.For(printer, Model.Catalog.Entries) is { } format)
+            Model.Change(label => PrinterFamilies.Apply(label, null, format));
+    }
 
     public override void Refresh()
     {

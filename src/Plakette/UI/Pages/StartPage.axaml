@@ -9,8 +9,14 @@
             <!-- B18: Begrüßung beim ersten Start (UI/Options/StartExtras.cs) -->
             <StackPanel x:Name="WelcomeHost"/>
 
+            <!-- Einfache Ansicht: „Drucker einrichten“ und „Neues Etikett“ mit einem Klick (SimpleStart.cs) -->
+            <StackPanel x:Name="SimpleSetupHost"/>
+            <StackPanel x:Name="SimpleNewHost"/>
+            <!-- Einfache Ansicht nach „Anderer Drucker oder anderes Format“: zurück zur einfachen Auswahl -->
+            <StackPanel x:Name="SimpleBackHost"/>
+
             <!-- ========== Neues Etikett ========== -->
-            <Border Classes="hero">
+            <Border x:Name="FullNewPanel" Classes="hero">
                 <StackPanel>
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="{x:Static l:PageStrings.Page_Start_NewTitle}" Classes="subtitle"/>
@@ -65,6 +71,8 @@
                     </StackPanel>
                 </Button>
             </ui:SettingCard>
+            <!-- PDF oder Bild als neues Etikett, in beiden Ansichten direkt unter „Öffnen“ (UI/Import/PictureImportUi.cs) -->
+            <StackPanel x:Name="PictureImportHost"/>
 
             <!-- B12: ZPL-Datei übernehmen und Mitschnitt (UI/Import/ZplImportUi.cs) -->
             <StackPanel x:Name="ImportHost"/>

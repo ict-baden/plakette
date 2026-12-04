@@ -104,6 +104,8 @@ internal static class StartExtras
         title.Classes.Add("bodyStrong");
         texts.Children.Add(title);
         var body = Caption(OptionsStrings.Options_Start_WelcomeText);
+        // Einfache Ansicht: kurzer Satz ohne Beispiele (die zeigt sie nicht)
+        SimpleView.Watch(body, state, simple => body.Text = simple ? OptionsStrings.Options_Start_WelcomeTextSimple : OptionsStrings.Options_Start_WelcomeText);
         texts.Children.Add(body);
         Grid.SetColumn(texts, 1);
         var close = new Button { Content = OptionsStrings.Options_Start_WelcomeClose, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };

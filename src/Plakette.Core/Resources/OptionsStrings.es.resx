@@ -1163,4 +1163,7 @@ La página Acerca de muestra la versión, las licencias y los módulos cargados.
   <data name="Options_Desc_TestLabelBranding" xml:space="preserve">
     <value>La etiqueta de prueba de la tarjeta de la impresora y del asistente de IA muestra el logotipo de ICT Baden, un texto breve, un código QR y el pie. Desactivado: etiqueta de prueba neutra solo con el marco y los elementos de comprobación.</value>
   </data>
+  <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
+    <value>Cree una etiqueta nueva o abra una guardada. F1 abre la ayuda.</value>
+  </data>
 </root>

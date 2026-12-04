@@ -1160,4 +1160,7 @@ Die Seite Info zeigt Version, Lizenzen und geladene Module. Technischer Support 
   <data name="Options_Desc_TestLabelBranding" xml:space="preserve">
     <value>Das Testetikett der Druckerkarte und des KI-Assistenten zeigt Logo, kurzen Text, QR-Code und Fußzeile von ICT Baden. Aus: neutrales Testetikett nur mit Rahmen und Prüfteilen.</value>
   </data>
+  <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
+    <value>Legen Sie ein neues Etikett an oder öffnen Sie ein gespeichertes. F1 öffnet die Hilfe.</value>
+  </data>
 </root>

@@ -431,4 +431,43 @@
   <data name="PrinterUx_Demo_RollText" xml:space="preserve">
     <value>网络机柜</value>
   </data>
+  <data name="PrinterUx_Loaded_Question" xml:space="preserve">
+    <value>“{0}”中装入了哪种标签？</value>
+  </data>
+  <data name="PrinterUx_Loaded_Intro" xml:space="preserve">
+    <value>Plakette 会记住此打印机中装入的标签，并在新建标签时预先选中。可随时在打印机卡片上更改。</value>
+  </data>
+  <data name="PrinterUx_Loaded_Asking" xml:space="preserve">
+    <value>正在询问打印机装入了哪种标签…</value>
+  </data>
+  <data name="PrinterUx_Loaded_Reported" xml:space="preserve">
+    <value>打印机报告：{0}</value>
+  </data>
+  <data name="PrinterUx_Loaded_UseReported" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="PrinterUx_Loaded_UseMatch" xml:space="preserve">
+    <value>使用“{0}”</value>
+  </data>
+  <data name="PrinterUx_Loaded_NoWidth" xml:space="preserve">
+    <value>打印机不报告标签宽度——请在下方选择格式。</value>
+  </data>
+  <data name="PrinterUx_Loaded_Choose" xml:space="preserve">
+    <value>选择装入的格式</value>
+  </data>
+  <data name="PrinterUx_Loaded_Skip" xml:space="preserve">
+    <value>跳过</value>
+  </data>
+  <data name="PrinterUx_Loaded_Saved" xml:space="preserve">
+    <value>已记住“{0}”中装入的标签：{1}。</value>
+  </data>
+  <data name="PrinterUx_Start_Loaded" xml:space="preserve">
+    <value>已装入“{0}”</value>
+  </data>
+  <data name="PrinterUx_Start_LoadedName" xml:space="preserve">
+    <value>已装入：{0}</value>
+  </data>
+  <data name="PrinterUx_Start_LoadedTip" xml:space="preserve">
+    <value>根据打印机卡片，已装入这些标签，因此已预先选中。其他匹配的格式列在下方。</value>
+  </data>
 </root>

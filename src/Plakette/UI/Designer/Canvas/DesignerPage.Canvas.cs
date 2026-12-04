@@ -104,6 +104,7 @@ public partial class DesignerPage
         {
             new(DesignerStrings.Designer_Command_New, P("N"), () => Ui.Run(_state, () => _state.NewAsync(), Strings.App_Command_New)),
             new(DesignerStrings.Designer_Command_Open, P("O"), () => Ui.Run(_state, () => _state.OpenAsync(), Strings.App_Command_Open)),
+            new(PrinterImportStrings.PrinterImport_Picture_Title, "", () => global::Plakette.UI.Import.PictureImportUi.Start(this, _state)),
             new(DesignerStrings.Designer_Command_Save, P("S"), () => Ui.Run(_state, () => _state.SaveAsync(), Strings.App_Command_Save)),
             new(CanvasStrings.Canvas_Tabs_New, "", () => _state.NewTab()),
             new(CanvasStrings.Canvas_Tabs_OpenInTab, "", () => Ui.Run(_state, () => _state.OpenInNewTabAsync(), Strings.App_Command_Open)),

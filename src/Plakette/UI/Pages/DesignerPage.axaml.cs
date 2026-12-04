@@ -185,6 +185,9 @@ public partial class DesignerPage : UserControl, IPage
         InitializeCatalog();
         // B14: Sperre beim Bearbeiten, Kennwortschutz, Ein-/Auschecken (Library/DesignerPage.Library.cs)
         InitializeLibrary();
+        // PDF oder Bild als neues Etikett, gleich hinter „Öffnen“ – auch in der einfachen Ansicht (Import/PictureImportUi.cs)
+        PictureImportButton = global::Plakette.UI.Import.PictureImportUi.ToolButton(this, state);
+        CommandPanel.Children.Insert(CommandPanel.Children.IndexOf(OpenButton) + 1, PictureImportButton);
         // Einfache Ansicht: Befehle, Werkzeuge, linke Spalte, ZPL-Ansicht, Eigenschaften (DesignerPage.ViewMode.cs)
         InitializeViewMode();
         // Spezifikation 0.3 §7 C15: Chip mit Druckerfamilie und Medium (PrinterUx/DesignerPrinterChip.cs)
@@ -196,6 +199,9 @@ public partial class DesignerPage : UserControl, IPage
 
     /// <summary>Der Arbeitsstand (Tests).</summary>
     internal DesignerSession Session => _session;
+
+    /// <summary>„PDF importieren“ in der Befehlsleiste (Tests).</summary>
+    internal Button PictureImportButton { get; } = null!;
 
     /// <summary>Spezifikation 0.3 §7 C15: der Chip mit Druckerfamilie und Medium (Tests).</summary>
     internal PrinterUx.DesignerPrinterChip MediaChip { get; } = null!;

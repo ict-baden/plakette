@@ -311,7 +311,13 @@ internal sealed class NewLabelWizard
         Model = new LabelProperties(new LabelDefinition { Setup = setup }, settings, catalog);
         // UI-737: der zuletzt gewählte Drucker, sonst der Standarddrucker
         var printer = settings.Printers.FirstOrDefault(p => p.Id == settings.NewLabelPrinterId) ?? state.ActivePrinter;
-        if (printer is not null) Model.SetPrinter(printer, fallbackToRoll: false);
+        if (printer is not null)
+        {
+            Model.SetPrinter(printer, fallbackToRoll: false);
+            // Wie bei der Wahl auf der Seite Drucker: das Format der eingelegten Rolle ist vorausgewählt
+            if (Plakette.Core.Devices.LoadedFormats.For(printer, catalog.Entries) is { } loaded)
+                Model.Change(label => Plakette.Core.Devices.PrinterFamilies.Apply(label, null, loaded));
+        }
         Pages =
         [
             new PrinterPage(Model, wizard: true),

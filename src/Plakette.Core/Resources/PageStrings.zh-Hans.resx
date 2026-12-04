@@ -182,4 +182,31 @@
   <data name="Page_Start_Width" xml:space="preserve">
     <value>宽度</value>
   </data>
+  <data name="Page_Start_Simple_SetupTitle" xml:space="preserve">
+    <value>尚未设置打印机</value>
+  </data>
+  <data name="Page_Start_Simple_SetupText" xml:space="preserve">
+    <value>只需设置一次标签打印机，之后新建的标签即与之匹配。</value>
+  </data>
+  <data name="Page_Start_Simple_Create" xml:space="preserve">
+    <value>创建新标签</value>
+  </data>
+  <data name="Page_Start_Simple_Other" xml:space="preserve">
+    <value>其他打印机或格式</value>
+  </data>
+  <data name="Page_Start_Simple_Back" xml:space="preserve">
+    <value>返回简单选择</value>
+  </data>
+  <data name="Page_Start_Simple_For" xml:space="preserve">
+    <value>用于 {0}</value>
+  </data>
+  <data name="Page_Start_Simple_General" xml:space="preserve">
+    <value>通用标签（未设置打印机）</value>
+  </data>
+  <data name="Page_Start_Simple_Format" xml:space="preserve">
+    <value>格式</value>
+  </data>
+  <data name="Page_Start_Simple_Loaded" xml:space="preserve">
+    <value>{0} – 已装入的标签</value>
+  </data>
 </root>

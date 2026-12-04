@@ -71,7 +71,7 @@ internal sealed partial class PlaketteTools
             null, readOnly: true, destructive: false, idempotent: false, openWorld: true), DiscoverAsync));
 
         var add = Describe("printer_add", "Add printer",
-            "Adds a printer found by printer_discover to Plakette (like Add on the page Printers), with the suggested printer language, profile and resolution. For a USB printer without a printer queue (macOS, Linux) it first creates the queue in the system; the system may ask the user for an administrator password. Only call it after the user agreed to add exactly this printer; the user confirms every call. Needs the operator mode Full and ai.allowWrite; when a policy sets the printers, ai.setup.locked. A printer that is already set up is not added twice (alreadySetUp). Returns the new printer ID.",
+            "Adds a printer found by printer_discover to Plakette (like Add on the page Printers), with the suggested printer language, profile and resolution. For a USB printer without a printer queue (macOS, Linux) it first creates the queue in the system; the system may ask the user for an administrator password. Only call it after the user agreed to add exactly this printer; the user confirms every call. Needs the operator mode Full and ai.allowWrite; when a policy sets the printers, ai.setup.locked. A printer that is already set up is not added twice (alreadySetUp). Returns the new printer ID and nextStep: right after adding, find out which labels are loaded (printer_media_query where canReportMedia is true, otherwise ask the user) and remember them with printer_media_set – new labels for this printer then start with them preselected.",
             """{"type": "object", "properties": {"candidate": {"type": "string", "description": "Candidate ID from printer_discover (\"cand_…\")."}, "name": {"type": "string", "description": "Name of the printer in Plakette (default: the suggested name)."}, "makeDefault": {"type": "boolean", "description": "Make it the default printer (the first printer always becomes the default)."}}, "required": ["candidate"], "additionalProperties": false}""",
             null, readOnly: false, destructive: false, idempotent: false, openWorld: false);
         add.Meta = new JsonObject { [RequiresUserInteractionKey] = true };
@@ -311,12 +311,20 @@ internal sealed partial class PlaketteTools
             ["dpi"] = stored.Dpi,
             ["default"] = string.Equals(saved.DefaultPrinterId, stored.Id, StringComparison.OrdinalIgnoreCase),
             ["canReportMedia"] = MediaQuery.CanReport(stored, SetupPlatform()),
+            // Wie beim Anlegen in der Oberfläche gleich die eingelegten Etiketten klären: Hinweis an die KI, ohne selbst zu
+            // fragen oder zu speichern (printer_media_set bleibt ein eigener, bestätigter Schritt)
+            ["nextStep"] = NextMediaStep(stored, SetupPlatform()),
             ["message"] = string.Format(CultureInfo.CurrentCulture, AiStrings.Ai_Setup_Added, stored.Name, PrinterLanguages.DisplayName(stored.Language), profile.DisplayName, stored.Dpi),
         };
         if (blocked is not null) result["blockedReason"] = blocked;
         if (createdQueue is not null) result["queueCreated"] = string.Format(CultureInfo.CurrentCulture, AiStrings.Ai_Setup_QueueCreated, createdQueue);
         return Json(result);
     }
+
+    /// <summary>Der nächste Schritt nach <c>printer_add</c>: die eingelegten Etiketten abfragen bzw. erfragen und merken (englisch, für das Modell).</summary>
+    internal static string NextMediaStep(PrinterDefinition printer, IPlatform platform) => MediaQuery.CanReport(printer, platform)
+        ? "Ask which labels are loaded: call printer_media_query with this printerId, show the user what the printer reports (and ask for what it does not report, e.g. the label width), then remember the confirmed labels with printer_media_set after the user agreed."
+        : "Ask the user which labels are loaded in this printer (width × length in mm, gap/black mark/continuous, a part number if known; stock_search lists matching formats) and remember the answer with printer_media_set after the user agreed. This printer cannot report its labels.";
 
     /// <summary>
     /// Ändert die Einstellungsdatei des Benutzers (nicht die Richtlinien): nie, wenn eine Richtlinie die Drucker festlegt, nie

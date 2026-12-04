@@ -860,4 +860,31 @@
   <data name="PrinterImport_Raster_Report_repeated" xml:space="preserve">
     <value>Derselbe Hinweis zu {1} kommt noch {0}-mal vor</value>
   </data>
+  <data name="PrinterImport_Picture_Title" xml:space="preserve">
+    <value>PDF oder Bild importieren</value>
+  </data>
+  <data name="PrinterImport_Picture_CardTitle" xml:space="preserve">
+    <value>PDF oder Bild als Etikett</value>
+  </data>
+  <data name="PrinterImport_Picture_Text" xml:space="preserve">
+    <value>Macht aus einem PDF oder Bild (PNG, JPEG, BMP, GIF, TIFF, WebP) ein neues Etikett in seiner Größe – jede PDF-Seite wird ein Etikett – und öffnet es im Designer</value>
+  </data>
+  <data name="PrinterImport_Picture_Button" xml:space="preserve">
+    <value>PDF oder Bild importieren …</value>
+  </data>
+  <data name="PrinterImport_Picture_Short" xml:space="preserve">
+    <value>PDF importieren</value>
+  </data>
+  <data name="PrinterImport_Picture_Tip" xml:space="preserve">
+    <value>Ein PDF oder Bild als neues Etikett importieren</value>
+  </data>
+  <data name="PrinterImport_Picture_FileAll" xml:space="preserve">
+    <value>PDF und Bilder</value>
+  </data>
+  <data name="PrinterImport_Picture_FilePdf" xml:space="preserve">
+    <value>PDF-Dokument</value>
+  </data>
+  <data name="PrinterImport_Picture_FileImages" xml:space="preserve">
+    <value>Bilder</value>
+  </data>
 </root>

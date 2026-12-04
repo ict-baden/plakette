@@ -168,6 +168,8 @@ internal sealed partial class AppState : IDisposable
         Document = NewDefaultDocument(UI.Options.NewObjectDefaults.Setup(Settings, setup));
         // B10: Druckervorauswahl – ein neues Etikett ohne Vorgabe druckt mit der Auflösung des aktiven Druckers
         if (setup is null && ActivePrinter is { } printer && Core.Model.Units.SupportedDpi.Contains(printer.Dpi)) Document.Setup.Dpi = printer.Dpi;
+        // Ohne Vorgabe bekommt das Etikett das Format der eingelegten Rolle seines Druckers (ohne gemerkte Rolle wie bisher)
+        if (setup is null) ApplyLoadedFormat(Document.PrimaryLabel);
         DocumentPath = null;
         IsDirty = false;
         LabelGeneration++;
@@ -313,19 +315,27 @@ internal sealed partial class AppState : IDisposable
     }
 
     /// <summary>Öffnen mit Dateidialog (nach Rückfrage).</summary>
-    public async Task<bool> OpenAsync()
+    public Task<bool> OpenAsync() => OpenPickedAsync(PickOpenPathAsync);
+
+    /// <summary>
+    /// Öffnen mit einer eigenen Dateiwahl <paramref name="pick"/> (z. B. „PDF oder Bild importieren“, nur Bilddateien im
+    /// Dialog): derselbe Ablauf wie <see cref="OpenAsync"/> – Rückfrage bei ungespeicherten Änderungen, „Jedes Etikett im
+    /// eigenen Fenster“, Passwortabfrage. false, wenn nichts geöffnet wurde.
+    /// </summary>
+    internal async Task<bool> OpenPickedAsync(Func<Task<string?>> pick)
     {
+        ArgumentNullException.ThrowIfNull(pick);
         if (Settings.OpenInNewWindow && (DocumentPath is not null || IsDirty))
         {
             // B18: erst wählen, dann im eigenen Fenster öffnen – das offene Etikett bleibt unberührt
-            var chosen = await PickOpenPathAsync();
+            var chosen = await pick();
             if (chosen is null) return false;
             if (UI.Options.AppOptions.StartInNewWindow(this, chosen)) return false;
             if (!await ConfirmLeaveAsync()) return false;
             return await OpenFileAsync(chosen);
         }
         if (!await ConfirmLeaveAsync()) return false;
-        var path = await PickOpenPathAsync();
+        var path = await pick();
         // Wartet eine Passwortabfrage ab (Dateien aus ZebraDesigner 3/NiceLabel), damit der Aufrufer danach zum Designer wechselt
         return path is not null && await OpenFileAsync(path);
     }
@@ -424,7 +434,15 @@ internal sealed partial class AppState : IDisposable
         if (!IsEditLocked) RedoRequested?.Invoke();
     }
 
-    private async Task<string?> PickOpenPathAsync()
+    // B12: Dateiarten der Import-Module (eingebaut: ZPL)
+    private Task<string?> PickOpenPathAsync() =>
+        PickFileAsync(Strings.App_Dialog_OpenTitle, [LabelFileType(), .. ImportFileTypes(), .. MissingModuleFileTypes(), FilePickerFileTypes.All]);
+
+    /// <summary>
+    /// Dateidialog zum Öffnen einer Datei mit <paramref name="title"/> und den Dateiarten <paramref name="types"/> (die erste
+    /// ist vorgewählt), Startort wie beim Öffnen; null bei Abbruch oder Fehler (mit Meldung).
+    /// </summary>
+    internal async Task<string?> PickFileAsync(string title, IReadOnlyList<FilePickerFileType> types)
     {
         if (Storage?.Invoke() is not { CanOpen: true } storage)
         {
@@ -436,10 +454,9 @@ internal sealed partial class AppState : IDisposable
         {
             files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = Strings.App_Dialog_OpenTitle,
+                Title = title,
                 AllowMultiple = false,
-                // B12: Dateiarten der Import-Module (eingebaut: ZPL)
-                FileTypeFilter = [LabelFileType(), .. ImportFileTypes(), .. MissingModuleFileTypes(), FilePickerFileTypes.All],
+                FileTypeFilter = types,
                 SuggestedStartLocation = await StartFolderAsync(storage),
             });
         }

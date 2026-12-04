@@ -4,7 +4,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
-## [1.3.0] – 2026-12-04
+## [1.4.0] – 2026-12-04
 
 ### Added
 
@@ -18,6 +18,19 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 ### Fixed
 
 - The CUPS notes said to create a raw queue with `lpadmin -m raw`; macOS refuses that (*Raw queues are no longer supported on macOS*). The documentation now describes the way that works.
+
+## [1.3.0] – 2026-12-04
+
+### Added
+
+- **Import PDF or image**: a button on the page *Start* (next to *Open*, in the simple and the full view) and *Import PDF* in the Designer's command bar (also in the simple view and the command palette) turn a PDF or an image (PNG, JPEG, BMP, GIF, TIFF, WebP) into a new label of its size and open it in the Designer – the same way as *Open* (asks about unsaved changes, every PDF page becomes a label, import report when something was approximated); the file dialog offers PDF and images, PDF first.
+- **Loaded labels right when adding a printer**: after adding a printer on the page *Printers*, Plakette asks *Which labels are loaded?* – printers that can tell (Brother P-touch over USB, ZPL network printers) are asked automatically with a time limit and their answer is shown for confirmation, otherwise (or additionally) the matching formats of the printer can be chosen; the step can be skipped. A new label for this printer (*New label* on the start page, the wizard, <kbd>Ctrl</kbd>+<kbd>N</kbd>) starts with the format of the loaded labels preselected, shown on top as *Loaded in …*; all other matching formats stay available. `printer_add` (MCP) returns `nextStep` with how to find out and remember the loaded labels.
+
+### Changed
+
+- **Simpler start page in the simple view**: instead of the gallery of printer kinds, *Start* shows a few large steps – *Set up a printer* while no real printer is set up, *New label* for the current printer with one click (a small choice of formats for this printer with its loaded labels first and preselected; *Other printer or format* opens the full choice and keeps the chosen format; while only a file printer such as the demo printer exists, a general label instead), *Open label*, *Import PDF or image* and the last five labels; the welcome note is shorter. The full view is unchanged.
+- **One preselected format per printer**: *New label* in the simple view, the full choice *For which printer?*, the wizard and <kbd>Ctrl</kbd>+<kbd>N</kbd> all preselect the format of the printer's loaded labels the same way; one click on *New label* in the simple view creates the same label as *Create label* in the full choice.
+- **Loaded labels show up everywhere right away**: the wizard *New label* opens with the loaded labels of the preselected printer (not the last size), an open format step of *For which printer?* picks up loaded labels remembered meanwhile, and when adding a printer a format matching the printer's report is marked and remembered only with a clear *Use “…”* button – also when it is listed under *More formats*.
 
 ## [1.2.0] – 2026-12-03
 

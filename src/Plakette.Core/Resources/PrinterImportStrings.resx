@@ -860,4 +860,31 @@
   <data name="PrinterImport_Raster_Report_repeated" xml:space="preserve">
     <value>The same note for {1} occurs {0} more times</value>
   </data>
+  <data name="PrinterImport_Picture_Title" xml:space="preserve">
+    <value>Import PDF or image</value>
+  </data>
+  <data name="PrinterImport_Picture_CardTitle" xml:space="preserve">
+    <value>PDF or image as a label</value>
+  </data>
+  <data name="PrinterImport_Picture_Text" xml:space="preserve">
+    <value>Turns a PDF or an image (PNG, JPEG, BMP, GIF, TIFF, WebP) into a new label of the same size – every PDF page becomes a label – and opens it in the designer</value>
+  </data>
+  <data name="PrinterImport_Picture_Button" xml:space="preserve">
+    <value>Import PDF or image …</value>
+  </data>
+  <data name="PrinterImport_Picture_Short" xml:space="preserve">
+    <value>Import PDF</value>
+  </data>
+  <data name="PrinterImport_Picture_Tip" xml:space="preserve">
+    <value>Import a PDF or an image as a new label</value>
+  </data>
+  <data name="PrinterImport_Picture_FileAll" xml:space="preserve">
+    <value>PDF and images</value>
+  </data>
+  <data name="PrinterImport_Picture_FilePdf" xml:space="preserve">
+    <value>PDF document</value>
+  </data>
+  <data name="PrinterImport_Picture_FileImages" xml:space="preserve">
+    <value>Images</value>
+  </data>
 </root>

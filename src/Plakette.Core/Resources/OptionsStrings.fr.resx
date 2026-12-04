@@ -1163,4 +1163,7 @@ La page À propos indique la version, les licences et les modules chargés. L’
   <data name="Options_Desc_TestLabelBranding" xml:space="preserve">
     <value>L’étiquette de test de la carte de l’imprimante et de l’assistant IA affiche le logo d’ICT Baden, un court texte, un code QR et le pied de page. Désactivé : étiquette de test neutre avec uniquement le cadre et les éléments de contrôle.</value>
   </data>
+  <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
+    <value>Créez une nouvelle étiquette ou ouvrez-en une enregistrée. F1 ouvre l’aide.</value>
+  </data>
 </root>
