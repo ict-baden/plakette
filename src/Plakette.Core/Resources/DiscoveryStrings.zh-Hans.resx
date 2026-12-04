@@ -68,4 +68,7 @@
   <data name="Discovery_Cli_Help" xml:space="preserve">
     <value>      每行：地址、名称、型号、建议语言、原因（以制表符分隔）。标识（~HI）仅发送给有 ZPL 线索（mDNS、SNMP）的设备；--query-zpl-all 将其发送给找到的每台设备。--json 输出所有字段。</value>
   </data>
+  <data name="Discovery_Source_Usb" xml:space="preserve">
+    <value>USB</value>
+  </data>
 </root>

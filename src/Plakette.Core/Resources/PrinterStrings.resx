@@ -364,4 +364,31 @@
   <data name="Printers_TestLabel_Frame" xml:space="preserve">
     <value>The frame marks the printable area.</value>
   </data>
+  <data name="Cups_QueueSetupUnavailable" xml:space="preserve">
+    <value>Plakette cannot create printer queues on {0} here (lpinfo or lpadmin is missing).</value>
+  </data>
+  <data name="Cups_QueueCreateFailed" xml:space="preserve">
+    <value>The printer queue for “{0}” could not be created: {1}. In Terminal you can create it with: {2}</value>
+  </data>
+  <data name="Cups_QueueSetupCanceled" xml:space="preserve">
+    <value>Setting up the printer was canceled.</value>
+  </data>
+  <data name="Printers_Usb_Row" xml:space="preserve">
+    <value>{0} – connected over USB, no printer queue yet</value>
+  </data>
+  <data name="Printers_Usb_SetUp" xml:space="preserve">
+    <value>Set up</value>
+  </data>
+  <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
+    <value>Set up USB printer</value>
+  </data>
+  <data name="Printers_Usb_Confirm" xml:space="preserve">
+    <value>Plakette creates the printer queue “{1}” for “{0}” in the system and adds the printer. Labels go through this queue unchanged. On macOS the queue uses the label printer driver supplied with the system, because macOS no longer creates queues without a driver. The system may ask for an administrator password.</value>
+  </data>
+  <data name="Printers_Usb_Created" xml:space="preserve">
+    <value>Printer queue “{0}” created.</value>
+  </data>
+  <data name="Printers_Usb_CannotCreate" xml:space="preserve">
+    <value>{0} is connected over USB, but Plakette cannot create a printer queue here. Set the printer up in the system settings, then refresh the list.</value>
+  </data>
 </root>

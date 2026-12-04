@@ -177,7 +177,7 @@ public static class PrinterFamilies
         new("toshiba", "Toshiba", DeviceType.Industrial, MediaKind.LinerLabels, ["toshiba-ba400-zpl"], [], Wired),
         new("printronix", "Printronix", DeviceType.Industrial, MediaKind.LinerLabels, ["printronix-zgl"], [], Wired),
         new("epl", "Zebra", DeviceType.Desktop, MediaKind.LinerLabels, ["epl2"], [PrinterLanguage.Epl2], Wired),
-        new("tspl", "TSC", DeviceType.Desktop, MediaKind.LinerLabels, ["tspl"], [PrinterLanguage.Tspl], Wired),
+        new("tspl", "TSC, Xprinter/MFLabel", DeviceType.Desktop, MediaKind.LinerLabels, ["tspl"], [PrinterLanguage.Tspl], Wired),
         new("brother-td", "Brother", DeviceType.Desktop, MediaKind.LinerLabels, ["brother-td-zpl"], [], Wired),
         new("bixolon", "Bixolon", DeviceType.Desktop, MediaKind.LinerLabels, ["bixolon-bplz"], [], Wired),
         new("godex", "Godex", DeviceType.Desktop, MediaKind.LinerLabels, ["godex-gzpl"], [], Wired),

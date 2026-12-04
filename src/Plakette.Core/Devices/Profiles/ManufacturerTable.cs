@@ -47,7 +47,7 @@ public sealed record ManufacturerEntry(
 /// Quellen: IANA „Private Enterprise Numbers“ (<c>https://www.iana.org/assignments/enterprise-numbers.txt</c>, Stand
 /// 30.11.2026), Nummer und eingetragener Name je Eintrag im Kommentar. Die Hauptsprachen folgen den öffentlichen
 /// Programmieranleitungen der Hersteller: ZPL (Zebra), JScript (cab, „JScript Programming Manual“ 07/2026), Brother
-/// QL-Raster („Raster Command Reference QL-800/810W/820NWB“ 1.01), DPL (Datamax), TSPL (TSC), SBPL (SATO); die
+/// QL-Raster („Raster Command Reference QL-800/810W/820NWB“ 1.01), DPL (Datamax), TSPL (TSC, Xprinter), SBPL (SATO); die
 /// Emulationsprofile sind die aus §7 C5 (Datenblätter der Hersteller, Quelle im Profil).
 /// </remarks>
 public static class ManufacturerTable
@@ -82,6 +82,11 @@ public static class ManufacturerTable
         new("Datamax", ["Datamax"], [10917], PrinterLanguage.Dpl, "dpl", s_none),
         // IANA 43564 „TSC AUTO ID Technology Co., Ltd.“; TSPL/TSPL2 laut Programmieranleitung der Sprache
         new("TSC", ["TSC"], [43564], PrinterLanguage.Tspl, "tspl", s_none),
+        // Xprinter, auch als MFLabel verkauft (USB-Hersteller „MFLABEL“, Modell „DT426B“): keine Nummer in der IANA-Liste;
+        // Hauptsprache TSPL laut Datenblatt des Händlers zum XP-DT426B („TSPL, EPL, ZPL, DPL“), am Gerät noch nicht
+        // bestätigt (docs/hardware-test-plan.md). Nur die Herstellernamen, keine Modellliste: am USB meldet das Gerät den
+        // Hersteller selbst (CUPS-Adresse usb://MFLABEL/DT426B)
+        new("Xprinter", ["Xprinter", "MFLABEL"], [], PrinterLanguage.Tspl, "tspl", s_none),
         // IANA 42406 „SATO Corporation“, 48051 „Sato America“; SBPL laut Programmieranleitung, SZPL laut Datenblatt CL4NX Plus
         new("SATO", ["SATO"], [42406, 48051], PrinterLanguage.Sbpl, "sbpl", Zpl("sato-szpl")),
         // Godex: keine Nummer in der IANA-Liste; EZPL baut 0.3 nicht, GZPL laut Datenblatt

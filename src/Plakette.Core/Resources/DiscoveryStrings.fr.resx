@@ -68,4 +68,7 @@
   <data name="Discovery_Cli_Help" xml:space="preserve">
     <value>      Chaque ligne : adresse, nom, modèle, langage suggéré, motif (séparés par des tabulations). L’identification (~HI) n’est envoyée qu’aux appareils avec un indice de ZPL (mDNS, SNMP) ; --query-zpl-all l’envoie à chaque appareil trouvé. --json affiche tous les champs.</value>
   </data>
+  <data name="Discovery_Source_Usb" xml:space="preserve">
+    <value>USB</value>
+  </data>
 </root>

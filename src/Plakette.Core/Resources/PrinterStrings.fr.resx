@@ -323,4 +323,31 @@
   <data name="Printers_TestLabel_Frame" xml:space="preserve">
     <value>Le cadre indique la zone imprimable.</value>
   </data>
+  <data name="Cups_QueueSetupUnavailable" xml:space="preserve">
+    <value>Plakette ne peut pas créer de files d’impression sous {0} ici (lpinfo ou lpadmin manque).</value>
+  </data>
+  <data name="Cups_QueueCreateFailed" xml:space="preserve">
+    <value>Impossible de créer la file d’impression pour « {0} » : {1}. Dans le Terminal, vous pouvez la créer avec : {2}</value>
+  </data>
+  <data name="Cups_QueueSetupCanceled" xml:space="preserve">
+    <value>La configuration de l’imprimante a été annulée.</value>
+  </data>
+  <data name="Printers_Usb_Row" xml:space="preserve">
+    <value>{0} – connectée en USB, pas encore de file d’impression</value>
+  </data>
+  <data name="Printers_Usb_SetUp" xml:space="preserve">
+    <value>Configurer</value>
+  </data>
+  <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
+    <value>Configurer l’imprimante USB</value>
+  </data>
+  <data name="Printers_Usb_Confirm" xml:space="preserve">
+    <value>Plakette crée dans le système la file d’impression « {1} » pour « {0} » et ajoute l’imprimante. Les étiquettes passent sans modification par cette file. Sous macOS, la file utilise le pilote d’imprimante d’étiquettes fourni avec le système, car macOS ne crée plus de files sans pilote. Le système peut demander le mot de passe d’un administrateur.</value>
+  </data>
+  <data name="Printers_Usb_Created" xml:space="preserve">
+    <value>File d’impression « {0} » créée.</value>
+  </data>
+  <data name="Printers_Usb_CannotCreate" xml:space="preserve">
+    <value>{0} est connectée en USB, mais Plakette ne peut pas créer de file d’impression ici. Configurez l’imprimante dans les réglages du système, puis actualisez la liste.</value>
+  </data>
 </root>

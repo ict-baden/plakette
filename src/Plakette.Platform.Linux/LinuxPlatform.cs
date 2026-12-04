@@ -21,7 +21,8 @@ public sealed class LinuxPlatform : IPlatform
 /// lp -d … -o raw (Spezifikation §8). Die Logik steht einmal für Linux und macOS in <see cref="CupsPrinters"/>
 /// (dieses Projekt; Plakette.Platform.MacOS verweist darauf).
 /// </summary>
-public sealed class LinuxPrinters : IPrinterProvider, Plakette.Core.Printing.Languages.Raster.IRasterPrinterProvider, Plakette.Core.Devices.IPrinterDriverSettings
+public sealed class LinuxPrinters : IPrinterProvider, Plakette.Core.Printing.Languages.Raster.IRasterPrinterProvider, Plakette.Core.Devices.IPrinterDriverSettings,
+    Plakette.Core.Devices.Usb.IUsbQueueSetup
 {
     private readonly CupsPrinters _cups;
 
@@ -68,4 +69,14 @@ public sealed class LinuxPrinters : IPrinterProvider, Plakette.Core.Printing.Lan
 
     /// <inheritdoc/>
     public IReadOnlyList<Plakette.Core.Devices.DriverOption> Options(string queueName) => _cups.Options(queueName);
+
+    /// <inheritdoc/>
+    public bool CanCreateQueues => _cups.CanCreateQueues;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Plakette.Core.Devices.Usb.UsbQueueDevice> ListUsbDevicesWithoutQueue() => _cups.ListUsbDevicesWithoutQueue();
+
+    /// <inheritdoc/>
+    public Task<string> CreateQueueAsync(Plakette.Core.Devices.Usb.UsbQueueDevice device, string? queueName, CancellationToken ct) =>
+        _cups.CreateQueueAsync(device, queueName, ct);
 }

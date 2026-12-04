@@ -22,7 +22,8 @@ public sealed class MacOSPlatform : IPlatform
 /// steht einmal für Linux und macOS in <see cref="CupsPrinters"/>
 /// (Plakette.Platform.Linux).
 /// </summary>
-public sealed class MacOSPrinters : IPrinterProvider, Plakette.Core.Printing.Languages.Raster.IRasterPrinterProvider, Plakette.Core.Devices.IPrinterDriverSettings
+public sealed class MacOSPrinters : IPrinterProvider, Plakette.Core.Printing.Languages.Raster.IRasterPrinterProvider, Plakette.Core.Devices.IPrinterDriverSettings,
+    Plakette.Core.Devices.Usb.IUsbQueueSetup
 {
     private readonly CupsPrinters _cups;
 
@@ -30,7 +31,8 @@ public sealed class MacOSPrinters : IPrinterProvider, Plakette.Core.Printing.Lan
     public MacOSPrinters() : this(new ProcessCommandRunner()) { }
 
     /// <summary>Mit einem eigenen Befehlsstarter (Tests).</summary>
-    internal MacOSPrinters(ICommandRunner runner) => _cups = new CupsPrinters("macOS", runner);
+    /// <remarks>macOS legt keine Raw-Warteschlangen mehr an; ohne Rechte fragt das System nach dem Passwort eines Administrators.</remarks>
+    internal MacOSPrinters(ICommandRunner runner) => _cups = new CupsPrinters("macOS", runner) { RawQueues = false, AskForAdministrator = true };
 
     /// <inheritdoc/>
     public bool IsSupported => _cups.IsSupported;
@@ -69,4 +71,14 @@ public sealed class MacOSPrinters : IPrinterProvider, Plakette.Core.Printing.Lan
 
     /// <inheritdoc/>
     public IReadOnlyList<Plakette.Core.Devices.DriverOption> Options(string queueName) => _cups.Options(queueName);
+
+    /// <inheritdoc/>
+    public bool CanCreateQueues => _cups.CanCreateQueues;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Plakette.Core.Devices.Usb.UsbQueueDevice> ListUsbDevicesWithoutQueue() => _cups.ListUsbDevicesWithoutQueue();
+
+    /// <inheritdoc/>
+    public Task<string> CreateQueueAsync(Plakette.Core.Devices.Usb.UsbQueueDevice device, string? queueName, CancellationToken ct) =>
+        _cups.CreateQueueAsync(device, queueName, ct);
 }

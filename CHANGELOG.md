@@ -4,6 +4,21 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.3.0] – 2026-12-04
+
+### Added
+
+- **USB label printers on macOS and Linux without Terminal:** the card *System queue* on the page *Printers* now lists the USB printers that the system sees but that have no printer queue yet (*MFLABEL DT426B – connected over USB, no printer queue yet*), with the suggested printer language and ***Set up***. After a confirmation Plakette creates the queue and adds the printer: on Linux a raw queue, on macOS – which no longer allows raw queues – a queue with the label printer driver that comes with the system, printed past with `lp -o raw`. If the system refuses for lack of rights, macOS asks for an administrator password; if it fails, the message gives the `lpadmin` command for Terminal. The AI assistant does the same: `printer_discover` lists these printers with `canAdd: true`, `printer_add` creates the queue first.
+- **Xprinter / MFLabel** (for example the XP-DT426B) is recognised from the manufacturer it reports over USB and gets *TSPL* suggested; it is listed under *TSC TSPL* in the supported printers. New hardware test plan section 21 for the XP-DT426B.
+
+### Changed
+
+- The language suggestion for system queues on macOS and Linux also reads the manufacturer and model in the queue's USB device URI. A borrowed driver of another manufacturer (for example the Zebra driver of CUPS on an Xprinter queue) no longer counts as evidence, so such a queue gets the printer's own language instead of ZPL.
+
+### Fixed
+
+- The CUPS notes said to create a raw queue with `lpadmin -m raw`; macOS refuses that (*Raw queues are no longer supported on macOS*). The documentation now describes the way that works.
+
 ## [1.2.0] – 2026-12-03
 
 ### Added

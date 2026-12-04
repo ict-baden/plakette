@@ -65,4 +65,7 @@
   <data name="Discovery_Cli_Help" xml:space="preserve">
     <value>      Je Zeile: Adresse, Name, Modell, vorgeschlagene Sprache, Begründung (durch Tabulator getrennt). Die Kennung (~HI) geht nur an Geräte mit einem Hinweis auf ZPL (mDNS, SNMP); --zpl-alle sendet sie an jedes gefundene Gerät. --json gibt alle Felder aus.</value>
   </data>
+  <data name="Discovery_Source_Usb" xml:space="preserve">
+    <value>USB</value>
+  </data>
 </root>

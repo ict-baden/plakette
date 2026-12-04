@@ -21,7 +21,7 @@ Which package to download, what it needs, what happens at the first start, and h
 
 ## Downloads
 
-Plakette is published on the repository page under [*Releases*](https://github.com/ict-baden/plakette/releases/latest); the current version is **Plakette 1.2.0**. Releases of a version carry the version in the file names (for example `Plakette-1.2.0-x64.msi`); `Plakette.exe` keeps its name, so scripts that call it keep working when you replace it, and [`releases/latest/download/Plakette.exe`](https://github.com/ict-baden/plakette/releases/latest/download/Plakette.exe) always delivers the current version. Builds from `main` are published in the pre-release [*latest*](https://github.com/ict-baden/plakette/releases/tag/latest) under the same names without the version (for example `Plakette-x64.msi` and `plakette_amd64.deb`). The `SHA256SUMS.txt` of the same release lets you verify a download (see [Checking a download](#checking-a-download)), and `Plakette-<version>-sbom.cdx.json` lists the bundled components (CycloneDX). What changed is in the [CHANGELOG](../CHANGELOG.md).
+Plakette is published on the repository page under [*Releases*](https://github.com/ict-baden/plakette/releases/latest); the current version is **Plakette 1.3.0**. Releases of a version carry the version in the file names (for example `Plakette-1.3.0-x64.msi`); `Plakette.exe` keeps its name, so scripts that call it keep working when you replace it, and [`releases/latest/download/Plakette.exe`](https://github.com/ict-baden/plakette/releases/latest/download/Plakette.exe) always delivers the current version. Builds from `main` are published in the pre-release [*latest*](https://github.com/ict-baden/plakette/releases/tag/latest) under the same names without the version (for example `Plakette-x64.msi` and `plakette_amd64.deb`). The `SHA256SUMS.txt` of the same release lets you verify a download (see [Checking a download](#checking-a-download)), and `Plakette-<version>-sbom.cdx.json` lists the bundled components (CycloneDX). What changed is in the [CHANGELOG](../CHANGELOG.md).
 
 | File | System | Runtime | Use it for |
 |---|---|---|---|
@@ -42,7 +42,7 @@ All packages contain the same program: the same pages, the same command line, th
 gh release download -R ict-baden/plakette -p 'Plakette-*-x64.msi' -p SHA256SUMS.txt --clobber
 Invoke-WebRequest https://github.com/ict-baden/plakette/releases/latest/download/Plakette.exe -OutFile Plakette.exe
 # a fixed version
-Invoke-WebRequest https://github.com/ict-baden/plakette/releases/download/v1.2.0/Plakette-1.2.0-x64.msi -OutFile Plakette-1.2.0-x64.msi
+Invoke-WebRequest https://github.com/ict-baden/plakette/releases/download/v1.3.0/Plakette-1.3.0-x64.msi -OutFile Plakette-1.3.0-x64.msi
 # the newest build from main
 Invoke-WebRequest https://github.com/ict-baden/plakette/releases/download/latest/Plakette-x64.msi -OutFile Plakette-x64.msi
 ```
@@ -52,7 +52,7 @@ Invoke-WebRequest https://github.com/ict-baden/plakette/releases/download/latest
 Every release has a `SHA256SUMS.txt` with the SHA-256 checksum of each file. Compare the checksum of your download with the line of the same name:
 
 ```powershell
-(Get-FileHash Plakette-1.2.0-x64.msi -Algorithm SHA256).Hash.ToLower()   # Windows
+(Get-FileHash Plakette-1.3.0-x64.msi -Algorithm SHA256).Hash.ToLower()   # Windows
 ```
 
 ```sh
@@ -60,7 +60,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing                              # Linu
 shasum -a 256 -c SHA256SUMS.txt --ignore-missing                          # macOS
 ```
 
-The release files of a version also carry a build provenance attestation from GitHub: `gh attestation verify Plakette-1.2.0-x64.msi -R ict-baden/plakette` confirms that the file was built by the workflow of this repository from the tagged source.
+The release files of a version also carry a build provenance attestation from GitHub: `gh attestation verify Plakette-1.3.0-x64.msi -R ict-baden/plakette` confirms that the file was built by the workflow of this repository from the tagged source.
 
 **Code signing.** The release notes say whether the Windows files are code-signed. A program or MSI without a signature makes Windows SmartScreen show *Windows protected your PC* on the first start; *More info* › *Run anyway* starts it – check the checksum first. macOS asks once before the first start of an app that is not notarised (see [macOS](#macos)).
 
@@ -71,8 +71,8 @@ The release files of a version also carry a build provenance attestation from Gi
 **Silent installation and software distribution** (Intune, group policy, scripts) – as administrator:
 
 ```bat
-msiexec /i Plakette-1.2.0-x64.msi /qn
-msiexec /i Plakette-1.2.0-x64.msi /qn DESKTOPSHORTCUT=1 ASSOCIATEZPL=1 LANGUAGE=de UPDATECHECK=0 /l*v plakette.log
+msiexec /i Plakette-1.3.0-x64.msi /qn
+msiexec /i Plakette-1.3.0-x64.msi /qn DESKTOPSHORTCUT=1 ASSOCIATEZPL=1 LANGUAGE=de UPDATECHECK=0 /l*v plakette.log
 ```
 
 Exit code 0 means installed, 3010 installed but a restart is pending. To uninstall silently, address the installed product rather than an MSI file: every build has its own product code, so `msiexec /x` with a newer download than the installed one fails with error 1605. Plakette's upgrade code stays the same for all versions, and Windows Installer finds the installed product by it:
@@ -142,7 +142,7 @@ The **resolution** of each printer is set by hand (203, 300 or 600 dpi); Plakett
 - **`.deb`:** `sudo apt install ./<file>.deb` installs Plakette into `/opt/plakette` with the command `plakette`, an entry in the application menu and the file type `.plakette` (MIME type `application/x-plakette+json`, double-click opens the label). `sudo apt remove ictbaden-plakette` removes it (that is the package name). The help and this documentation call the command `plakette`. Examples for `/etc/plakette/defaults.json` and `/etc/plakette/policies.json` are in `/usr/share/doc/ictbaden-plakette/`.
 - **`.tar.gz`:** unpack it anywhere and start the program `./Plakette` inside the folder `plakette`. `./install.sh` sets it up for your user without root: the program in `~/.local/opt/plakette`, the command `plakette` in `~/.local/bin`, the menu entry and the file type `.plakette`. `~/.local/opt/plakette/install.sh --remove` removes all of that again. The `README.txt` in the folder lists the system libraries (X11, fontconfig, ICU) with the commands to install them.
 - **Display:** the window needs an X server. Under Wayland that is XWayland; without it, Plakette ends with a message (*Plakette cannot open a window: no X server …*). `plakette print` and `plakette convert` work without a display.
-- **System queues** need CUPS (`lp`, `lpstat`). Without them the page *Printers* explains why (*System queues on Linux need CUPS …*), and network printers and files still work. Details: [CUPS on Linux and macOS](platform-linux.md).
+- **System queues** need CUPS (`lp`, `lpstat`). Without them the page *Printers* explains why (*System queues on Linux need CUPS …*), and network printers and files still work. USB label printers without a queue can be set up with one click (*Set up*, needs `lpinfo` and `lpadmin` and the right to manage printers). Details: [CUPS on Linux and macOS](platform-linux.md).
 - **Settings:** `~/.config/plakette/einstellungen.json` (or `$XDG_CONFIG_HOME/plakette`), readable only by your user. Secret values go to the keyring of the session through `secret-tool` (package `libsecret-tools`); without it they stay in a file only you can read, and the page *Settings* says so.
 
 ## macOS
@@ -152,6 +152,7 @@ Unzip the download with the Finder (double-click) and move `Plakette.app` to *Ap
 - **Gatekeeper:** if the app is not signed with a Developer ID and notarised (the release notes say whether it is; otherwise it is only signed ad hoc), macOS refuses the first start. Open *System Settings › Privacy & Security*, scroll to *Security* and click ***Open Anyway*** next to the line about Plakette, then start it again.
 - **Keyboard shortcuts** use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.
 - **System queues** go through the CUPS that is part of macOS (`lp`, `lpstat`).
+- **USB label printers** without a queue appear on the page *Printers* under *System queue* with ***Set up***: Plakette creates the queue itself (macOS no longer allows raw queues, so it uses the label printer driver that comes with the system and sends past it). macOS may ask for an administrator password. Details: [USB printers without a queue](platform-linux.md#usb-printers-without-a-queue).
 - **Settings:** `~/Library/Application Support/Plakette/einstellungen.json`; secret values go to the login keychain.
 - **Uninstalling:** quit Plakette, delete `Plakette.app` and, if you like, the folder above.
 
