@@ -320,4 +320,31 @@
   <data name="Printers_TestLabel_Frame" xml:space="preserve">
     <value>Der Rahmen zeigt den Druckbereich.</value>
   </data>
+  <data name="Cups_QueueSetupUnavailable" xml:space="preserve">
+    <value>Plakette kann unter {0} hier keine Warteschlangen anlegen (lpinfo oder lpadmin fehlt).</value>
+  </data>
+  <data name="Cups_QueueCreateFailed" xml:space="preserve">
+    <value>Die Warteschlange für „{0}“ ließ sich nicht anlegen: {1}. Im Terminal geht es mit: {2}</value>
+  </data>
+  <data name="Cups_QueueSetupCanceled" xml:space="preserve">
+    <value>Das Einrichten des Druckers wurde abgebrochen.</value>
+  </data>
+  <data name="Printers_Usb_Row" xml:space="preserve">
+    <value>{0} – am USB angeschlossen, noch ohne Warteschlange</value>
+  </data>
+  <data name="Printers_Usb_SetUp" xml:space="preserve">
+    <value>Einrichten</value>
+  </data>
+  <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
+    <value>USB-Drucker einrichten</value>
+  </data>
+  <data name="Printers_Usb_Confirm" xml:space="preserve">
+    <value>Plakette legt im System die Warteschlange „{1}“ für „{0}“ an und fügt den Drucker hinzu. Etiketten gehen unverändert durch diese Warteschlange. Unter macOS nutzt sie den mitgelieferten Etikettendrucker-Treiber des Systems, weil macOS keine Warteschlangen ohne Treiber mehr anlegt. Das System fragt eventuell nach dem Passwort eines Administrators.</value>
+  </data>
+  <data name="Printers_Usb_Created" xml:space="preserve">
+    <value>Warteschlange „{0}“ angelegt.</value>
+  </data>
+  <data name="Printers_Usb_CannotCreate" xml:space="preserve">
+    <value>{0} hängt am USB, aber Plakette kann hier keine Warteschlange anlegen. Richten Sie den Drucker in den Systemeinstellungen ein und aktualisieren Sie dann die Liste.</value>
+  </data>
 </root>

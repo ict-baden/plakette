@@ -210,4 +210,10 @@
   <data name="Ai_Setup_NetworkPrinter" xml:space="preserve">
     <value>网络打印机 {0}</value>
   </data>
+  <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
+    <value>“{0}”已通过 USB 连接，但尚无打印队列。printer_add 会在系统中创建一个（系统可能会要求输入管理员密码）。</value>
+  </data>
+  <data name="Ai_Setup_QueueCreated" xml:space="preserve">
+    <value>已在系统中创建打印队列“{0}”。</value>
+  </data>
 </root>

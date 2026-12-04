@@ -323,4 +323,31 @@
   <data name="Printers_TestLabel_Frame" xml:space="preserve">
     <value>El marco indica el área de impresión.</value>
   </data>
+  <data name="Cups_QueueSetupUnavailable" xml:space="preserve">
+    <value>Plakette no puede crear colas de impresión en {0} aquí (falta lpinfo o lpadmin).</value>
+  </data>
+  <data name="Cups_QueueCreateFailed" xml:space="preserve">
+    <value>No se pudo crear la cola de impresión para «{0}»: {1}. En el Terminal se puede crear con: {2}</value>
+  </data>
+  <data name="Cups_QueueSetupCanceled" xml:space="preserve">
+    <value>Se canceló la configuración de la impresora.</value>
+  </data>
+  <data name="Printers_Usb_Row" xml:space="preserve">
+    <value>{0}: conectada por USB, todavía sin cola de impresión</value>
+  </data>
+  <data name="Printers_Usb_SetUp" xml:space="preserve">
+    <value>Configurar</value>
+  </data>
+  <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
+    <value>Configurar impresora USB</value>
+  </data>
+  <data name="Printers_Usb_Confirm" xml:space="preserve">
+    <value>Plakette crea en el sistema la cola de impresión «{1}» para «{0}» y añade la impresora. Las etiquetas pasan sin cambios por esta cola. En macOS la cola usa el controlador de impresora de etiquetas incluido en el sistema, porque macOS ya no crea colas sin controlador. Es posible que el sistema pida la contraseña de un administrador.</value>
+  </data>
+  <data name="Printers_Usb_Created" xml:space="preserve">
+    <value>Cola de impresión «{0}» creada.</value>
+  </data>
+  <data name="Printers_Usb_CannotCreate" xml:space="preserve">
+    <value>{0} está conectada por USB, pero Plakette no puede crear aquí una cola de impresión. Configure la impresora en los ajustes del sistema y actualice la lista.</value>
+  </data>
 </root>

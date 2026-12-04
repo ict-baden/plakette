@@ -96,23 +96,22 @@ public partial class PrintersPage
     private PrinterDefinition WithSuggestion(PrinterDefinition printer)
     {
         if (printer.Kind != PrinterKind.System) return printer with { Language = PrinterLanguage.Zpl };
-        string? driver = null, model = null;
+        string? driver = null, model = null, port = null;
         try
         {
             var info = (_state.Platform().Printers as IPrinterDriverSettings)?.DriverInfo(printer.Address);
             driver = info?.DriverName;
             model = info?.Model;
+            port = info?.Port;
             if (driver is null && QueueBox.SelectedItem is ComboBoxItem { Tag: SystemPrinter queue } && queue.Name == printer.Address) driver = queue.Description;
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or NotSupportedException)
         {
             System.Diagnostics.Trace.TraceWarning($"Plakette: Treiber von „{printer.Address}“ nicht lesbar: {ex.Message}");
         }
-        var suggestion = LanguageSuggestion.Suggest(new PrinterEvidence
-        {
-            DriverName = driver,
-            Descriptions = string.IsNullOrWhiteSpace(model) ? [] : [new EvidenceText(model, EvidenceSource.Driver)],
-        });
+        // Mit der Geräteadresse der Warteschlange (CUPS: usb://Hersteller/Modell): ein geliehener Treiber (z. B. der
+        // Zebra-Treiber von CUPS für einen Xprinter) zählt dann nicht als Beleg
+        var suggestion = new LocalPrinter(printer.Address, port, null, driver, model, false).Suggestion;
         return printer with { Language = suggestion.Language, ProfileId = suggestion.ProfileId };
     }
 

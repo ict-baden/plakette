@@ -13,7 +13,7 @@
     <AssemblyName>Plakette</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\plakette.ico</ApplicationIcon>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>Etiketten gestalten und auf Etikettendruckern drucken</Description>
     <!-- LibraryImport (Interop/Native.cs) -->

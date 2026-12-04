@@ -210,4 +210,10 @@
   <data name="Ai_Setup_NetworkPrinter" xml:space="preserve">
     <value>Impresora de red {0}</value>
   </data>
+  <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
+    <value>«{0}» está conectada por USB, pero aún no tiene cola de impresión. printer_add crea una en el sistema (es posible que el sistema pida la contraseña de un administrador).</value>
+  </data>
+  <data name="Ai_Setup_QueueCreated" xml:space="preserve">
+    <value>Se creó la cola de impresión «{0}» en el sistema.</value>
+  </data>
 </root>
