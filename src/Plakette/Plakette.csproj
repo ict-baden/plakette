@@ -31,19 +31,19 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.1.6" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
     <!-- Screenshots zeichnen ohne Bildschirm (auch in einer Dienst-Sitzung oder in CI ohne X-Server) -->
-    <PackageReference Include="Avalonia.Headless" Version="12.1.6" />
-    <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
     <!-- B9: SQL Server nur über die verwaltete Netzwerkschicht von Microsoft.Data.SqlClient (MIT, Schalter in
          DatabaseConnector); die native SNI-Bibliothek steht unter einer nicht quelloffenen Lizenz und wird nicht mitgeliefert -->
-    <PackageReference Include="Microsoft.Data.SqlClient.SNI.runtime" Version="7.1.2" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.Data.SqlClient.SNI.runtime" Version="8.0.0" ExcludeAssets="all" />
     <!-- C9 (Spezifikation 0.3 E8): MCP-Server „Plakette.exe mcp“ – nur das Kernpaket (Apache-2.0), ohne Hosting und DI;
          Version fest, Anheben nur nach erneutem Test beider Protokollgenerationen -->
-    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.0" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.1" />
   </ItemGroup>
 
   <ItemGroup>

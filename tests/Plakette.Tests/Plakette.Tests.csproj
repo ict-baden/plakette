@@ -15,9 +15,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,7 +28,7 @@
     <ProjectReference Include="..\..\src\Plakette.Core\Plakette.Core.csproj" />
     <!-- Die Avalonia-App selbst: Oberflächentests ohne Bildschirm (Ui/, Avalonia.Headless) auf jedem System -->
     <ProjectReference Include="..\..\src\Plakette\Plakette.csproj" />
-    <PackageReference Include="Avalonia.Headless" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
   </ItemGroup>
 
   <!-- Beispielmodul für die Tests der Erweiterungspunkte: die DLL liegt neben den Tests, ihre Typen nutzt der Testcode nicht
