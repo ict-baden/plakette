@@ -159,7 +159,7 @@ No user-visible text is hard-coded. The texts live in `src/Plakette.Core/Resourc
 - Every new text goes into **all five** files of its family. Spanish, French and Chinese are machine-translated and not yet reviewed; an uncertain translation gets the English text and the marker `TODO-übersetzen`.
 - Technical terms are translated the same way everywhere: [`docs/glossary.csv`](glossary.csv) lists them for every language. A term missing there: keep the wording already used in the language files, and add it to the glossary.
 - `LocalizationTests` checks every family: the same keys and placeholders as English, no empty texts.
-- `UiLanguage.Apply` sets the culture at the start of `Main`: `PLAKETTE_LANGUAGE`, then the setting `Language`, then the system language; anything without its own files falls back to English. Without culture data (`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`) the invariant culture with the English texts is used.
+- `UiLanguage.Apply` sets the culture at the start of `Main`: `PLAKETTE_LANGUAGE`, then the setting `Language`, then the system language; anything without its own files falls back to English. Settings and `PLAKETTE_LANGUAGE` also accept locale spellings (`de-DE`, `de_DE.UTF-8`). If .NET reports the invariant culture as system language (locale `C`, no culture data), `LC_ALL`, `LC_MESSAGES`, `LANG` and `LANGUAGE` decide. Without culture data (`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`) a non-English language gets a culture with only its name (texts translated, number and date formats neutral); English is the invariant culture with the English texts.
 - Command-line keywords have a German and an English name, both accepted in every language.
 
 ## Screenshots
