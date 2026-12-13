@@ -508,7 +508,18 @@ jobs:
             $p.ExitCode
           }
           function Invoke-Msi([string] $action, [string] $item, [string] $what, [string] $log) {
-            $code = Start-Bounded msiexec.exe @($action, "`"$item`"", '/qn', '/l*v', $log) 600 $what $log
+            # Noch laufende Plakette (etwa aus dem Rauchtest) hielte Dateien fest; dann verlangt Windows Installer einen Neustart
+            foreach ($left in @(Get-Process -Name Plakette -ErrorAction SilentlyContinue)) {
+              Write-Host "::warning::${what}: Plakette läuft noch (PID $($left.Id)) – wird beendet"
+              Stop-Process -Id $left.Id -Force -ErrorAction SilentlyContinue
+            }
+            # /norestart: verlangt Windows Installer einen Neustart (Dateien in Benutzung), startet er sonst mit /qn den
+            # Runner neu – der Job endet dann als „runner lost communication“ statt mit Log. So kommt 3010/1641 als Fehler.
+            $code = Start-Bounded msiexec.exe @($action, "`"$item`"", '/qn', '/norestart', '/l*v', $log) 600 $what $log
+            if ($code -in 1641, 3010) {
+              Select-String -Path $log -Pattern 'in use|FilesInUse|RMFilesInUse|reboot' -SimpleMatch:$false | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }
+              throw "${what}: Windows Installer verlangt einen Neustart (Exitcode $code)"
+            }
             if ($code -ne 0) { Get-Content $log -Tail 40 | Write-Host; throw "${what}: Exitcode $code" }
           }
           $classes = 'HKLM:\SOFTWARE\Classes'
@@ -583,7 +594,7 @@ jobs:
 
           # Stille Installation mit Eigenschaften (installer/Package.wxs): Desktop-Verknüpfung, „Öffnen mit“ für ZPL,
           # Sprache als Vorgabe, Versionsabfrage per Richtlinie aus; nach der Deinstallation ist alles wieder weg
-          $code = Start-Bounded msiexec.exe @('/i', "`"$msi`"", '/qn', 'DESKTOPSHORTCUT=1', 'ASSOCIATEZPL=1', 'LANGUAGE=de', 'UPDATECHECK=0', 'AIENABLED=0', '/l*v', 'msi-props.log') 600 'Installation mit Eigenschaften' 'msi-props.log'
+          $code = Start-Bounded msiexec.exe @('/i', "`"$msi`"", '/qn', '/norestart', 'DESKTOPSHORTCUT=1', 'ASSOCIATEZPL=1', 'LANGUAGE=de', 'UPDATECHECK=0', 'AIENABLED=0', '/l*v', 'msi-props.log') 600 'Installation mit Eigenschaften' 'msi-props.log'
           if ($code -ne 0) { Get-Content msi-props.log -Tail 40 | Write-Host; throw "Installation mit Eigenschaften: Exitcode $code" }
           if (-not (Test-Path "$env:PUBLIC\Desktop\Plakette.lnk")) { throw 'Eigenschaften: Desktop-Verknüpfung fehlt' }
           if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Plakette Samples.lnk")) { throw 'Eigenschaften: Startmenü-Eintrag der Beispiele fehlt' }
