@@ -132,13 +132,22 @@
     <value>{0} quiere manejar Plakette: leer y cambiar la etiqueta abierta, cambiar de página, tomar imágenes de esta ventana.</value>
   </data>
   <data name="Live_Consent_Hint" xml:space="preserve">
-    <value>Permítalo solo si lo ha iniciado usted mismo. El permiso termina con la conexión y nunca se recuerda. Sin respuesta en {0} segundos, la solicitud se rechaza.</value>
+    <value>Permítalo solo si lo ha iniciado usted mismo. El permiso termina con la conexión y solo se recuerda si marca la casilla. Sin respuesta en {0} segundos, la solicitud se rechaza.</value>
   </data>
   <data name="Live_Consent_Allow" xml:space="preserve">
     <value>Permitir para esta sesión</value>
   </data>
   <data name="Live_Consent_Deny" xml:space="preserve">
     <value>Rechazar</value>
+  </data>
+  <data name="Live_Consent_Remember" xml:space="preserve">
+    <value>Permitir siempre {0} sin preguntar</value>
+  </data>
+  <data name="Live_Notice_Trusted" xml:space="preserve">
+    <value>{0} está conectado sin preguntar: es un programa de confianza (Ajustes › Asistentes de IA).</value>
+  </data>
+  <data name="Live_Notice_Remembered" xml:space="preserve">
+    <value>{0} es ahora un programa de confianza y se conecta sin preguntar. Puede quitarlo en Ajustes › Asistentes de IA.</value>
   </data>
   <data name="Live_Settings_Section" xml:space="preserve">
     <value>Asistentes de IA</value>
@@ -178,6 +187,15 @@
   </data>
   <data name="Live_Settings_FolderRemove" xml:space="preserve">
     <value>Quitar</value>
+  </data>
+  <data name="Live_Settings_Trusted" xml:space="preserve">
+    <value>Programas de confianza</value>
+  </data>
+  <data name="Live_Settings_TrustedDesc" xml:space="preserve">
+    <value>Estos programas se conectan a la aplicación en ejecución sin preguntar. Use el nombre que aparece en la solicitud, sin la versión (por ejemplo claude-code); * confía en todos los programas. Los programas indican su nombre ellos mismos: esto ahorra clics, no es un límite de seguridad.</value>
+  </data>
+  <data name="Live_Settings_TrustedNone" xml:space="preserve">
+    <value>Ninguno: cada conexión se pregunta primero.</value>
   </data>
   <data name="Live_Settings_ReadData" xml:space="preserve">
     <value>Leer el contenido de bases de datos</value>

@@ -286,9 +286,30 @@ the label you are looking at, or to show you something.
   pages, take images of this window.* – [Allow for this session] [Deny]. Without an answer within 60 seconds the request
   counts as denied (`ai.live.denied`; also for a wrong token or a program that is not this Plakette). The request brings
   the app to the front (a minimised window is restored; where the system does not allow it, its taskbar button
-  flashes), and the question stays on top of other windows. The consent is never remembered. Only allow requests you
-  started yourself. One assistant can be connected at a time; a second server gets *did not answer* after 3 seconds.
+  flashes), and the question stays on top of other windows. The consent ends with the connection; it is only remembered
+  when you tick *Always allow … without asking* (see *Trusted programs* below). Only allow requests you started
+  yourself. One assistant can be connected at a time; a second server gets *did not answer* after 3 seconds.
   With several running apps, pass `instance` to `live_connect` and use `document: "live:<instance>"`.
+- **Trusted programs** (`ai.liveTrusted`, empty by default). Programs in this list connect without the question – for an
+  agent that works alone. The entry is the name of the MCP client as shown in the question and in the footer, without
+  the version: for *claude-code 2.1.0* enter `claude-code` (the full *claude-code 2.1.0* matches too, but only that
+  version); case does not matter; `*` trusts every program. There are three ways to fill it:
+  - In the question, tick **Always allow claude-code without asking** before *Allow for this session*. The box is off by
+    default, missing when the client gives no name, and hidden when a policy sets the list.
+  - Write it into `einstellungen.json` of the user (with the app closed, or the app reads it again when the file
+    changes): `"AiLiveTrusted": ["claude-code"]` – the key in the file is `AiLiveTrusted`, as for every setting.
+  - As an administrator, as a policy with the short name: `"ai.liveTrusted": ["claude-code"]` in `policies.json`
+    (Windows `%ProgramData%\Plakette\policies.json`, Linux `/etc/plakette/policies.json`, macOS
+    `/Library/Application Support/Plakette/policies.json`), or on Windows the group policy *AI assistants: trusted
+    programs for the live connection* (registry value `AiLiveTrusted`, names separated by commas). A policy replaces the
+    user's list and locks it. A default for all users (`defaults.json`) works the same way with the user's list on top.
+
+  *Settings › AI assistants › Trusted programs* lists the entries, each with *Remove*. A trusted connection still
+  needs `ai.enabled` and `ai.live`, and all other checks (same user, same Plakette, token) still apply; the footer shows
+  *AI connected – …* with *Disconnect* as usual and the message bar says that the program connected without asking.
+  The name is what the client reports about itself – any program of your user account could give the same name. The
+  list saves the click; it is a guard rail, not a security boundary. An assistant can never add itself: no tool
+  changes `ai.*` settings.
 - **Working with the app.** `document: "live"` works with the active label of the app in `label_get`, `label_check`,
   `label_preview`, `label_printer_code`, `data_resolve`, `label_export`, `label_edit`, `label_save` and `print`.
   `label_undo` and `label_close` do not take it – you undo in the app with Ctrl+Z. Each `label_edit` is **one** undo step
@@ -357,7 +378,7 @@ Printing through an assistant is **off by default** and limited when switched on
 
 ## Settings and policies
 
-Seven settings, all at the end of `einstellungen.json`, as policies with short names, in the ADMX category
+Eight settings, all at the end of `einstellungen.json`, as policies with short names, in the ADMX category
 *AI assistants* and shown in the app under *Settings › AI assistants* (locked with a note when a policy sets them).
 Details: [Settings › AI assistants](settings.md#ai-assistants).
 
@@ -370,6 +391,7 @@ Details: [Settings › AI assistants](settings.md#ai-assistants).
 | `AiAllowPrint` | `ai.allowPrint` | off | `print`, `printer_status` |
 | `AiMaxQuantity` | `ai.maxQuantity` | 10 | most labels per print (quantity × copies; with a record, its labels × copies) |
 | `AiLive` | `ai.live` | off | the running app accepts live connections |
+| `AiLiveTrusted` | `ai.liveTrusted` | empty | programs (MCP client names without version, e.g. `claude-code`; `*` = all) that connect live without the question; see [Live connection](#live-connection) |
 
 - Settings and policies are read again on **every** call; a change applies to the next call without restarting the
   server. Only the list of tools is fixed when the server starts (printing tools).
@@ -417,7 +439,7 @@ access to other computers that a label could trigger.
 | No. | Area | What Plakette does |
 |---|---|---|
 | SEC-039 | AI access through MCP | every call checks `ai.*`, the operator mode and the switched-off functions anew; paths go through the path guard: files on other computers only from `files.trustedHosts` (also for paths **inside** labels – images, *Link to file*, data files – and also when `files.remote` is *Allow*), without asking; reading paths only with the file types of supported formats (`.plakette`, `.zpl`/`.prn`/`.txt`, the import modules) and at most 32 MiB, refused without reading; writing only into the folders for writing, with the expected file type, never overwriting without `overwrite: true`, never into a template library; devices and NTFS data streams are refused |
-| SEC-040 | Live connection | a pipe or socket only for your user account (Windows: access only for your account, network logons denied; Linux/macOS: a socket in a private folder, not in the shared `/tmp`); a random token per offered connection in a file only you can read, compared in constant time; the client checks the process of the app before it sends the token, the app checks the client process; consent in the app per connection, 60 s without answer = denied; disconnect, idle time out, one undo step per change |
+| SEC-040 | Live connection | a pipe or socket only for your user account (Windows: access only for your account, network logons denied; Linux/macOS: a socket in a private folder, not in the shared `/tmp`); a random token per offered connection in a file only you can read, compared in constant time; the client checks the process of the app before it sends the token, the app checks the client process; consent in the app per connection, 60 s without answer = denied (except for programs you list as trusted, `ai.liveTrusted` – names the client reports itself, a convenience, not a boundary); disconnect, idle time out, one undo step per change |
 | SEC-041 | Secrets in results | no tool has a password argument and none asks for one; results are redacted: no embedded data, no parameters named like passwords, tokens or keys, no protection hash, no print API settings, database values only with `ai.readData`; error messages never contain passwords or tokens |
 | SEC-042 | Printing through AI | off by default; tools only listed when allowed at start; quantity limit; every risky job refused; confirmation per call by the client (see [Printing](#printing)); marked in the print log |
 | SEC-043 | Device search | the printer search (page *Printers*, command line and `printer_discover`) sends the ZPL query `~HI` only to devices with evidence of ZPL ([Limitations](limitations.md#manufacturer-detection)); `printer_media_query` sends ZPL only to printers set up with the language ZPL and a profile that allows queries, and asks Brother P-touch only over USB; addresses never go to the assistant, which can add only printers of its last search, each after the user's confirmation |

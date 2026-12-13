@@ -26,6 +26,9 @@
   <data name="Automation_Settings_AiLive" xml:space="preserve">
     <value>KI-Assistenten: Live-Verbindung zur App</value>
   </data>
+  <data name="Automation_Settings_AiLiveTrusted" xml:space="preserve">
+    <value>KI-Assistenten: vertraute Programme der Live-Verbindung</value>
+  </data>
   <data name="Automation_Path_RemoteNotTrusted" xml:space="preserve">
     <value>Die Datei liegt auf einem anderen Rechner ({0}); KI-Assistenten erreichen nur Rechner aus „files.trustedHosts“.</value>
   </data>

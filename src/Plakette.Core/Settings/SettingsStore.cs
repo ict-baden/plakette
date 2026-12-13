@@ -344,6 +344,7 @@ public static partial class SettingsStore
         nameof(PlaketteSettings.AiAllowPrint) => AutomationStrings.Automation_Settings_AiAllowPrint,
         nameof(PlaketteSettings.AiMaxQuantity) => AutomationStrings.Automation_Settings_AiMaxQuantity,
         nameof(PlaketteSettings.AiLive) => AutomationStrings.Automation_Settings_AiLive,
+        nameof(PlaketteSettings.AiLiveTrusted) => AutomationStrings.Automation_Settings_AiLiveTrusted,
         _ => OptionFieldName(property),
     };
 

@@ -129,13 +129,22 @@
     <value>{0} wants to operate Plakette: read and change the open label, switch pages, take images of this window.</value>
   </data>
   <data name="Live_Consent_Hint" xml:space="preserve">
-    <value>Only allow it if you started this yourself. The permission ends with the connection and is never remembered. Without an answer within {0} seconds the request is refused.</value>
+    <value>Only allow it if you started this yourself. The permission ends with the connection and is only remembered if you tick the box. Without an answer within {0} seconds the request is refused.</value>
   </data>
   <data name="Live_Consent_Allow" xml:space="preserve">
     <value>Allow for this session</value>
   </data>
   <data name="Live_Consent_Deny" xml:space="preserve">
     <value>Deny</value>
+  </data>
+  <data name="Live_Consent_Remember" xml:space="preserve">
+    <value>Always allow {0} without asking</value>
+  </data>
+  <data name="Live_Notice_Trusted" xml:space="preserve">
+    <value>{0} is connected without asking: it is a trusted program (Settings › AI assistants).</value>
+  </data>
+  <data name="Live_Notice_Remembered" xml:space="preserve">
+    <value>{0} is now a trusted program and connects without asking. You can remove it under Settings › AI assistants.</value>
   </data>
   <data name="Live_Settings_Section" xml:space="preserve">
     <value>AI assistants</value>
@@ -175,6 +184,15 @@
   </data>
   <data name="Live_Settings_FolderRemove" xml:space="preserve">
     <value>Remove</value>
+  </data>
+  <data name="Live_Settings_Trusted" xml:space="preserve">
+    <value>Trusted programs</value>
+  </data>
+  <data name="Live_Settings_TrustedDesc" xml:space="preserve">
+    <value>These programs connect to the running app without asking. Use the name shown in the request, without the version (for example claude-code); * trusts every program. Programs report their names themselves: this saves the clicks, it is not a security boundary.</value>
+  </data>
+  <data name="Live_Settings_TrustedNone" xml:space="preserve">
+    <value>None: every connection is asked first.</value>
   </data>
   <data name="Live_Settings_ReadData" xml:space="preserve">
     <value>Read database contents</value>

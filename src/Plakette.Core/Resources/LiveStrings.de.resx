@@ -129,13 +129,22 @@
     <value>{0} möchte Plakette bedienen: geöffnetes Etikett lesen und ändern, Seiten wechseln, Bilder dieses Fensters.</value>
   </data>
   <data name="Live_Consent_Hint" xml:space="preserve">
-    <value>Lassen Sie es nur zu, wenn Sie das selbst veranlasst haben. Die Erlaubnis endet mit der Verbindung und wird nie gemerkt. Ohne Antwort innerhalb von {0} Sekunden wird die Anfrage abgelehnt.</value>
+    <value>Lassen Sie es nur zu, wenn Sie das selbst veranlasst haben. Die Erlaubnis endet mit der Verbindung und wird nur gemerkt, wenn Sie das Kästchen ankreuzen. Ohne Antwort innerhalb von {0} Sekunden wird die Anfrage abgelehnt.</value>
   </data>
   <data name="Live_Consent_Allow" xml:space="preserve">
     <value>Für diese Sitzung zulassen</value>
   </data>
   <data name="Live_Consent_Deny" xml:space="preserve">
     <value>Ablehnen</value>
+  </data>
+  <data name="Live_Consent_Remember" xml:space="preserve">
+    <value>{0} immer ohne Rückfrage zulassen</value>
+  </data>
+  <data name="Live_Notice_Trusted" xml:space="preserve">
+    <value>{0} ist ohne Rückfrage verbunden: Es ist ein vertrautes Programm (Einstellungen › KI-Assistenten).</value>
+  </data>
+  <data name="Live_Notice_Remembered" xml:space="preserve">
+    <value>{0} ist jetzt ein vertrautes Programm und verbindet sich ohne Rückfrage. Entfernen können Sie es unter Einstellungen › KI-Assistenten.</value>
   </data>
   <data name="Live_Settings_Section" xml:space="preserve">
     <value>KI-Assistenten</value>
@@ -175,6 +184,15 @@
   </data>
   <data name="Live_Settings_FolderRemove" xml:space="preserve">
     <value>Entfernen</value>
+  </data>
+  <data name="Live_Settings_Trusted" xml:space="preserve">
+    <value>Vertraute Programme</value>
+  </data>
+  <data name="Live_Settings_TrustedDesc" xml:space="preserve">
+    <value>Diese Programme verbinden sich ohne Rückfrage mit der laufenden App. Eintragen wird der Name aus der Rückfrage, ohne Version (zum Beispiel claude-code); * vertraut jedem Programm. Die Programme nennen ihren Namen selbst: Das spart die Klicks, ist aber keine Sicherheitsgrenze.</value>
+  </data>
+  <data name="Live_Settings_TrustedNone" xml:space="preserve">
+    <value>Keine: Jede Verbindung wird zuerst erfragt.</value>
   </data>
   <data name="Live_Settings_ReadData" xml:space="preserve">
     <value>Datenbankinhalte lesen</value>

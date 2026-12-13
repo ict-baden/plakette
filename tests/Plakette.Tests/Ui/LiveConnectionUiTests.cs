@@ -285,6 +285,185 @@ public sealed class LiveConnectionUiTests
         throw new TimeoutException("kein Zustimmungsdialog");
     }
 
+    // ================= Vertraute Programme (ai.liveTrusted) =================
+
+    [Fact]
+    public void Vertrautes_Programm_verbindet_ohne_Rueckfrage_mit_Anzeige_und_Meldung() => UiSession.Run(async () =>
+    {
+        await using var f = await Fixture.StartAsync();
+        var notices = new List<string>();
+        f.State.Notice += (_, text) => notices.Add(text);
+        // Name ohne Version, andere Schreibweise
+        f.State.UpdateSettings(s => s with { AiLiveTrusted = ["Plakette-Tests"] });
+        await f.ConnectAsync();
+        Assert.Equal(0, f.Asked);
+        Assert.Null(LiveConsentDialog.LastOpened);
+        // Anzeige und Trennen wie immer
+        Assert.True(f.Indicator.IsVisible);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, LiveStrings.Live_Indicator_Connected, "plakette-tests 0.3"), f.Indicator.Text);
+        Assert.Contains(string.Format(CultureInfo.CurrentCulture, LiveStrings.Live_Notice_Trusted, "plakette-tests 0.3"), notices);
+        await f.Host.OkAsync("live_disconnect");
+        await f.WaitConnectedAsync(false);
+    });
+
+    [Fact]
+    public void Nicht_vertrautes_Programm_wird_gefragt_und_Stern_vertraut_jedem() => UiSession.Run(async () =>
+    {
+        await using var f = await Fixture.StartAsync();
+        // Andere Programme in der Liste: gefragt wird trotzdem, abgelehnt bleibt abgelehnt
+        f.State.UpdateSettings(s => s with { AiLiveTrusted = ["claude-code", "plakette"] });
+        var offer = f.Server.Endpoint;
+        f.Consent = false;
+        Assert.Equal(AutomationCodes.LiveDenied, Code(await f.Host.FailAsync("live_connect")));
+        Assert.Equal(1, f.Asked);
+
+        // „*“ vertraut jedem Programm
+        await f.WaitOfferAsync(offer?.Token);
+        f.State.UpdateSettings(s => s with { AiLiveTrusted = ["*"] });
+        await f.ConnectAsync();
+        Assert.Equal(1, f.Asked);
+
+        // Ohne ai.live gilt auch ein vertrautes Programm nicht
+        f.State.UpdateSettings(s => s with { AiLive = false });
+        await f.WaitConnectedAsync(false);
+    });
+
+    [Fact]
+    public void Kaestchen_im_Dialog_merkt_das_Programm_ohne_Version() => UiSession.Run(async () =>
+    {
+        await using var f = await Fixture.StartAsync();
+        f.Server.AskConsent = null;
+        var connect = f.Host.CallAsync("live_connect");
+        var dialog = await WaitDialogAsync();
+        // Sichtbar, aus, mit dem Namen ohne Version; die Eingabetaste lehnt weiter ab
+        Assert.True(dialog.Remember.IsVisible);
+        Assert.False(dialog.Remember.IsChecked);
+        Assert.Equal(string.Format(CultureInfo.CurrentCulture, LiveStrings.Live_Consent_Remember, "plakette-tests"),
+            Avalonia.Automation.AutomationProperties.GetName(dialog.Remember));
+        Assert.True(dialog.Deny.IsDefault);
+        Assert.False(dialog.Allow.IsDefault);
+        Assert.Empty(f.State.Settings.AiLiveTrusted);
+        dialog.Remember.IsChecked = true;
+        dialog.Allow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True((await connect).IsError != true);
+        await f.WaitConnectedAsync(true);
+        Assert.Equal(["plakette-tests"], f.State.Settings.AiLiveTrusted);
+        // In der Datei des Benutzers gespeichert
+        Assert.Equal(["plakette-tests"], SettingsStore.Load(f.Temp.File("app", "einstellungen.json")).AiLiveTrusted);
+
+        // Beim nächsten Mal ohne Rückfrage
+        var offer = f.Server.Endpoint;
+        await f.Host.OkAsync("live_disconnect");
+        await f.WaitConnectedAsync(false);
+        await f.WaitOfferAsync(offer?.Token);
+        f.Server.AskConsent = (_, _) => throw new InvalidOperationException("gefragt");
+        await f.ConnectAsync();
+
+        // Die Seite Einstellungen listet das Programm mit „Entfernen“; die Suche findet die Gruppe über ai.liveTrusted
+        f.Window.ShowPage("einstellungen");
+        Dispatcher.UIThread.RunJobs();
+        var page = (SettingsPage)f.Window.PageFor("einstellungen");
+        Assert.Contains(page.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == LiveStrings.Live_Settings_Trusted);
+        Assert.Contains(page.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == "plakette-tests");
+        var list = page.GetLogicalDescendants().OfType<StackPanel>().Single(p => Equals(p.Tag, nameof(PlaketteSettings.AiLiveTrusted)));
+        page.SetSearchText("ai.liveTrusted");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(page.Search.Hits, hit => hit.GetLogicalDescendants().Contains(list));
+        page.SetSearchText("");
+        Dispatcher.UIThread.RunJobs();
+        var remove = list.GetLogicalDescendants().OfType<Button>().Single();
+        Assert.True(remove.IsEnabled);
+        remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(f.State.Settings.AiLiveTrusted);
+        Assert.Contains(list.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == LiveStrings.Live_Settings_TrustedNone);
+    });
+
+    [Fact]
+    public void Ohne_Kaestchen_wird_nichts_gemerkt() => UiSession.Run(async () =>
+    {
+        await using var f = await Fixture.StartAsync();
+        f.Server.AskConsent = null;
+        var connect = f.Host.CallAsync("live_connect");
+        var dialog = await WaitDialogAsync();
+        dialog.Allow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True((await connect).IsError != true);
+        await f.WaitConnectedAsync(true);
+        Assert.Empty(f.State.Settings.AiLiveTrusted);
+    });
+
+    [Fact]
+    public void Richtlinie_legt_vertraute_Programme_fest_und_blendet_das_Kaestchen_aus() => UiSession.Run(async () =>
+    {
+        var layers = SettingsLayers.Load([], [new FixedSettingsSource("Test", JsonNode.Parse("""{ "ai.liveTrusted": ["anderes-programm"] }""")!.AsObject())]);
+        await using var f = await Fixture.StartAsync(layers);
+        Assert.Equal(["anderes-programm"], f.State.Settings.AiLiveTrusted);
+        f.Server.AskConsent = null;
+        var connect = f.Host.CallAsync("live_connect");
+        var dialog = await WaitDialogAsync();
+        Assert.False(dialog.Remember.IsVisible);
+        dialog.Remember.IsChecked = true; // auch angekreuzt (unsichtbar) wird nichts gemerkt
+        dialog.Allow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True((await connect).IsError != true);
+        await f.WaitConnectedAsync(true);
+        Assert.Equal(["anderes-programm"], f.State.Settings.AiLiveTrusted);
+        Assert.Empty(SettingsStore.Load(f.Temp.File("app", "einstellungen.json")).AiLiveTrusted);
+
+        // Auf der Seite gesperrt
+        f.Window.ShowPage("einstellungen");
+        Dispatcher.UIThread.RunJobs();
+        var page = (SettingsPage)f.Window.PageFor("einstellungen");
+        var list = page.GetLogicalDescendants().OfType<StackPanel>().Single(p => Equals(p.Tag, nameof(PlaketteSettings.AiLiveTrusted)));
+        Assert.False(list.IsEnabled);
+        Assert.False(list.GetLogicalDescendants().OfType<Button>().Single().IsEnabled);
+    });
+
+    [Theory]
+    [InlineData("claude-code 2.1.0", "claude-code")]
+    [InlineData("claude-code", "claude-code")]
+    [InlineData("Claude Desktop v1.2", "Claude Desktop")]
+    [InlineData("My Tool beta", "My Tool beta")]
+    [InlineData("  zeile\n2.0 ", "zeile")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Programmname_ohne_Version(string? name, string? expected) => Assert.Equal(expected, LiveServer.ProgramName(name));
+
+    [Fact]
+    public void Vergleich_der_vertrauten_Programme()
+    {
+        Assert.True(LiveServer.IsTrusted(["CLAUDE-CODE"], "claude-code 2.1.0", "claude-code"));
+        Assert.True(LiveServer.IsTrusted(["claude-code 2.1.0"], "claude-code 2.1.0", "claude-code"));
+        Assert.False(LiveServer.IsTrusted(["claude-code 2.0.0"], "claude-code 2.1.0", "claude-code"));
+        Assert.False(LiveServer.IsTrusted(["claude"], "claude-code 2.1.0", "claude-code"));
+        Assert.False(LiveServer.IsTrusted([], "claude-code 2.1.0", "claude-code"));
+        // Ohne Namen nur mit „*“ (auch nicht über den übersetzten Text „unbekannter MCP-Client“)
+        Assert.False(LiveServer.IsTrusted([AiStrings.Ai_Client_Unknown], AiStrings.Ai_Client_Unknown, null));
+        Assert.True(LiveServer.IsTrusted(["*"], AiStrings.Ai_Client_Unknown, null));
+    }
+
+    [Fact]
+    public void Werkzeuge_aendern_nie_die_Einstellungen_der_KI()
+    {
+        // printer_add und printer_media_set speichern über ChangeSettings: ai.* bleibt, wie es in der Datei steht
+        var current = new PlaketteSettings { AiLive = true, AiLiveTrusted = ["claude-code"], AiAllowPrint = false };
+        var next = PlaketteTools.KeepAiSettings(current with { AiLiveTrusted = ["*", "böse"], AiAllowPrint = true, AiEnabled = false, DefaultPrinterId = "p1" }, current);
+        Assert.Equal(["claude-code"], next.AiLiveTrusted);
+        Assert.False(next.AiAllowPrint);
+        Assert.True(next.AiEnabled);
+        Assert.Equal("p1", next.DefaultPrinterId);
+        // Jede Einstellung ai.* wird übernommen (auch künftige)
+        var changed = new PlaketteSettings
+        {
+            AiEnabled = false, AiAllowWrite = false, AiFolders = ["/x"], AiReadData = true, AiAllowPrint = true, AiMaxQuantity = 3, AiLive = true, AiLiveTrusted = ["*"],
+        };
+        var kept = PlaketteTools.KeepAiSettings(changed, new PlaketteSettings());
+        foreach (var (_, property) in AutomationPolicy.SettingNames)
+        {
+            var info = typeof(PlaketteSettings).GetProperty(property)!;
+            Assert.Equal(System.Text.Json.JsonSerializer.Serialize(info.GetValue(new PlaketteSettings())), System.Text.Json.JsonSerializer.Serialize(info.GetValue(kept)));
+        }
+    }
+
     [Fact]
     public void Ohne_ai_live_keine_Pipe_und_Werkzeuge_abgeschaltet_nach_Einschalten_ohne_Neustart() => UiSession.Run(async () =>
     {
@@ -332,7 +511,7 @@ public sealed class LiveConnectionUiTests
         // Die Anleitung steht da
         Assert.Contains("claude mcp add", page.AiSetupText, StringComparison.Ordinal);
         Assert.Contains("\"mcpServers\"", page.AiSetupText, StringComparison.Ordinal);
-        // Alle sieben Einstellungen haben ein Steuerelement
+        // Alle acht Einstellungen haben ein Steuerelement
         foreach (var (_, property) in AutomationPolicy.SettingNames)
             Assert.True(property == nameof(PlaketteSettings.AiFolders) || toggles.Any(c => Equals(c.Tag, property)), property);
     });
@@ -389,7 +568,7 @@ public sealed class LiveConnectionUiTests
                 window.UpdateLayout();
                 Save(window, Path.Combine(folder, $"c10-einstellungen-{suffix}.png"));
 
-                dialog = new LiveConsentDialog("claude-code 2.1.0", TimeSpan.FromSeconds(60));
+                dialog = new LiveConsentDialog("claude-code 2.1.0", TimeSpan.FromSeconds(60), "claude-code");
                 dialog.Show(window);
                 await Task.Delay(300);
                 Dispatcher.UIThread.RunJobs();

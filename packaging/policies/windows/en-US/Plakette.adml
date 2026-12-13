@@ -109,6 +109,7 @@
       <string id="ApproverKeys_Help">Comma-separated public keys (Base64, ECDSA P-256) of the approvers, created with “approval-key create”. With keys set, only approvals signed with one of them count for the approval lock (production.approverKeys). Computer policy only; a value in the user’s settings is never used.</string>
       <string id="Supported03">Plakette 1.0 or later</string>
       <string id="Supported12">Plakette 1.2 or later</string>
+      <string id="Supported16">Plakette 1.6 or later</string>
       <string id="Cat_Ai">AI assistants</string>
       <string id="AiEnabled">AI assistants (MCP)</string>
       <string id="AiEnabled_Help">Enabled or not configured: AI assistants such as Claude Code may operate Plakette through its MCP server (Plakette.exe mcp), within the other AI policies (ai.enabled, on by default). Disabled: every AI tool answers “switched off by the organisation”, and the app accepts no live connection. These switches are guard rails, not a security boundary: an assistant that can run programs can also call the command line.</string>
@@ -126,6 +127,8 @@
       <string id="AiLive_Help">Enabled: the running app accepts connections of AI assistants of the same user after a consent per session (ai.live). Disabled or not configured: no live connection.</string>
       <string id="TestLabelBranding">ICT Baden promotion on the test label</string>
       <string id="TestLabelBranding_Help">Enabled or not configured: the test label (printer card, AI assistant) shows the ICT Baden logo, promotional text, QR code and footer. Disabled: a neutral version with only the frame and the check parts (testLabel.branding).</string>
+      <string id="AiLiveTrusted">AI assistants: trusted programs for the live connection</string>
+      <string id="AiLiveTrusted_Help">Comma-separated names of programs (MCP clients) that connect to the running app without asking (ai.liveTrusted), as shown in the request without the version, for example claude-code; * trusts every program. Programs report their names themselves: a guard rail, not a security boundary. Not configured: the user’s own list; every other connection is asked. Only applies while the live connection is on.</string>
     </stringTable>
     <presentationTable>
       <presentation id="UpdateFeedUrl"><textBox refId="UpdateFeedUrl"><label>Value</label></textBox></presentation>
@@ -160,6 +163,7 @@
       <presentation id="TrustedFileHosts"><textBox refId="TrustedFileHosts"><label>Value</label></textBox></presentation>
       <presentation id="ApproverKeys"><textBox refId="ApproverKeys"><label>Value</label></textBox></presentation>
       <presentation id="AiFolders"><textBox refId="AiFolders"><label>Folders</label></textBox></presentation>
+      <presentation id="AiLiveTrusted"><textBox refId="AiLiveTrusted"><label>Programs</label></textBox></presentation>
       <presentation id="AiMaxQuantity"><decimalTextBox refId="AiMaxQuantity" defaultValue="10">Labels</decimalTextBox></presentation>
     </presentationTable>
   </resources>

@@ -11,7 +11,7 @@ using Plakette.UI.Options;
 
 namespace Plakette.UI.Pages;
 
-// Spezifikation 0.3 §7 C10 Nr. 8: Abschnitt „KI-Assistenten“ der Seite Einstellungen – alle sieben ai.*-Werte (gesperrt mit
+// Spezifikation 0.3 §7 C10 Nr. 8: Abschnitt „KI-Assistenten“ der Seite Einstellungen – alle acht ai.*-Werte (gesperrt mit
 // Hinweis, wenn eine Richtlinie sie festlegt), der Auftrag „An Ihre KI auslagern“ mit „Kopieren“ und der Hinweis zum
 // Datenschutz. Jede Änderung wirkt sofort (auch auf die Live-Verbindung und den laufenden MCP-Server).
 public partial class SettingsPage
@@ -36,6 +36,7 @@ public partial class SettingsPage
             b.Toggle(nameof(PlaketteSettings.AiEnabled), s => s.AiEnabled, (s, v) => s with { AiEnabled = v }), nameof(PlaketteSettings.AiEnabled));
         b.Card("", LiveStrings.Live_Settings_Live, LiveStrings.Live_Settings_LiveDesc,
             b.Toggle(nameof(PlaketteSettings.AiLive), s => s.AiLive, (s, v) => s with { AiLive = v }), nameof(PlaketteSettings.AiLive));
+        BuildAiTrusted(b);
         b.Card("", LiveStrings.Live_Settings_AllowWrite, LiveStrings.Live_Settings_AllowWriteDesc,
             b.Toggle(nameof(PlaketteSettings.AiAllowWrite), s => s.AiAllowWrite, (s, v) => s with { AiAllowWrite = v }), nameof(PlaketteSettings.AiAllowWrite));
         BuildAiFolders(b);
@@ -88,6 +89,41 @@ public partial class SettingsPage
             if (s.AiFolders.Count == 0)
             {
                 var none = new TextBlock { Text = LiveStrings.Live_Settings_FoldersDefault, TextWrapping = TextWrapping.Wrap };
+                none.Classes.Add("caption");
+                list.Children.Add(none);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Vertraute Programme der Live-Verbindung (<c>ai.liveTrusted</c>): Liste mit Entfernen, ohne „Hinzufügen“ – eingetragen
+    /// wird über das Kästchen im Zustimmungsdialog oder von Hand bzw. per Richtlinie in den Einstellungen.
+    /// </summary>
+    private void BuildAiTrusted(OptionsBuilder b)
+    {
+        // Tag: die Suche findet die Gruppe auch über AiLiveTrusted bzw. ai.liveTrusted
+        var list = new StackPanel { Spacing = 4, Tag = nameof(PlaketteSettings.AiLiveTrusted) };
+        b.Group("", LiveStrings.Live_Settings_Trusted, LiveStrings.Live_Settings_TrustedDesc, list, nameof(PlaketteSettings.AiLiveTrusted));
+        bool locked = _state.IsLocked(nameof(PlaketteSettings.AiLiveTrusted));
+        b.OnLoad(s =>
+        {
+            list.Children.Clear();
+            foreach (var program in s.AiLiveTrusted)
+            {
+                var row = new DockPanel();
+                var remove = OptionsBuilder.Button("", LiveStrings.Live_Settings_FolderRemove,
+                    () => _state.UpdateSettings(x => x with { AiLiveTrusted = [.. x.AiLiveTrusted.Where(p => !p.Equals(program, StringComparison.OrdinalIgnoreCase))] }));
+                remove.IsEnabled = !locked;
+                DockPanel.SetDock(remove, Dock.Right);
+                var text = new TextBlock { Text = program, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+                text.Classes.Add("caption");
+                row.Children.Add(remove);
+                row.Children.Add(text);
+                list.Children.Add(row);
+            }
+            if (s.AiLiveTrusted.Count == 0)
+            {
+                var none = new TextBlock { Text = LiveStrings.Live_Settings_TrustedNone, TextWrapping = TextWrapping.Wrap };
                 none.Classes.Add("caption");
                 list.Children.Add(none);
             }

@@ -160,7 +160,8 @@ its `loadedMedia` from `printer_list` for the size.
 ## Live: the running Plakette app
 
 With `ai.live` switched on in the app (*Settings › AI assistants*), `live_status` lists running Plakette windows and
-`live_connect` asks the user in the app for consent (for this connection only). Then `document: "live"` works with the
+`live_connect` asks the user in the app for consent (for this connection only; programs the user listed as trusted,
+`ai.liveTrusted`, connect without asking; only the user or an administrator can change that list). Then `document: "live"` works with the
 label open in the app: reading tools and `label_save` see it, `label_edit` changes it as one undo step marked "AI:",
 `live_show` switches the page, `live_select` selects items, `live_screenshot` returns a picture of the Plakette window
 only, `live_open` opens a file in a new tab, `live_disconnect` ends the connection. `label_undo` and `label_close` do not

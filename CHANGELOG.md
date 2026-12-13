@@ -4,6 +4,16 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.6.0] – 2026-12-13
+
+### Added
+
+- **Trusted programs for the live connection** (`AiLiveTrusted` in `einstellungen.json`, policy `ai.liveTrusted`, ADMX *AI assistants: trusted programs for the live connection*): AI assistants listed there connect to the running app without the question *Allow AI assistant?*, so an agent can work alone. Entries are the MCP client names as shown in the question, without the version (for example `"AiLiveTrusted": ["claude-code"]`), compared without regard to case; `*` trusts every program. The question has a new box *Always allow … without asking* (off by default, hidden when a policy sets the list) that adds the program; *Settings › AI assistants › Trusted programs* lists the entries with *Remove*. The footer shows *AI connected – …* with *Disconnect* as before, and the message bar says the program connected without asking. Names are reported by the client itself: a convenience, not a security boundary. MCP tools never change `ai.*` settings, so an assistant cannot add itself. See [Live connection](docs/ai.md#live-connection).
+
+### Changed
+
+- The consent to a live connection is no longer described as *never remembered*: it is remembered only when the new box is ticked.
+
 ### Fixed
 
 - The designer keeps the whole label in view while the window grows after opening (for example when a Linux window manager maximises the window only after its first layout): before, the label could stay at 10 % zoom. A zoom you choose yourself stays as it is.
