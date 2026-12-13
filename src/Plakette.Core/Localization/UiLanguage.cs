@@ -38,7 +38,43 @@ public static class UiLanguage
     public static string Normalize(string? setting)
     {
         var code = setting?.Trim() ?? "";
-        return Supported.FirstOrDefault(s => s.Equals(code, StringComparison.OrdinalIgnoreCase)) ?? "";
+        var exact = Supported.FirstOrDefault(s => s.Equals(code, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null) return exact;
+        // Auch Schreibweisen wie „de-DE“, „de_DE.UTF-8“, „de_CH@euro“ oder „zh_CN“: Zeichensatz und Zusatz abschneiden,
+        // dann die Sprache selbst (bei Chinesisch die vereinfachte Schrift, die einzige mit eigener Sprachdatei)
+        int cut = code.IndexOfAny(['.', '@']);
+        if (cut >= 0) code = code[..cut];
+        code = code.Replace('_', '-');
+        if (code.Length == 0) return "";
+        exact = Supported.FirstOrDefault(s => s.Equals(code, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null) return exact;
+        var language = code.Split('-')[0];
+        if (language.Equals("zh", StringComparison.OrdinalIgnoreCase))
+            return code.Contains("Hant", StringComparison.OrdinalIgnoreCase) || code.EndsWith("-TW", StringComparison.OrdinalIgnoreCase) || code.EndsWith("-HK", StringComparison.OrdinalIgnoreCase) ? "" : "zh-Hans";
+        return Supported.FirstOrDefault(s => s.Equals(language, StringComparison.OrdinalIgnoreCase)) ?? "";
+    }
+
+    /// <summary>
+    /// Sprache aus den Umgebungsvariablen von Linux und macOS (LC_ALL, LC_MESSAGES, LANG, LANGUAGE – in dieser Reihenfolge,
+    /// „C“ und „POSIX“ zählen nicht): für den Fall, dass .NET die Systemsprache nicht kennt (neutrale Kultur, etwa ohne
+    /// Kulturdaten). Unter Windows leer.
+    /// </summary>
+    public static string FromEnvironment(Func<string, string?>? read = null)
+    {
+        if (OperatingSystem.IsWindows() && read is null) return "";
+        read ??= Environment.GetEnvironmentVariable;
+        foreach (var name in new[] { "LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE" })
+        {
+            var value = read(name);
+            if (string.IsNullOrWhiteSpace(value)) continue;
+            foreach (var part in value.Split(':', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (part is "C" or "POSIX" || part.StartsWith("C.", StringComparison.Ordinal)) continue;
+                var code = Normalize(part);
+                if (code.Length > 0) return code;
+            }
+        }
+        return "";
     }
 
     /// <summary>Die Sprache, die gilt: die eingestellte, sonst die des Systems, wenn es sie gibt, sonst Englisch.</summary>
@@ -51,6 +87,9 @@ public static class UiLanguage
             var match = Supported.FirstOrDefault(s => s.Equals(c.Name, StringComparison.OrdinalIgnoreCase));
             if (match is not null) return match;
         }
+        // Kennt .NET die Systemsprache nicht (neutrale Kultur: Locale „C“, fehlende Kulturdaten), zählen die Variablen von
+        // Linux/macOS – sonst bliebe ein deutsches System ohne passende .NET-Kultur englisch
+        if (system.Equals(CultureInfo.InvariantCulture) && FromEnvironment() is { Length: > 0 } fromEnvironment) return fromEnvironment;
         return Fallback;
     }
 
@@ -68,9 +107,16 @@ public static class UiLanguage
         }
         catch (CultureNotFoundException)
         {
-            // Ohne Kulturdaten (DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1) gibt es keine Kultur „en“ – dann die neutrale
-            // Kultur, deren Texte aus den englischen Sprachdateien kommen, statt beim Start abzustürzen
+            // Ohne Kulturdaten (DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1) gibt es keine vordefinierte Kultur „de“: eine
+            // Kultur nur mit dem Namen genügt, damit die Texte aus der deutschen Sprachdatei kommen (Zahlen- und
+            // Datumsformat bleiben neutral). Englisch ist dann die neutrale Kultur mit den Texten ohne Sprachkürzel.
             culture = CultureInfo.InvariantCulture;
+            var code = Resolve(forced.Length > 0 ? forced : setting, System);
+            if (code != Fallback)
+            {
+                try { culture = CultureInfo.GetCultureInfo(code, predefinedOnly: false); }
+                catch (CultureNotFoundException) { }
+            }
         }
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         CultureInfo.CurrentUICulture = culture;

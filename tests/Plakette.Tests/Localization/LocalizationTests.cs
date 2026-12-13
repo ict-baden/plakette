@@ -205,6 +205,32 @@ public sealed partial class LocalizationTests
         Assert.Equal("de", UiLanguage.Normalize("DE"));
     }
 
+    [Theory]
+    [InlineData("de-DE", "de")]
+    [InlineData("de_DE.UTF-8", "de")]
+    [InlineData("de_CH@euro", "de")]
+    [InlineData("fr_CA", "fr")]
+    [InlineData("zh_CN.UTF-8", "zh-Hans")]
+    [InlineData("zh-Hans-CN", "zh-Hans")]
+    [InlineData("zh_TW", "")]
+    [InlineData("it_IT", "")]
+    [InlineData(".UTF-8", "")]
+    public void Einstellung_versteht_Gebietsschema_Schreibweisen(string value, string expected) =>
+        Assert.Equal(expected, UiLanguage.Normalize(value));
+
+    [Theory]
+    [InlineData(null, null, "de_DE.UTF-8", null, "de")]
+    [InlineData("C.UTF-8", null, "de_DE.UTF-8", null, "de")]
+    [InlineData(null, "fr_FR.UTF-8", "de_DE.UTF-8", null, "fr")]
+    [InlineData(null, null, "C", "it:de", "de")]
+    [InlineData("POSIX", null, null, null, "")]
+    [InlineData(null, null, null, null, "")]
+    public void Sprache_aus_Umgebung_von_Linux(string? lcAll, string? lcMessages, string? lang, string? language, string expected)
+    {
+        var env = new Dictionary<string, string?> { ["LC_ALL"] = lcAll, ["LC_MESSAGES"] = lcMessages, ["LANG"] = lang, ["LANGUAGE"] = language };
+        Assert.Equal(expected, UiLanguage.FromEnvironment(name => env.GetValueOrDefault(name)));
+    }
+
     [Fact]
     public void Umgebungsvariable_heisst_PLAKETTE_LANGUAGE()
     {

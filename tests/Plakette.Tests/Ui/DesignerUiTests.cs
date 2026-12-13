@@ -689,6 +689,44 @@ public sealed class DesignerUiTests
     }
 
     [Fact]
+    public void Eingepasst_bleibt_eingepasst_wenn_das_Fenster_nach_dem_Oeffnen_waechst()
+    {
+        UiSession.Run(() =>
+        {
+            // Unter Linux kommt das Fenster oft erst klein und wird danach vom Fenstermanager vergrößert: das erste
+            // Einpassen traf dann eine winzige Fläche, und das Etikett blieb bei 10 %
+            var state = AppState.OpenDemo(strict: false);
+            using var owner = state;
+            var window = new MainWindow(state) { Width = 700, Height = 360 };
+            window.Show();
+            window.ShowPage("designer");
+            Dispatcher.UIThread.RunJobs();
+            var page = (DesignerPage)window.PageFor("designer");
+            try
+            {
+                page.Fit();
+                Dispatcher.UIThread.RunJobs();
+                double small = page.Canvas.Zoom;
+                window.Width = 1600;
+                window.Height = 1000;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(page.Canvas.Zoom > small, $"Zoom {page.Canvas.Zoom} nach dem Vergrößern, vorher {small}");
+
+                // Ein selbst gewählter Zoom bleibt beim Ändern der Fenstergröße
+                page.SetZoom(1, null);
+                window.Width = 900;
+                window.Height = 600;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(1, page.Canvas.Zoom, 9);
+            }
+            finally
+            {
+                window.CloseDiscarding();
+            }
+        });
+    }
+
+    [Fact]
     public void Tastenkuerzel_und_Seitenwechsel_uebernehmen_die_laufende_Eingabe()
     {
         using var temp = new TempFolder();

@@ -460,6 +460,9 @@ public partial class DesignerPage
         _fitPending = false;
         SetZoom(Canvas.FitZoom(Viewport()), null);
         CanvasScroller.Offset = default;
+        // Eingepasst bleibt eingepasst: wächst die Fläche danach (Fenster wird erst nach dem ersten Layout groß, z. B. unter
+        // Linux beim Maximieren durch den Fenstermanager), passt Plakette erneut ein – bis jemand den Zoom selbst wählt
+        _autoFit = true;
     }
 
     /// <summary>Alle Objekte in die Fläche einpassen (UI-152) und dorthin rollen.</summary>
@@ -495,6 +498,7 @@ public partial class DesignerPage
     {
         // Ein gewählter Zoom gilt; ein noch ausstehendes Einpassen (neues Etikett, Fläche ändert die Größe) entfällt
         _fitPending = false;
+        _autoFit = false;
         CancelInlineEdit();
         double oldZoom = Canvas.Zoom;
         var oldOrigin = Canvas.LabelOrigin;

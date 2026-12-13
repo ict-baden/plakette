@@ -34,7 +34,7 @@ public partial class DesignerPage : UserControl, IPage
     private readonly Toolbox _toolbox = null!;
     private readonly DocumentTabs _tabs = null!;
     private readonly PageTabs _pageTabs = null!;
-    private bool _shown, _fitPending = true, _syncing;
+    private bool _shown, _fitPending = true, _autoFit, _syncing;
     private string _variableSignature = "";
     private Window? _window;
     private Core.Data.Databases.SavedDataSourceEntry? _pendingDataSource;
@@ -151,7 +151,7 @@ public partial class DesignerPage : UserControl, IPage
         CanvasScroller.ScrollChanged += (_, _) => UpdateRulers();
         CanvasScroller.SizeChanged += (_, _) =>
         {
-            if (_fitPending) FitIfPossible();
+            if (_fitPending || _autoFit) FitIfPossible();
             UpdateRulers();
         };
 
