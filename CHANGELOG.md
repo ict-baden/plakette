@@ -4,6 +4,11 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Fixed
+
+- The designer keeps the whole label in view while the window grows after opening (for example when a Linux window manager maximises the window only after its first layout): before, the label could stay at 10 % zoom. A zoom you choose yourself stays as it is.
+- The language setting and `PLAKETTE_LANGUAGE` also accept locale spellings such as `de-DE`, `de_DE.UTF-8` or `zh_CN`. On Linux and macOS the interface follows `LC_ALL`, `LC_MESSAGES`, `LANG` and `LANGUAGE` when .NET does not know the system language, and a German setting also applies without culture data (`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT`): before, the interface stayed English in these cases.
+
 ## [1.5.0] – 2026-12-08
 
 ### Added
