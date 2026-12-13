@@ -29,6 +29,9 @@
   <data name="Automation_Settings_AiLive" xml:space="preserve">
     <value>AI 助手：与应用的实时连接</value>
   </data>
+  <data name="Automation_Settings_AiLiveTrusted" xml:space="preserve">
+    <value>AI 助手：实时连接的受信任程序</value>
+  </data>
   <data name="Automation_Path_RemoteNotTrusted" xml:space="preserve">
     <value>文件位于另一台计算机（{0}）上；AI 助手只能访问“files.trustedHosts”中列出的计算机。</value>
   </data>

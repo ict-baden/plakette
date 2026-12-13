@@ -305,7 +305,9 @@ internal sealed partial class PlaketteTools
 
     /// <summary>
     /// Ändert die Einstellungsdatei des Benutzers (nicht die Richtlinien): nie, wenn eine Richtlinie die Drucker festlegt, nie
-    /// über eine kaputte oder gesperrte Datei. Eine laufende App übernimmt die Änderung über ihre Dateiüberwachung.
+    /// über eine kaputte oder gesperrte Datei. Eine laufende App übernimmt die Änderung über ihre Dateiüberwachung. Die
+    /// Einstellungen <c>ai.*</c> bleiben immer, wie sie in der Datei stehen – eine KI kann sich so weder Rechte geben noch
+    /// sich selbst zu den vertrauten Programmen der Live-Verbindung (<c>ai.liveTrusted</c>) eintragen.
     /// </summary>
     /// <returns>Die gespeicherten Einstellungen (ohne Richtlinien).</returns>
     private PlaketteSettings ChangeSettings(Func<PlaketteSettings, PlaketteSettings> change)
@@ -315,11 +317,24 @@ internal sealed partial class PlaketteTools
         var file = new SettingsFile(_env.SettingsPath, layers.Defaults);
         if (file.State is SettingsFileState.Broken or SettingsFileState.Unreadable)
             throw new AutomationException(AutomationCodes.Io, string.Format(CultureInfo.CurrentCulture, AiStrings.Ai_Setup_SettingsUnreadable, file.Problem ?? file.FilePath));
-        var next = change(file.Current);
+        var next = KeepAiSettings(change(file.Current), file.Current);
         var result = file.Save(next);
         if (result.IsProblem) throw new AutomationException(AutomationCodes.Io, string.Format(CultureInfo.CurrentCulture, AiStrings.Ai_Setup_SettingsUnreadable, result.Message ?? file.FilePath));
         return result.Settings;
     }
+
+    /// <summary>Übernimmt alle Einstellungen <c>ai.*</c> (<see cref="AutomationPolicy.SettingNames"/>) aus <paramref name="current"/>.</summary>
+    internal static PlaketteSettings KeepAiSettings(PlaketteSettings next, PlaketteSettings current) => next with
+    {
+        AiEnabled = current.AiEnabled,
+        AiAllowWrite = current.AiAllowWrite,
+        AiFolders = current.AiFolders,
+        AiReadData = current.AiReadData,
+        AiAllowPrint = current.AiAllowPrint,
+        AiMaxQuantity = current.AiMaxQuantity,
+        AiLive = current.AiLive,
+        AiLiveTrusted = current.AiLiveTrusted,
+    };
 
     // ================= printer_media_query / printer_media_set =================
 

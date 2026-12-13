@@ -114,7 +114,7 @@ public sealed class AutomationPolicyTests : IDisposable
         var policy = AutomationPolicy.Load(layers, file);
         var values = policy.Values.ToDictionary(v => v.Key);
 
-        Assert.Equal(["ai.enabled", "ai.allowWrite", "ai.folders", "ai.readData", "ai.allowPrint", "ai.maxQuantity", "ai.live"], policy.Values.Select(v => v.Key));
+        Assert.Equal(["ai.enabled", "ai.allowWrite", "ai.folders", "ai.readData", "ai.allowPrint", "ai.maxQuantity", "ai.live", "ai.liveTrusted"], policy.Values.Select(v => v.Key));
         Assert.Equal("default", values["ai.enabled"].OriginKey);
         Assert.Equal("user", values["ai.readData"].OriginKey);
         Assert.Equal("user", values["ai.maxQuantity"].OriginKey);

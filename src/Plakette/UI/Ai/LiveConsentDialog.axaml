@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: MIT -->
-<!-- C10: Zustimmung zur Live-Verbindung (Spezifikation 0.3 §7 C10 Nr. 3, E5): je Sitzung, nie gemerkt, ohne Antwort abgelehnt -->
+<!-- C10: Zustimmung zur Live-Verbindung (Spezifikation 0.3 §7 C10 Nr. 3, E5): je Sitzung, nur mit dem Kästchen gemerkt, ohne Antwort abgelehnt -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:Plakette.Core.Resources;assembly=Plakette.Core"
@@ -15,6 +15,9 @@
             <StackPanel Grid.Column="1">
                 <TextBlock x:Name="QuestionText" Classes="bodyStrong" TextWrapping="Wrap"/>
                 <TextBlock x:Name="HintText" Classes="caption" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                <CheckBox x:Name="RememberBox" Margin="0,12,0,0" IsChecked="False" IsVisible="False">
+                    <TextBlock x:Name="RememberText" TextWrapping="Wrap"/>
+                </CheckBox>
             </StackPanel>
         </Grid>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">

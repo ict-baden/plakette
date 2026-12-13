@@ -96,6 +96,7 @@ public static partial class SettingsStore
         // C8: KI-Assistenten (Spezifikation 0.3 §6.6)
         AiMaxQuantity = Math.Clamp(s.AiMaxQuantity, MinAiMaxQuantity, MaxAiMaxQuantity),
         AiFolders = NormalizeAiFolders(s.AiFolders),
+        AiLiveTrusted = NormalizeAiLiveTrusted(s.AiLiveTrusted),
         // Einfache Ansicht: unbekannte Werte gelten als vollständige Ansicht
         ViewMode = Enum.IsDefined(s.ViewMode) ? s.ViewMode : ViewMode.Full,
     };
@@ -195,4 +196,20 @@ public static partial class SettingsStore
             .Where(f => Path.IsPathFullyQualified(f) || (!OperatingSystem.IsWindows() && f.StartsWith('/')))
             .Select(f => f.Length > 3 ? f.TrimEnd('\\', '/') : f)
             .Distinct(PathComparer).Take(MaxAiFolders).ToArray();
+
+    /// <summary>Höchstzahl der vertrauten Programme der Live-Verbindung.</summary>
+    public const int MaxAiLiveTrusted = 20;
+
+    /// <summary>Größte Länge eines vertrauten Programms (wie der Name in der Rückfrage).</summary>
+    public const int MaxAiLiveTrustedLength = 80;
+
+    /// <summary>
+    /// Vertraute Programme der Live-Verbindung: ohne Leerraum an den Enden, ohne leere, zu lange (über
+    /// <see cref="MaxAiLiveTrustedLength"/> Zeichen), mit Steuerzeichen und doppelte Einträge (Groß-/Kleinschreibung egal),
+    /// höchstens <see cref="MaxAiLiveTrusted"/>; die Reihenfolge bleibt.
+    /// </summary>
+    private static string[] NormalizeAiLiveTrusted(IReadOnlyList<string>? names) =>
+        (names ?? []).Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim())
+            .Where(n => n.Length <= MaxAiLiveTrustedLength && !n.Any(char.IsControl))
+            .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxAiLiveTrusted).ToArray();
 }

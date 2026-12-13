@@ -132,13 +132,22 @@
     <value>{0} 想要操作 Plakette：读取和更改打开的标签、切换页面、截取此窗口的图像。</value>
   </data>
   <data name="Live_Consent_Hint" xml:space="preserve">
-    <value>仅当这是您自己发起的时才允许。该许可随连接结束而失效，且不会被记住。若 {0} 秒内无应答，请求将被拒绝。</value>
+    <value>仅当这是您自己发起的时才允许。该许可随连接结束而失效，只有勾选复选框时才会被记住。若 {0} 秒内无应答，请求将被拒绝。</value>
   </data>
   <data name="Live_Consent_Allow" xml:space="preserve">
     <value>允许本次会话</value>
   </data>
   <data name="Live_Consent_Deny" xml:space="preserve">
     <value>拒绝</value>
+  </data>
+  <data name="Live_Consent_Remember" xml:space="preserve">
+    <value>始终允许 {0}，不再询问</value>
+  </data>
+  <data name="Live_Notice_Trusted" xml:space="preserve">
+    <value>{0} 已在未询问的情况下连接：它是受信任的程序（设置 › AI 助手）。</value>
+  </data>
+  <data name="Live_Notice_Remembered" xml:space="preserve">
+    <value>{0} 现在是受信任的程序，连接时不再询问。您可以在“设置 › AI 助手”中将其移除。</value>
   </data>
   <data name="Live_Settings_Section" xml:space="preserve">
     <value>AI 助手</value>
@@ -178,6 +187,15 @@
   </data>
   <data name="Live_Settings_FolderRemove" xml:space="preserve">
     <value>移除</value>
+  </data>
+  <data name="Live_Settings_Trusted" xml:space="preserve">
+    <value>受信任的程序</value>
+  </data>
+  <data name="Live_Settings_TrustedDesc" xml:space="preserve">
+    <value>这些程序连接到正在运行的应用时不会询问。请使用请求中显示的名称，不含版本（例如 claude-code）；* 表示信任所有程序。程序的名称由其自行报告：这只是省去点击，并非安全边界。</value>
+  </data>
+  <data name="Live_Settings_TrustedNone" xml:space="preserve">
+    <value>无：每次连接都会先询问。</value>
   </data>
   <data name="Live_Settings_ReadData" xml:space="preserve">
     <value>读取数据库内容</value>

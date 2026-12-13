@@ -26,6 +26,9 @@
   <data name="Automation_Settings_AiLive" xml:space="preserve">
     <value>AI assistants: live connection to the app</value>
   </data>
+  <data name="Automation_Settings_AiLiveTrusted" xml:space="preserve">
+    <value>AI assistants: trusted programs for the live connection</value>
+  </data>
   <data name="Automation_Path_RemoteNotTrusted" xml:space="preserve">
     <value>The file is on another computer ({0}); AI assistants only reach computers listed in “files.trustedHosts”.</value>
   </data>

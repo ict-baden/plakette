@@ -68,6 +68,7 @@ Changes apply and are saved **immediately**; there is no *Save* or *OK* button. 
 | | *Print* | off | `AiAllowPrint` |
 | | *Most labels per print* | 10 | `AiMaxQuantity` |
 | | *Live connection to this app* | off | `AiLive` |
+| | *Trusted programs* | none | `AiLiveTrusted` |
 | remembered | recently used labels, window, panel sizes | – | `RecentFiles`, `MainWindow`, `Panels` |
 
 ## General
@@ -229,6 +230,7 @@ AI assistants such as Claude Code can operate Plakette through its MCP server (`
 | *Print* | `AiAllowPrint` | `ai.allowPrint` | off | printing and asking printers for their status |
 | *Most labels per print* | `AiMaxQuantity` | `ai.maxQuantity` | 10 | highest number of labels (quantity × copies; with a record, its labels × copies) of one print through an assistant, 1 to 1,000,000; more only in the app |
 | *Live connection to this app* | `AiLive` | `ai.live` | off | the running app accepts connections of assistants of the same user, after a consent per connection |
+| *Trusted programs* | `AiLiveTrusted` | `ai.liveTrusted` | empty | programs that connect live **without** the consent: names of MCP clients as in the question, without the version (e.g. `claude-code`), case does not matter; `*` = every program; at most 20 names of up to 80 characters |
 
 The settings are read again for every call of an assistant; a change applies without restarting the server.
 
@@ -245,17 +247,20 @@ The settings are read again for every call of an assistant; a change applies wit
 
 The approval lock, `AllowedPrinters`/`BlockedPrinters`, the switched-off functions (`DisabledFeatures`) and `ConfirmPrintAbove` apply as everywhere.
 
-**Policies.** All seven settings can be fixed by a policy with the keys above or the short names (`ai.enabled`, `ai.allowWrite`, `ai.folders`, `ai.readData`, `ai.allowPrint`, `ai.maxQuantity`, `ai.live`), for example in `policies.json`:
+**Trusted programs.** Normally the app asks before every live connection. For an agent that works alone, list its program in `AiLiveTrusted`: in the question tick *Always allow … without asking* (the box is hidden when a policy sets the list), or write the name into `einstellungen.json` – `"AiLiveTrusted": ["claude-code"]` – or set the policy `ai.liveTrusted`. The name is the one in the question and in the footer (*AI connected – claude-code 2.1.0*) without the version. *Trusted programs* in this section lists the entries with *Remove*. A trusted program still needs `AiEnabled` and `AiLive`, and the footer shows the connection with *Disconnect* as always. Programs report their names themselves, so the list is a guard rail, not a security boundary; assistants cannot change it.
+
+**Policies.** All eight settings can be fixed by a policy with the keys above or the short names (`ai.enabled`, `ai.allowWrite`, `ai.folders`, `ai.readData`, `ai.allowPrint`, `ai.maxQuantity`, `ai.live`, `ai.liveTrusted`), for example in `policies.json`:
 
 ```json
 {
   "ai.enabled": true,
   "ai.allowPrint": false,
-  "ai.folders": ["D:\\Labels\\AI"]
+  "ai.folders": ["D:\\Labels\\AI"],
+  "ai.liveTrusted": ["claude-code"]
 }
 ```
 
-The ADMX templates have them in the category *AI assistants* (policies for computers and users; *Plakette 1.0 or later*). In the registry they are values under `HKLM`/`HKCU\SOFTWARE\Policies\ICT-Baden\Plakette` named like the keys (`AiEnabled` as DWORD 0/1, `AiFolders` as text with `,` or `;` between folders).
+The ADMX templates have them in the category *AI assistants* (policies for computers and users; *Plakette 1.0 or later*, *Trusted programs* *Plakette 1.6 or later*). In the registry they are values under `HKLM`/`HKCU\SOFTWARE\Policies\ICT-Baden\Plakette` named like the keys (`AiEnabled` as DWORD 0/1, `AiFolders` as text with `,` or `;` between folders, `AiLiveTrusted` as text with `,` or `;` between names).
 
 **Windows installer.** `msiexec /i Plakette-<version>-x64.msi AIENABLED=0` switches AI assistants off for the computer: the MSI writes the policy `AiEnabled = 0` under `HKLM\SOFTWARE\Policies\ICT-Baden\Plakette` (like `UPDATECHECK=0`) and removes it again when Plakette is uninstalled. Without the property nothing is written; AI assistants are on by default, because a user who adds Plakette to Claude Code has asked for it.
 

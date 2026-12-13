@@ -110,6 +110,7 @@
       <string id="ApproverKeys_Help">Claves públicas de los aprobadores separadas por comas (Base64, ECDSA P-256), creadas con “approval-key create”. Con claves, para el bloqueo de aprobación solo cuentan las aprobaciones firmadas con una de ellas (production.approverKeys). Solo como directiva de equipo; un valor en la configuración del usuario nunca se usa.</string>
       <string id="Supported03">Plakette 1.0 o posterior</string>
       <string id="Supported12">Plakette 1.2 o posterior</string>
+      <string id="Supported16">Plakette 1.6 o posterior</string>
       <string id="Cat_Ai">Asistentes de IA</string>
       <string id="AiEnabled">Asistentes de IA (MCP)</string>
       <string id="AiEnabled_Help">Habilitada o sin configurar: los asistentes de IA como Claude Code pueden manejar Plakette mediante su servidor MCP (Plakette.exe mcp), dentro de las demás directivas de IA (ai.enabled, activada por defecto). Deshabilitada: cada herramienta de IA responde «desactivado por la organización» y la aplicación no acepta conexiones en directo. Estos interruptores son barreras de protección, no un límite de seguridad: un asistente que puede ejecutar programas también puede llamar a la línea de comandos.</string>
@@ -127,6 +128,8 @@
       <string id="AiLive_Help">Habilitada: la aplicación en ejecución acepta conexiones de asistentes de IA del mismo usuario tras un consentimiento por sesión (ai.live). Deshabilitada o sin configurar: sin conexión en directo.</string>
       <string id="TestLabelBranding">Publicidad de ICT Baden en la etiqueta de prueba</string>
       <string id="TestLabelBranding_Help">Habilitada o sin configurar: la etiqueta de prueba (tarjeta de la impresora, asistente de IA) muestra el logotipo, el texto publicitario, el código QR y el pie de ICT Baden. Deshabilitada: versión neutra solo con el marco y los elementos de comprobación (testLabel.branding).</string>
+      <string id="AiLiveTrusted">Asistentes de IA: programas de confianza de la conexión en directo</string>
+      <string id="AiLiveTrusted_Help">Nombres de programas (clientes MCP) separados por comas que se conectan a la aplicación en ejecución sin preguntar (ai.liveTrusted), como aparecen en la solicitud sin la versión, por ejemplo claude-code; * confía en todos los programas. Los programas indican su nombre ellos mismos: una protección, no un límite de seguridad. Sin configurar: la lista propia del usuario; cualquier otra conexión se pregunta. Solo se aplica con la conexión en directo activada.</string>
     </stringTable>
     <presentationTable>
       <presentation id="UpdateFeedUrl"><textBox refId="UpdateFeedUrl"><label>Valor</label></textBox></presentation>
@@ -161,6 +164,7 @@
       <presentation id="TrustedFileHosts"><textBox refId="TrustedFileHosts"><label>Valor</label></textBox></presentation>
       <presentation id="ApproverKeys"><textBox refId="ApproverKeys"><label>Valor</label></textBox></presentation>
       <presentation id="AiFolders"><textBox refId="AiFolders"><label>Carpetas</label></textBox></presentation>
+      <presentation id="AiLiveTrusted"><textBox refId="AiLiveTrusted"><label>Programas</label></textBox></presentation>
       <presentation id="AiMaxQuantity"><decimalTextBox refId="AiMaxQuantity" defaultValue="10">Etiquetas</decimalTextBox></presentation>
     </presentationTable>
   </resources>

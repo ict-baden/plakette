@@ -110,6 +110,7 @@
       <string id="ApproverKeys_Help">以逗号分隔的审批人公钥（Base64，ECDSA P-256），使用“approval-key create”创建。设置密钥后，只有用其中之一签名的审批才对审批锁定有效（production.approverKeys）。仅作为计算机策略；用户设置中的值永远不会使用。</string>
       <string id="Supported03">Plakette 1.0 或更高版本</string>
       <string id="Supported12">Plakette 1.2 或更高版本</string>
+      <string id="Supported16">Plakette 1.6 或更高版本</string>
       <string id="Cat_Ai">AI 助手</string>
       <string id="AiEnabled">AI 助手（MCP）</string>
       <string id="AiEnabled_Help">已启用或未配置：Claude Code 等 AI 助手可以通过 Plakette 的 MCP 服务器（Plakette.exe mcp）操作 Plakette，受其他 AI 策略约束（ai.enabled，默认开启）。已禁用：每个 AI 工具都回答“已被组织关闭”，应用也不接受实时连接。这些开关是防护栏，而不是安全边界：能够运行程序的助手也可以调用命令行。</string>
@@ -127,6 +128,8 @@
       <string id="AiLive_Help">已启用：正在运行的应用在每次会话获得同意后接受同一用户的 AI 助手连接（ai.live）。已禁用或未配置：无实时连接。</string>
       <string id="TestLabelBranding">测试标签上的 ICT Baden 宣传</string>
       <string id="TestLabelBranding_Help">已启用或未配置：测试标签（打印机卡片、AI 助手）显示 ICT Baden 的徽标、宣传文字、二维码和页脚。已禁用：仅含边框和检查元素的中性版本（testLabel.branding）。</string>
+      <string id="AiLiveTrusted">AI 助手：实时连接的受信任程序</string>
+      <string id="AiLiveTrusted_Help">以逗号分隔的程序（MCP 客户端）名称，这些程序连接到正在运行的应用时不会询问（ai.liveTrusted），名称与请求中显示的一致但不含版本，例如 claude-code；* 表示信任所有程序。程序名称由其自行报告：这是一道防护栏，而非安全边界。未配置：使用用户自己的列表；其他连接均会询问。仅在实时连接开启时有效。</string>
     </stringTable>
     <presentationTable>
       <presentation id="UpdateFeedUrl"><textBox refId="UpdateFeedUrl"><label>值</label></textBox></presentation>
@@ -161,6 +164,7 @@
       <presentation id="TrustedFileHosts"><textBox refId="TrustedFileHosts"><label>值</label></textBox></presentation>
       <presentation id="ApproverKeys"><textBox refId="ApproverKeys"><label>值</label></textBox></presentation>
       <presentation id="AiFolders"><textBox refId="AiFolders"><label>文件夹</label></textBox></presentation>
+      <presentation id="AiLiveTrusted"><textBox refId="AiLiveTrusted"><label>程序</label></textBox></presentation>
       <presentation id="AiMaxQuantity"><decimalTextBox refId="AiMaxQuantity" defaultValue="10">标签</decimalTextBox></presentation>
     </presentationTable>
   </resources>

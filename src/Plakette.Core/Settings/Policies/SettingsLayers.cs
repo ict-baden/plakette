@@ -138,6 +138,8 @@ public sealed class SettingsLayers
         ["ui.hideViewModePrompt"] = nameof(PlaketteSettings.HideViewModePrompt),
         // Werbung für ICT Baden auf dem Testetikett
         ["testLabel.branding"] = nameof(PlaketteSettings.TestLabelBranding),
+        // Vertraute Programme der Live-Verbindung (ohne Rückfrage)
+        ["ai.liveTrusted"] = nameof(PlaketteSettings.AiLiveTrusted),
     };
 
     private readonly JsonObject _policies;

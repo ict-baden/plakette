@@ -347,7 +347,7 @@ public sealed class ClaudeCodePluginTests
         // Die drei Wege zum Einrichten ohne Veröffentlichung und die Werte aus §6.6
         foreach (var text in new[] { "claude mcp add", "~/.claude/skills/etiketten", "~/.claude/skills/plakette/", "claude --plugin-dir", "AIENABLED=0", "anthropic/requiresUserInteraction", "canUseTool" })
             Assert.Contains(text, doc, StringComparison.Ordinal);
-        foreach (var key in new[] { "ai.enabled", "ai.allowWrite", "ai.folders", "ai.readData", "ai.allowPrint", "ai.maxQuantity", "ai.live" })
+        foreach (var key in new[] { "ai.enabled", "ai.allowWrite", "ai.folders", "ai.readData", "ai.allowPrint", "ai.maxQuantity", "ai.live", "ai.liveTrusted" })
             Assert.Contains("`" + key + "`", doc, StringComparison.Ordinal);
         // Jeder feste Code aus AutomationCodes steht in der Doku
         foreach (var field in typeof(Plakette.Core.Automation.AutomationCodes).GetFields().Where(f => f.IsLiteral))

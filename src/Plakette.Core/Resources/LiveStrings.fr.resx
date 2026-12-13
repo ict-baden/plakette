@@ -132,13 +132,22 @@
     <value>{0} souhaite piloter Plakette : lire et modifier l’étiquette ouverte, changer de page, prendre des images de cette fenêtre.</value>
   </data>
   <data name="Live_Consent_Hint" xml:space="preserve">
-    <value>Ne l’autorisez que si vous en êtes vous-même à l’origine. L’autorisation prend fin avec la connexion et n’est jamais mémorisée. Sans réponse dans les {0} secondes, la demande est refusée.</value>
+    <value>Ne l’autorisez que si vous en êtes vous-même à l’origine. L’autorisation prend fin avec la connexion et n’est mémorisée que si vous cochez la case. Sans réponse dans les {0} secondes, la demande est refusée.</value>
   </data>
   <data name="Live_Consent_Allow" xml:space="preserve">
     <value>Autoriser pour cette session</value>
   </data>
   <data name="Live_Consent_Deny" xml:space="preserve">
     <value>Refuser</value>
+  </data>
+  <data name="Live_Consent_Remember" xml:space="preserve">
+    <value>Toujours autoriser {0} sans demander</value>
+  </data>
+  <data name="Live_Notice_Trusted" xml:space="preserve">
+    <value>{0} est connecté sans demande : c’est un programme de confiance (Paramètres › Assistants IA).</value>
+  </data>
+  <data name="Live_Notice_Remembered" xml:space="preserve">
+    <value>{0} est désormais un programme de confiance et se connecte sans demande. Vous pouvez le retirer sous Paramètres › Assistants IA.</value>
   </data>
   <data name="Live_Settings_Section" xml:space="preserve">
     <value>Assistants IA</value>
@@ -178,6 +187,15 @@
   </data>
   <data name="Live_Settings_FolderRemove" xml:space="preserve">
     <value>Retirer</value>
+  </data>
+  <data name="Live_Settings_Trusted" xml:space="preserve">
+    <value>Programmes de confiance</value>
+  </data>
+  <data name="Live_Settings_TrustedDesc" xml:space="preserve">
+    <value>Ces programmes se connectent à l’application en cours sans demande. Indiquez le nom affiché dans la demande, sans la version (par exemple claude-code) ; * fait confiance à tous les programmes. Les programmes donnent leur nom eux-mêmes : cela évite des clics, ce n’est pas une limite de sécurité.</value>
+  </data>
+  <data name="Live_Settings_TrustedNone" xml:space="preserve">
+    <value>Aucun : chaque connexion est d’abord demandée.</value>
   </data>
   <data name="Live_Settings_ReadData" xml:space="preserve">
     <value>Lire le contenu des bases de données</value>

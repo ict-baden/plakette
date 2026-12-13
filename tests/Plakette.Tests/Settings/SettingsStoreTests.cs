@@ -164,6 +164,8 @@ public sealed class SettingsStoreTests : IDisposable
         HideViewModePrompt = true,
         // Testetikett
         TestLabelBranding = false,
+        // Vertraute Programme der Live-Verbindung
+        AiLiveTrusted = ["claude-code"],
     };
 
     private static void AssertSame(PlaketteSettings expected, PlaketteSettings actual) => Assert.Equivalent(expected, actual, strict: true);

@@ -29,6 +29,9 @@
   <data name="Automation_Settings_AiLive" xml:space="preserve">
     <value>Assistants IA : connexion en direct à l’application</value>
   </data>
+  <data name="Automation_Settings_AiLiveTrusted" xml:space="preserve">
+    <value>Assistants IA : programmes de confiance de la connexion en direct</value>
+  </data>
   <data name="Automation_Path_RemoteNotTrusted" xml:space="preserve">
     <value>Le fichier se trouve sur un autre ordinateur ({0}) ; les assistants IA n’accèdent qu’aux ordinateurs de « files.trustedHosts ».</value>
   </data>

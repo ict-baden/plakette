@@ -9,7 +9,7 @@ using Plakette.Tests.TestSupport;
 
 namespace Plakette.Tests.Automation;
 
-/// <summary>C8 Abnahme 10: die sieben Einstellungen ai.* (Standard, Bereinigung, Richtlinien), ADMX/ADML und MSI-Eigenschaft AIENABLED.</summary>
+/// <summary>C8 Abnahme 10: die acht Einstellungen ai.* (Standard, Bereinigung, Richtlinien), ADMX/ADML und MSI-Eigenschaft AIENABLED.</summary>
 public sealed class AutomationSettingsTests : IDisposable
 {
     private static readonly XNamespace Ns = "http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions";
@@ -17,7 +17,11 @@ public sealed class AutomationSettingsTests : IDisposable
     [
         nameof(PlaketteSettings.AiEnabled), nameof(PlaketteSettings.AiAllowWrite), nameof(PlaketteSettings.AiFolders), nameof(PlaketteSettings.AiReadData),
         nameof(PlaketteSettings.AiAllowPrint), nameof(PlaketteSettings.AiMaxQuantity), nameof(PlaketteSettings.AiLive),
+        nameof(PlaketteSettings.AiLiveTrusted),
     ];
+
+    /// <summary>Die sieben Einstellungen aus 0.3 (zusammen hinten angefügt; die vertrauten Programme kamen später).</summary>
+    private static readonly string[] Properties03 = Properties[..7];
 
     private readonly C8TempFolder _temp = new();
 
@@ -35,17 +39,18 @@ public sealed class AutomationSettingsTests : IDisposable
         Assert.False(settings.AiAllowPrint);
         Assert.Equal(10, settings.AiMaxQuantity); // E6
         Assert.False(settings.AiLive);
+        Assert.Empty(settings.AiLiveTrusted);
     }
 
     [Fact]
     public void Die_Einstellungen_stehen_am_Ende_von_PlaketteSettings()
     {
         var names = typeof(PlaketteSettings).GetProperties().Select(p => p.Name).ToList();
-        int start = names.IndexOf(Properties[0]);
-        Assert.Equal(Properties, names.Skip(start).Take(Properties.Length));
-        // Dahinter nur, was später hinten angefügt wurde (einfache Ansicht, Werbung auf dem Testetikett)
-        Assert.Equal([nameof(PlaketteSettings.ViewMode), nameof(PlaketteSettings.HideViewModePrompt), nameof(PlaketteSettings.TestLabelBranding)],
-            names.Skip(start + Properties.Length));
+        int start = names.IndexOf(Properties03[0]);
+        Assert.Equal(Properties03, names.Skip(start).Take(Properties03.Length));
+        // Dahinter nur, was später hinten angefügt wurde (einfache Ansicht, Werbung auf dem Testetikett, vertraute Programme)
+        Assert.Equal([nameof(PlaketteSettings.ViewMode), nameof(PlaketteSettings.HideViewModePrompt), nameof(PlaketteSettings.TestLabelBranding),
+            nameof(PlaketteSettings.AiLiveTrusted)], names.Skip(start + Properties03.Length));
     }
 
     [Theory]
@@ -73,6 +78,24 @@ public sealed class AutomationSettingsTests : IDisposable
         Assert.Equal([a, b], folders);
         var many = Enumerable.Range(0, 30).Select(i => Path.Combine(_temp.Path, "o" + i.ToString(CultureInfo.InvariantCulture))).ToList();
         Assert.Equal(SettingsStore.MaxAiFolders, SettingsStore.Normalize(new PlaketteSettings { AiFolders = many }).AiFolders.Count);
+    }
+
+    [Fact]
+    public void Vertraute_Programme_werden_bereinigt()
+    {
+        var trusted = SettingsStore.Normalize(new PlaketteSettings
+        {
+            AiLiveTrusted = ["", "   ", " claude-code ", "Claude-Code", "*", "zeile\nzwei", new string('x', 81), new string('y', 80), "claude-code"],
+        }).AiLiveTrusted;
+
+        Assert.Equal(["claude-code", "*", new string('y', 80)], trusted);
+        var many = Enumerable.Range(0, 30).Select(i => "p" + i.ToString(CultureInfo.InvariantCulture)).ToList();
+        Assert.Equal(SettingsStore.MaxAiLiveTrusted, SettingsStore.Normalize(new PlaketteSettings { AiLiveTrusted = many }).AiLiveTrusted.Count);
+        // In der Datei unter dem Namen der Eigenschaft
+        var file = _temp.File("vertraut.json");
+        SettingsStore.Save(new PlaketteSettings { AiLiveTrusted = ["claude-code"] }, file);
+        Assert.Contains("\"AiLiveTrusted\"", File.ReadAllText(file), StringComparison.Ordinal);
+        Assert.Equal(["claude-code"], SettingsStore.Load(file).AiLiveTrusted);
     }
 
     [Fact]
@@ -107,7 +130,7 @@ public sealed class AutomationSettingsTests : IDisposable
         var file = _temp.File("policies.json");
         File.WriteAllText(file, """
             { "ai.enabled": false, "ai.allowWrite": false, "ai.folders": ["C:\\Etiketten"], "ai.readData": true,
-              "ai.allowPrint": true, "ai.maxQuantity": 3, "ai.live": true }
+              "ai.allowPrint": true, "ai.maxQuantity": 3, "ai.live": true, "ai.liveTrusted": ["claude-code", "*"] }
             """);
         var layers = SettingsLayers.Load([], [new JsonFileSettingsSource(file)]);
 
@@ -121,7 +144,8 @@ public sealed class AutomationSettingsTests : IDisposable
         Assert.True(effective.AiAllowPrint);
         Assert.Equal(3, effective.AiMaxQuantity);
         Assert.True(effective.AiLive);
-        Assert.Equal(7, SettingsLayers.Aliases.Count(a => a.Key.StartsWith("ai.", StringComparison.Ordinal)));
+        Assert.Equal(["claude-code", "*"], effective.AiLiveTrusted);
+        Assert.Equal(8, SettingsLayers.Aliases.Count(a => a.Key.StartsWith("ai.", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -131,7 +155,7 @@ public sealed class AutomationSettingsTests : IDisposable
         var json = RawSettingValues.ToJson(
         [
             new("AiEnabled", 0), new("AiAllowPrint", 1), new("AiMaxQuantity", 25),
-            new("AiFolders", @"C:\Etiketten;D:\KI"), new("ai.live", 1),
+            new("AiFolders", @"C:\Etiketten;D:\KI"), new("ai.live", 1), new("AiLiveTrusted", "claude-code, Codex"),
         ]);
         var layers = SettingsLayers.Load([], [new FixedSettingsSource("HKLM", json)]);
 
@@ -143,10 +167,11 @@ public sealed class AutomationSettingsTests : IDisposable
         Assert.Equal(25, effective.AiMaxQuantity);
         Assert.True(effective.AiLive);
         if (OperatingSystem.IsWindows()) Assert.Equal([@"C:\Etiketten", @"D:\KI"], effective.AiFolders);
+        Assert.Equal(["claude-code", "Codex"], effective.AiLiveTrusted);
     }
 
     [Fact]
-    public void ADMX_hat_die_Kategorie_KI_Assistenten_mit_allen_sieben_Richtlinien()
+    public void ADMX_hat_die_Kategorie_KI_Assistenten_mit_allen_acht_Richtlinien()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Policies", "windows");
         var admx = XDocument.Load(Path.Combine(folder, "Plakette.admx"));

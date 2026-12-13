@@ -61,7 +61,7 @@ public sealed record AutomationDenial(string Code, string Message)
 }
 
 /// <summary>
-/// Die Leitplanken für KI-Assistenten (Spezifikation 0.3 §6.6, §6.8, E7): wertet die sieben Einstellungen <c>ai.*</c>, die
+/// Die Leitplanken für KI-Assistenten (Spezifikation 0.3 §6.6, §6.8, E7): wertet die acht Einstellungen <c>ai.*</c>, die
 /// Betriebsart (<see cref="OperatorMode"/>), die Funktionsschalter (<see cref="FeatureSwitches"/>) und die Schreibordner aus.
 /// Die Schalter sind <b>keine Sicherheitsgrenze</b> (§2 Grundsatz): Wer Plakette über die Befehlszeile aufruft, umgeht sie;
 /// echte Grenzen bleiben Betriebsart, Richtlinien, Druckerlisten, Funktionsschalter und der Pfad-Wächter.
@@ -81,7 +81,7 @@ public sealed class AutomationPolicy
     /// <summary>Name des eigenen Schreibordners der KI (E7).</summary>
     public const string OwnFolderName = "plakette-ki";
 
-    /// <summary>Die sieben Einstellungen der KI: Kurzname → Eigenschaft.</summary>
+    /// <summary>Die acht Einstellungen der KI: Kurzname → Eigenschaft.</summary>
     public static IReadOnlyList<(string Key, string Property)> SettingNames { get; } =
     [
         ("ai.enabled", nameof(PlaketteSettings.AiEnabled)),
@@ -91,6 +91,7 @@ public sealed class AutomationPolicy
         ("ai.allowPrint", nameof(PlaketteSettings.AiAllowPrint)),
         ("ai.maxQuantity", nameof(PlaketteSettings.AiMaxQuantity)),
         ("ai.live", nameof(PlaketteSettings.AiLive)),
+        ("ai.liveTrusted", nameof(PlaketteSettings.AiLiveTrusted)),
     ];
 
     /// <summary>Nur für Tests: prüft, ob ein Ordner dem Benutzer gehört (Linux/macOS); null = über das Setzen der Rechte.</summary>
@@ -131,7 +132,7 @@ public sealed class AutomationPolicy
     /// <summary>Die Betriebsart.</summary>
     public OperatorMode Mode => Settings.OperatorMode;
 
-    /// <summary>Die sieben Einstellungen <c>ai.*</c> mit Wert und Herkunft, in der Reihenfolge von §6.6.</summary>
+    /// <summary>Die acht Einstellungen <c>ai.*</c> mit Wert und Herkunft, in der Reihenfolge von §6.6.</summary>
     public IReadOnlyList<AutomationSetting> Values => SettingNames.Select(n =>
     {
         var value = typeof(PlaketteSettings).GetProperty(n.Property)!.GetValue(Settings);

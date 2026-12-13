@@ -12,6 +12,7 @@
       <definition name="SUPPORTED_Plakette02" displayName="$(string.Supported)" />
       <definition name="SUPPORTED_Plakette03" displayName="$(string.Supported03)" />
       <definition name="SUPPORTED_Plakette12" displayName="$(string.Supported12)" />
+      <definition name="SUPPORTED_Plakette16" displayName="$(string.Supported16)" />
     </definitions>
   </supportedOn>
   <categories>
@@ -402,6 +403,13 @@
       <supportedOn ref="SUPPORTED_Plakette03" />
       <enabledValue><decimal value="1" /></enabledValue>
       <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="AiLiveTrusted" class="Both" displayName="$(string.AiLiveTrusted)" explainText="$(string.AiLiveTrusted_Help)" key="Software\Policies\ICT-Baden\Plakette" presentation="$(presentation.AiLiveTrusted)">
+      <parentCategory ref="Cat_Ai" />
+      <supportedOn ref="SUPPORTED_Plakette16" />
+      <elements>
+        <text id="AiLiveTrusted" valueName="AiLiveTrusted" maxLength="2000" />
+      </elements>
     </policy>
     <policy name="TestLabelBranding" class="Both" displayName="$(string.TestLabelBranding)" explainText="$(string.TestLabelBranding_Help)" key="Software\Policies\ICT-Baden\Plakette" valueName="TestLabelBranding">
       <parentCategory ref="Cat_Printing" />

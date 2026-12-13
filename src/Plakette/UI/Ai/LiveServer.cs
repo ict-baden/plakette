@@ -35,7 +35,8 @@ namespace Plakette.UI.Ai;
 /// Benutzers, Deny für <c>NETWORK</c>), danach Prüfung „lokal, gleiche Sitzung, dieselbe Plakette-Exe“; Linux/macOS:
 /// Unix-Socket in einem Ordner mit <c>0700</c>, gleiche UID der Gegenseite. Die Datei zum Auffinden
 /// <c>ki/&lt;pid&gt;.json</c> nennt Pipe und Token und ist nur für den Besitzer lesbar. Nach <c>hello</c> mit passendem
-/// Token fragt die App den Benutzer (60 s, sonst Ablehnung; je Sitzung, nie gemerkt, E5). Danach laufen die Anfragen im
+/// Token fragt die App den Benutzer (60 s, sonst Ablehnung; je Sitzung, E5) – außer bei vertrauten Programmen
+/// (<c>ai.liveTrusted</c>, gemerkt nur über das Kästchen im Dialog oder eingetragen vom Benutzer bzw. Administrator). Danach laufen die Anfragen im
 /// Thread der Oberfläche im Bereich <see cref="PathGuard.TrustedHostsOnly"/>; jede Änderung ist ein Rückgängig-Schritt
 /// „KI: …“. Trennen über Knopf, Einstellung, Richtlinie, Schließen oder 30 Minuten Leerlauf; danach gilt das Token nicht
 /// mehr und die Datei ist gelöscht (solange <c>ai.live</c> gilt, wird mit neuem Token und neuer Datei wieder angeboten).
@@ -496,15 +497,20 @@ internal sealed class LiveServer : IDisposable
             await channel.WriteAsync(LiveProtocol.Error(id, Denied(refusal)), session.Token).ConfigureAwait(false);
             return;
         }
-        var client = ClientLabel(LiveProtocol.Text(parameters?["client"] as JsonObject, "name"));
+        var clientName = LiveProtocol.Text(parameters?["client"] as JsonObject, "name");
+        var client = ClientLabel(clientName);
+        var program = ProgramName(clientName);
         bool allowed;
+        bool trusted = false;
         bool timedOut = false;
         using (var consent = new CancellationTokenSource(ConsentTimeout))
         using (var linked = CancellationTokenSource.CreateLinkedTokenSource(consent.Token, session.Token))
         {
             try
             {
-                allowed = await Dispatcher.UIThread.InvokeAsync(() => AskAsync(client, linked.Token)).ConfigureAwait(false);
+                // Vertraute Programme (ai.liveTrusted) verbinden sich ohne Rückfrage, alle anderen werden gefragt
+                trusted = await Dispatcher.UIThread.InvokeAsync(() => Wanted && IsTrusted(_state.Settings.AiLiveTrusted, client, program)).GetTask().ConfigureAwait(false);
+                allowed = trusted || await Dispatcher.UIThread.InvokeAsync(() => AskAsync(client, program, linked.Token)).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (consent.IsCancellationRequested && !session.IsCancellationRequested)
             {
@@ -528,6 +534,11 @@ internal sealed class LiveServer : IDisposable
             _lastActivity = Time.GetUtcNow();
             _revisionText = null;
             SetConnected(true, client);
+            if (trusted)
+            {
+                Trace.TraceInformation("Plakette: Live-Verbindung ohne Rückfrage zugelassen (vertrautes Programm, ai.liveTrusted).");
+                _state.Report(NoticeKind.Info, string.Format(CultureInfo.CurrentCulture, LiveStrings.Live_Notice_Trusted, client));
+            }
         });
         try
         {
@@ -598,11 +609,56 @@ internal sealed class LiveServer : IDisposable
         return clean.Length <= 80 ? clean : clean[..(char.IsHighSurrogate(clean[79]) ? 79 : 80)];
     }
 
-    private async Task<bool> AskAsync(string client, CancellationToken cancellationToken)
+    /// <summary>
+    /// Name des Programms für die vertrauten Programme (<c>ai.liveTrusted</c>): der Name des Clients wie in der Rückfrage, aber
+    /// ohne die Version am Ende („claude-code 2.1.0“ → „claude-code“), damit ein Update nicht wieder fragt; null ohne Namen.
+    /// </summary>
+    internal static string? ProgramName(string? name)
+    {
+        var clean = LiveProtocol.CleanDescription(name);
+        if (clean is null) return null;
+        int space = clean.LastIndexOf(' ');
+        // Der MCP-Server meldet „Name Version“ (PlaketteTools.ClientName); eine Version beginnt mit einer Ziffer oder „v“ und Ziffer
+        if (space > 0 && clean[(space + 1)..] is var last && (char.IsAsciiDigit(last[0]) || (last.Length > 1 && last[0] is 'v' or 'V' && char.IsAsciiDigit(last[1]))))
+            clean = clean[..space].TrimEnd();
+        return clean.Length <= SettingsStore.MaxAiLiveTrustedLength ? clean : null;
+    }
+
+    /// <summary>
+    /// Steht der Client in den vertrauten Programmen? „*“ vertraut jedem; sonst gleicht ein Eintrag dem Namen mit oder ohne
+    /// Version (<paramref name="label"/> bzw. <paramref name="program"/>), Groß-/Kleinschreibung egal. Ein Client ohne Namen
+    /// ist nur mit „*“ vertraut.
+    /// </summary>
+    internal static bool IsTrusted(IReadOnlyList<string> trusted, string label, string? program)
+    {
+        ArgumentNullException.ThrowIfNull(trusted);
+        foreach (var entry in trusted)
+        {
+            var name = entry?.Trim();
+            if (string.IsNullOrEmpty(name)) continue;
+            if (name == "*") return true;
+            if (program is not null && (name.Equals(program, StringComparison.OrdinalIgnoreCase) || name.Equals(label, StringComparison.OrdinalIgnoreCase))) return true;
+        }
+        return false;
+    }
+
+    private async Task<bool> AskAsync(string client, string? program, CancellationToken cancellationToken)
     {
         if (AskConsent is { } ask) return await ask(client, cancellationToken);
         if (_window() is not { IsVisible: true } window) return false;
-        return await LiveConsentDialog.AskAsync(window, client, ConsentTimeout, cancellationToken);
+        // Das Kästchen „immer ohne Rückfrage zulassen“ nur mit Namen und nur, wenn keine Richtlinie die Liste festlegt
+        bool canRemember = program is not null && !_state.IsLocked(nameof(PlaketteSettings.AiLiveTrusted));
+        var (allowed, remember) = await LiveConsentDialog.AskAsync(window, client, canRemember ? program : null, ConsentTimeout, cancellationToken);
+        if (allowed && remember && canRemember) Remember(program!);
+        return allowed;
+    }
+
+    /// <summary>Merkt ein Programm in den vertrauten Programmen der Einstellungen des Benutzers (nur nach dem Kästchen im Dialog).</summary>
+    private void Remember(string program)
+    {
+        _state.UpdateSettings(s => s with { AiLiveTrusted = [.. s.AiLiveTrusted, program] });
+        if (IsTrusted(_state.Settings.AiLiveTrusted, program, program))
+            _state.Report(NoticeKind.Info, string.Format(CultureInfo.CurrentCulture, LiveStrings.Live_Notice_Remembered, program));
     }
 
     /// <summary>Unbekannte Methode (Fehler des Protokolls, kein fachlicher Fehler).</summary>

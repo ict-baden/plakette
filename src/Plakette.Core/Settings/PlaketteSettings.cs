@@ -448,6 +448,15 @@ public sealed record PlaketteSettings
     /// <c>testLabel.branding</c>, Standard an); aus = neutrale Fassung nur mit den Prüfteilen.
     /// </summary>
     public bool TestLabelBranding { get; init; } = true;
+
+    // ===== Vertraute Programme der Live-Verbindung (hinten angefügt; ohne Eintrag wird wie bisher jedes Mal gefragt) =====
+
+    /// <summary>
+    /// Programme (Namen der MCP-Clients wie in der Rückfrage, ohne Version, z. B. „claude-code“), die sich ohne Rückfrage mit
+    /// der laufenden App verbinden (Richtlinie <c>ai.liveTrusted</c>); „*“ vertraut jedem Programm. Die Namen meldet der
+    /// Client selbst – eine Leitplanke, keine Sicherheitsgrenze. Ein KI-Assistent kann die Liste nie selbst ändern.
+    /// </summary>
+    public IReadOnlyList<string> AiLiveTrusted { get; init; } = [];
 }
 
 /// <summary>Ansicht der Oberfläche: alle Funktionen oder nur das Wichtigste.</summary>
