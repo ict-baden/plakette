@@ -30,6 +30,12 @@ public sealed record DataJobOptions
     /// letzter Fehler einer Aktion …); null = keine.
     /// </summary>
     public IReadOnlyDictionary<SpecialValue, string>? SpecialValues { get; init; }
+
+    /// <summary>
+    /// Zählerstände der vorigen Aufträge desselben Laufs, die noch nicht gesendet sind; null = ein einzelner Auftrag (die
+    /// Stände kommen aus der Datei der gemerkten Werte und dem Speicher der globalen Variablen).
+    /// </summary>
+    public DataJobChain? Chain { get; init; }
 }
 
 /// <summary>
@@ -61,6 +67,12 @@ public sealed class DataJob
     /// <summary>Die Umgebung für <see cref="Printing.PrintJob.Data"/>.</summary>
     public DataContext Context { get; }
 
+    /// <summary>Pfad der Etikettdatei; null = nicht gespeichert.</summary>
+    internal string? LabelPath => _labelPath;
+
+    /// <summary>Die Stände nach dem Auftrag (gemerkte Werte, globale Zähler).</summary>
+    internal DataJobResult Result() => Engine.Finish(_quantity);
+
     /// <summary>
     /// Bereitet einen Auftrag vor. Mit <paramref name="reserve"/> werden die verwendeten globalen Zähler für
     /// <paramref name="quantity"/> Etiketten reserviert (der Speicher zeigt dann schon den Stand nach dem Auftrag).
@@ -86,7 +98,7 @@ public sealed class DataJob
                     new LabelDataEngine(document, promptValues, counterStarts, time, context with { Globals = before }).Finish(quantity).Globals);
                 context = context with { Globals = reservation.Before };
             }
-            else context = context with { Globals = Snapshot(store.Load()) };
+            else context = context with { Globals = options.Chain?.GlobalsFor(store, names) ?? Snapshot(store.Load()) };
         }
         var engine = new LabelDataEngine(document, promptValues, counterStarts, time, context);
         return new DataJob(engine, context, store, reservation, options.LabelFilePath, quantity);
@@ -121,7 +133,7 @@ public sealed class DataJob
         if (_finished) return null;
         _finished = true;
         if (_labelPath is null) return null;
-        var remembered = Engine.Finish(_quantity).Remembered;
+        var remembered = Result().Remembered;
         return remembered.Count == 0 ? null : DynamicValues.Write(_labelPath, remembered);
     }
 
@@ -131,13 +143,18 @@ public sealed class DataJob
         if (_finished) return;
         _finished = true;
         if (_store is null || _reservation is null) return;
+        Release(_store, _reservation);
+    }
+
+    /// <summary>Gibt eine Reservierung zurück; gelingt es nicht, sind die Nummern verbraucht, aber nie doppelt vergeben.</summary>
+    internal static void Release(GlobalVariableStore store, GlobalReservation reservation)
+    {
         try
         {
-            _store.Release(_reservation);
+            store.Release(reservation);
         }
         catch (GlobalVariableException ex)
         {
-            // Die Nummern sind dann verbraucht, aber nie doppelt vergeben
             Trace.TraceWarning($"Plakette: Reservierung globaler Variablen nicht zurückgegeben: {ex.Message}");
         }
     }
@@ -154,7 +171,7 @@ public sealed class DataJob
         };
         if (options.SpecialValues is { Count: > 0 } special) context = context with { Values = special };
         bool remembers = (document.Variables ?? []).Any(v => v?.RememberLastValue == true);
-        if (remembers && options.LabelFilePath is { } path) context = context with { Remembered = DynamicValues.Read(path) };
+        if (remembers && options.LabelFilePath is { } path) context = context with { Remembered = options.Chain?.RememberedFor(path) ?? DynamicValues.Read(path) };
         return context;
     }
 
@@ -163,7 +180,7 @@ public sealed class DataJob
             .Select(g => string.IsNullOrWhiteSpace(g.GlobalName) ? g.Name ?? "" : g.GlobalName.Trim())
             .Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-    private static Dictionary<string, GlobalVariable> Snapshot(IEnumerable<GlobalVariable> variables)
+    internal static Dictionary<string, GlobalVariable> Snapshot(IEnumerable<GlobalVariable> variables)
     {
         var map = new Dictionary<string, GlobalVariable>(StringComparer.OrdinalIgnoreCase);
         foreach (var variable in variables) map.TryAdd(variable.Name, variable);

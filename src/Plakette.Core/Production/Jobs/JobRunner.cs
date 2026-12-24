@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using Plakette.Core.Data;
@@ -79,6 +80,12 @@ public sealed record JobOutcome(ProductionJob Job, bool Success, string Message,
 /// </summary>
 public sealed class JobRunner(JobRunnerOptions options)
 {
+    /// <summary>
+    /// Je Vorlage mit gemerkten Werten druckt im Programm nur ein Lauf zur Zeit (Druck-API und Hotfolder können gleichzeitig
+    /// laufen): Vom Lesen der Datei <c>.dvv</c> bis zum Schreiben nach dem Senden vergäbe ein zweiter dieselben Nummern.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> s_counting = new(SettingsStore.PathComparer);
+
     private readonly Dictionary<string, (DateTime Time, string Json)> _templates = new(SettingsStore.PathComparer);
 
     /// <summary>Die Optionen.</summary>
@@ -93,41 +100,75 @@ public sealed class JobRunner(JobRunnerOptions options)
         string lastError = "";
         PrintSession? session = null;
         var pending = new List<(int Index, Prepared Job)>();
+        // Gesendet wird gesammelt: Die Aufträge reichen den Stand der gemerkten Zähler bis dahin untereinander weiter
+        var chain = new DataJobChain();
+        var counting = new Dictionary<string, SemaphoreSlim>(SettingsStore.PathComparer);
 
-        for (int i = 0; i < jobs.Count; i++)
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            Prepared prepared;
-            try
+            for (int i = 0; i < jobs.Count; i++)
             {
-                prepared = Prepare(jobs[i], jobs.Count, lastError, ct);
+                ct.ThrowIfCancellationRequested();
+                Prepared prepared;
+                try
+                {
+                    string path = TemplatePath(jobs[i]);
+                    var document = LoadTemplate(path, jobs[i]);
+                    if ((document.Variables ?? []).Any(v => v?.RememberLastValue == true) && !counting.ContainsKey(path))
+                    {
+                        var turn = s_counting.GetOrAdd(path, _ => new SemaphoreSlim(1, 1));
+                        if (!turn.Wait(0, CancellationToken.None))
+                        {
+                            // Ein anderer Lauf zählt mit dieser Vorlage: erst alles Eigene abschließen und freigeben, dann warten –
+                            // so warten zwei Läufe nie gegenseitig aufeinander
+                            if (session is not null) lastError = await FlushAsync(session, pending, outcomes, SendToken(ct)).ConfigureAwait(false) ?? lastError;
+                            session = null;
+                            Release(counting);
+                            chain.Forget();
+                            await turn.WaitAsync(ct).ConfigureAwait(false);
+                        }
+                        counting.Add(path, turn);
+                    }
+                    prepared = Prepare(jobs[i], path, document, jobs.Count, lastError, ct, chain);
+                }
+                catch (CommandFileException ex)
+                {
+                    outcomes[i] = new JobOutcome(jobs[i], false, ex.Message, 0);
+                    lastError = ex.Message;
+                    Options.Monitor()?.RecordAutomation(Options.Source, Options.Trigger, ex.Message, false, Options.DataFile);
+                    continue;
+                }
+                // Spezifikation 0.3 §4.2: eine Sendung hat genau eine Druckersprache – ein Auftrag einer anderen beginnt eine neue
+                if (session is not null && (!SamePrinter(session.Printer, prepared.Printer) || !session.Fits(prepared.Print)))
+                {
+                    lastError = await FlushAsync(session, pending, outcomes, SendToken(ct)).ConfigureAwait(false) ?? lastError;
+                    session = null;
+                }
+                session ??= new PrintSession(prepared.Printer, Options.Clock, Options.Platform);
+                if (session.Add(prepared.Print, ct) is { } error)
+                {
+                    prepared.Data.Abort();
+                    string message = At(jobs[i], error);
+                    outcomes[i] = new JobOutcome(jobs[i], false, message, 0);
+                    lastError = message;
+                    continue;
+                }
+                chain.Advance(prepared.Data);
+                pending.Add((i, prepared));
             }
-            catch (CommandFileException ex)
-            {
-                outcomes[i] = new JobOutcome(jobs[i], false, ex.Message, 0);
-                lastError = ex.Message;
-                Options.Monitor()?.RecordAutomation(Options.Source, Options.Trigger, ex.Message, false, Options.DataFile);
-                continue;
-            }
-            // Spezifikation 0.3 §4.2: eine Sendung hat genau eine Druckersprache – ein Auftrag einer anderen beginnt eine neue
-            if (session is not null && (!SamePrinter(session.Printer, prepared.Printer) || !session.Fits(prepared.Print)))
-            {
-                lastError = await FlushAsync(session, pending, outcomes, SendToken(ct)).ConfigureAwait(false) ?? lastError;
-                session = null;
-            }
-            session ??= new PrintSession(prepared.Printer, Options.Clock, Options.Platform);
-            if (session.Add(prepared.Print, ct) is { } error)
-            {
-                prepared.Data.Abort();
-                string message = At(jobs[i], error);
-                outcomes[i] = new JobOutcome(jobs[i], false, message, 0);
-                lastError = message;
-                continue;
-            }
-            pending.Add((i, prepared));
+            if (session is not null) await FlushAsync(session, pending, outcomes, SendToken(ct)).ConfigureAwait(false);
         }
-        if (session is not null) await FlushAsync(session, pending, outcomes, SendToken(ct)).ConfigureAwait(false);
+        finally
+        {
+            Release(counting);
+        }
         return outcomes.Select((o, i) => o ?? new JobOutcome(jobs[i], false, "", 0)).ToList();
+
+        static void Release(Dictionary<string, SemaphoreSlim> held)
+        {
+            foreach (var turn in held.Values) turn.Release();
+            held.Clear();
+        }
     }
 
     /// <summary>Erzeugt das ZPL eines Auftrags, ohne zu drucken (Druck-API <c>/zpl</c>, IC-640).</summary>
@@ -135,7 +176,8 @@ public sealed class JobRunner(JobRunnerOptions options)
     public byte[] RenderZpl(ProductionJob job, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(job);
-        var prepared = Prepare(job, 1, "", ct, render: true);
+        string path = TemplatePath(job);
+        var prepared = Prepare(job, path, LoadTemplate(path, job), 1, "", ct, chain: null, render: true);
         try
         {
             // Spezifikation 0.3 §4.2: ausdrücklicher ZPL-Weg – ein Etikett mit Bindung an eine andere Sprache bricht ab
@@ -159,7 +201,8 @@ public sealed class JobRunner(JobRunnerOptions options)
     /// Sendet die Sitzung und trägt die Ergebnisse ein; liefert den letzten Fehler (oder null).
     /// </summary>
     /// <remarks>
-    /// SEC-011: Zähler und gemerkte Werte sind transaktional reserviert (<see cref="DataJob"/>). Nach dem Beginn des Sendens
+    /// SEC-011: Globale Zähler sind transaktional reserviert (<see cref="DataJob"/>), gemerkte reicht der Lauf von Auftrag zu
+    /// Auftrag weiter (<see cref="DataJobChain"/>) und schreibt sie hier. Nach dem Beginn des Sendens
     /// bleiben sie auch bei Fehler oder Abbruch verbraucht – es kann schon ein Teil gedruckt sein; zurückgegeben würden
     /// sonst Seriennummern doppelt vergeben. Lücken sind möglich, Doppelte nicht.
     /// </remarks>
@@ -207,10 +250,8 @@ public sealed class JobRunner(JobRunnerOptions options)
 
     private sealed record Prepared(ProductionJob Source, PrintJob Print, PrinterDefinition Printer, DataJob Data);
 
-    private Prepared Prepare(ProductionJob job, int rows, string lastError, CancellationToken ct, bool render = false)
+    private Prepared Prepare(ProductionJob job, string path, LabelDocument document, int rows, string lastError, CancellationToken ct, DataJobChain? chain, bool render = false)
     {
-        string path = TemplatePath(job);
-        var document = LoadTemplate(path, job);
         if (FeatureSwitches.UsedDisabled(document, Options.Settings) is { Count: > 0 } disabled)
             throw new CommandFileException(At(job, Format(ProductionStrings.Production_Job_FeatureDisabled, string.Join(", ", disabled.Select(FeatureSwitches.DisplayName)))));
 
@@ -264,6 +305,7 @@ public sealed class JobRunner(JobRunnerOptions options)
                 DefaultPrinterName = settings.Printers.FirstOrDefault(p => p.Id == settings.DefaultPrinterId)?.Name ?? settings.Printers.FirstOrDefault()?.Name ?? "",
                 Databases = databases,
                 SpecialValues = special,
+                Chain = chain,
             }, reserve: !render);
         }
         catch (GlobalVariableException ex)
