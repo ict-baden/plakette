@@ -57,7 +57,7 @@ internal sealed partial class AppState
     /// Ziehen aufs Fenster): als neues, unbenanntes Etikett mit dem Ergebnis des Imports als Meldung. null, wenn die Datei
     /// ein Etikett ist oder kein Modul sie lesen kann (dann öffnet <see cref="OpenFile"/> wie bisher).
     /// </summary>
-    private bool? OpenImported(string full, Core.Extensibility.ImportOptions? options = null)
+    private bool? OpenImported(string full, Core.Extensibility.ImportOptions? options = null, bool temporary = false)
     {
         if (LabelFile.IsLabelPath(full)) return null;
         var catalog = Core.Extensibility.PlaketteModules.Current;
@@ -75,24 +75,22 @@ internal sealed partial class AppState
             Report(NoticeKind.Error, ex.Message);
             return false;
         }
-        return ApplyImported(full, result);
+        return ApplyImported(full, result, temporary);
     }
 
     /// <summary>Geheime Werte für Importe aus der Oberfläche: die gemerkten aus der geschützten Ablage (Einstellungen › Geheime Werte).</summary>
     internal Core.Extensibility.ISecretSource ImportSecrets => Core.Settings.Secrets.PlaketteSecrets.Current;
 
     /// <summary>Übernimmt ein gelesenes Dokument als neues, unbenanntes Etikett (mit Meldung und Bericht); false, wenn abgelehnt.</summary>
-    private bool ApplyImported(string full, Core.Extensibility.ImportResult result)
+    private bool ApplyImported(string full, Core.Extensibility.ImportResult result, bool temporary)
     {
         if (RefuseDisabledFeatures(result.Document, full)) return false;
         Document = result.Document;
         DocumentPath = null;
         IsDirty = true;
         LabelGeneration++;
-        UpdateSettings(s => s with
-        {
-            RecentFolders = Path.GetDirectoryName(full) is { } folder ? SettingsStore.WithRecentFolder(s.RecentFolders, folder) : s.RecentFolders,
-        });
+        if (!temporary && Path.GetDirectoryName(full) is { } folder)
+            UpdateSettings(s => s with { RecentFolders = SettingsStore.WithRecentFolder(s.RecentFolders, folder) });
         DocumentChanged?.Invoke();
         var report = result.Report;
         Report(NoticeKind.Info, string.Format(CultureInfo.CurrentCulture, OptionsStrings.Options_Import_Done, Path.GetFileName(full),

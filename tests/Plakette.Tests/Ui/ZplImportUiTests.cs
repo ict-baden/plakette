@@ -101,10 +101,11 @@ public sealed class ZplImportUiTests
     {
         UiSession.Run(async () =>
         {
+            using var temp = new TempFolder();
             using var state = AppState.OpenDemo(strict: false);
             string? page = null;
             state.PageRequested += slug => page = slug;
-            var window = new CaptureWindow(state, new Dictionary<string, string> { [ZplImporter.DpiSetting] = "203" });
+            var window = new CaptureWindow(state, new Dictionary<string, string> { [ZplImporter.DpiSetting] = "203" }, temp.Path);
             window.Show();
             try
             {
@@ -135,7 +136,9 @@ public sealed class ZplImportUiTests
                 }
                 Assert.Equal("designer", page);
                 Assert.Equal("Mitgeschnitten", ((TextItem)state.Document.Items[0]).Content);
-                File.Delete(window.CapturedFile!);
+                // Das Etikett ist da, die mitgeschnittene Datei weg; ihr Ordner kommt nicht in die zuletzt benutzten
+                Assert.Empty(Directory.GetFiles(temp.Path));
+                Assert.DoesNotContain(temp.Path, state.Settings.RecentFolders);
             }
             finally
             {
@@ -145,12 +148,64 @@ public sealed class ZplImportUiTests
     }
 
     [Fact]
+    public void Mitschnitte_liegen_nur_bis_zum_naechsten_Auftrag_und_bis_zum_Schliessen_auf_der_Platte()
+    {
+        UiSession.Run(async () =>
+        {
+            using var temp = new TempFolder();
+            using var state = AppState.OpenDemo(strict: false);
+            // Ein Rest von vorgestern verschwindet beim Öffnen, fremde Dateien bleiben immer
+            var stale = temp.File("capture-20261202-024321.zpl");
+            File.WriteAllText(stale, "alt");
+            File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddDays(-2));
+            var foreign = temp.File("etikett.zpl");
+            File.WriteAllText(foreign, "fremd");
+            var window = new CaptureWindow(state, new Dictionary<string, string>(), temp.Path);
+            window.Show();
+            try
+            {
+                Assert.Equal([foreign], Directory.GetFiles(temp.Path));
+                window.GetLogicalDescendants().OfType<NumericUpDown>().Single(n => n.Name == "CapturePort").Value = 0;
+                window.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == "CaptureStart").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                string? previous = null;
+                foreach (var text in new[] { "Eins", "Zwei" })
+                {
+                    using (var client = new TcpClient())
+                    {
+                        await client.ConnectAsync(IPAddress.Loopback, window.ListeningPort!.Value);
+                        await client.GetStream().WriteAsync(System.Text.Encoding.ASCII.GetBytes("^XA^FD" + text + "^FS^XZ"));
+                    }
+                    for (int i = 0; i < 200 && window.CapturedFile == previous; i++)
+                    {
+                        await Task.Delay(50);
+                        Dispatcher.UIThread.RunJobs();
+                    }
+                    Assert.NotEqual(previous, window.CapturedFile);
+                    previous = window.CapturedFile!;
+                    Assert.Contains(text, File.ReadAllText(previous), StringComparison.Ordinal);
+                    // Nur der letzte Auftrag und die fremde Datei
+                    Assert.Equal(new[] { previous, foreign }.Order(StringComparer.Ordinal), Directory.GetFiles(temp.Path).Order(StringComparer.Ordinal));
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+            await window.Running;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal([foreign], Directory.GetFiles(temp.Path));
+            Assert.Equal("fremd", File.ReadAllText(foreign));
+        });
+    }
+
+    [Fact]
     public void Falsche_Weiterleitung_wird_gemeldet()
     {
         UiSession.Run(() =>
         {
+            using var temp = new TempFolder();
             using var state = AppState.OpenDemo(strict: false);
-            var window = new CaptureWindow(state, new Dictionary<string, string>());
+            var window = new CaptureWindow(state, new Dictionary<string, string>(), temp.Path);
             window.Show();
             try
             {

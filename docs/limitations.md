@@ -430,7 +430,7 @@ The output for cab JScript and Brother QL raster is checked by two readers in th
 - **Graphics:** `^GF` format C and `~DY` with AR compression or other formats than GRF and PNG are not read; PNG is converted to black and white with a threshold of 128. A graphic larger than the largest label at the resolution, or more than 256 MiB of graphics in one file, is rejected.
 - **Stored formats** become normal labels: Plakette sends them completely when printing (no `^DF`/`^XF` recall); the print quantity `^PQ` is kept as raw data (`x-zpl.printQuantity`) and chosen when printing. `^LT`, `^LS`, `^MM` and RFID (`^RF`, `^RS`, `^RW`, `^RZ`, `^RR`) are taken into the label and printed again; `^RB` and `^RL` are approximated, reading tags (`^RF` R) is not taken.
 - **Limits:** files up to 64 MiB, 1,000 labels, 20,000 objects per label (200,000 in total), 100,000 characters per field and 5,000 report entries per file.
-- **Capture** never answers status queries (`~HS`); a program that waits for an answer may report the printer as offline. The capture window keeps the last job in the temporary folder (`Plakette/Capture`).
+- **Capture** never answers status queries (`~HS`); a program that waits for an answer may report the printer as offline. The capture window keeps only the last job on the disk, until the window closes (see [Data & privacy › Temporary files](data-and-privacy.md#temporary-files)); to keep print data as a file use the command `capture`.
 
 ## Import of EPL2, CPCL and TSPL
 

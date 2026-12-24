@@ -15,12 +15,18 @@ namespace Plakette.UI.Import;
 /// <summary>
 /// Mitschnitt-Assistent (IC-629): Plakette lauscht als Netzwerkdrucker, das alte Programm druckt dorthin, Plakette
 /// übernimmt die empfangenen Druckdaten als Etikett. Wahlweise geht jeder Auftrag unverändert an den echten Drucker weiter
-/// (Brücke). Nichts wird ausgeführt oder gedruckt; ohne „im Netz erreichbar“ nur von diesem Rechner aus.
+/// (Brücke). Nichts wird ausgeführt oder gedruckt; ohne „im Netz erreichbar“ nur von diesem Rechner aus. Ein Mitschnitt liegt
+/// nur auf der Platte, bis der nächste kommt oder das Fenster schließt (auch nach dem Übernehmen).
 /// </summary>
 internal sealed class CaptureWindow : Window
 {
     private readonly AppState _state;
     private readonly IReadOnlyDictionary<string, string> _settings;
+    private readonly string _folder;
+    // Die Mitschnitte dieses Fensters, die noch auf der Platte liegen, und der, der gerade übernommen wird (nur Thread der Oberfläche)
+    private readonly List<string> _files = [];
+    private string? _taking;
+    private bool _closed;
     private readonly NumericUpDown _port = new() { Name = "CapturePort", Minimum = 0, Maximum = IPEndPoint.MaxPort, Value = NetworkTransport.DefaultPort, Increment = 1, FormatString = "0", Width = 140 };
     private readonly CheckBox _network = new() { Name = "CaptureNetwork", Content = ZplImportStrings.ZplImport_Capture_Network };
     private readonly TextBox _forward = new() { Name = "CaptureForward", Width = 260 };
@@ -31,11 +37,17 @@ internal sealed class CaptureWindow : Window
     private CancellationTokenSource? _cancel;
     private Task? _loop;
 
-    /// <summary>Für den Zustand der App und die Einstellungen des Imports (Auflösung).</summary>
-    public CaptureWindow(AppState state, IReadOnlyDictionary<string, string> settings)
+    /// <summary>
+    /// Für den Zustand der App und die Einstellungen des Imports (Auflösung); <paramref name="folder"/> = Ordner der Mitschnitte
+    /// (Tests), null = <see cref="ZplCapture.DefaultFolder"/>.
+    /// </summary>
+    public CaptureWindow(AppState state, IReadOnlyDictionary<string, string> settings, string? folder = null)
     {
         _state = state;
         _settings = settings;
+        _folder = folder ?? ZplCapture.DefaultFolder;
+        // Reste eines Absturzes und früherer Versionen; jüngere Dateien können einem anderen Plakette gehören
+        ZplCapture.RemoveOld(_folder, DateTimeOffset.Now.AddDays(-1));
         Title = ZplImportStrings.ZplImport_Capture_Title;
         Width = 560;
         SizeToContent = SizeToContent.Height;
@@ -62,7 +74,12 @@ internal sealed class CaptureWindow : Window
         buttons.Children.Add(_take);
         fields.Children.Add(buttons);
         Content = new Border { Padding = new Thickness(24, 20, 24, 20), Child = fields };
-        Closed += (_, _) => Stop();
+        Closed += (_, _) =>
+        {
+            _closed = true;
+            Stop();
+            Discard();
+        };
     }
 
     /// <summary>Pfad des letzten Mitschnitts; null = noch keiner.</summary>
@@ -169,7 +186,7 @@ internal sealed class CaptureWindow : Window
         try
         {
             // SEC-016: Ordner nur für den Benutzer, immer eine neue Datei (nie über eine vorhandene oder eine Verknüpfung)
-            file = ZplCapture.WriteNew(ZplCapture.DefaultFolder, DateTimeOffset.Now, job.Data);
+            file = ZplCapture.WriteNew(_folder, DateTimeOffset.Now, job.Data);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -182,6 +199,14 @@ internal sealed class CaptureWindow : Window
                 _status.Text = string.Format(CultureInfo.CurrentCulture, ZplImportStrings.ZplImport_Capture_Failed, error);
                 return;
             }
+            // Nur der letzte Auftrag bleibt liegen, nach dem Schließen keiner
+            Discard();
+            if (_closed)
+            {
+                ZplCapture.Remove(file!);
+                return;
+            }
+            _files.Add(file!);
             CapturedFile = file;
             _status.Text = job.Forwarded
                 ? string.Format(CultureInfo.CurrentCulture, ZplImportStrings.ZplImport_Capture_Forwarded, job.Data.Length, job.Remote, forward)
@@ -192,12 +217,27 @@ internal sealed class CaptureWindow : Window
 
     private static void Post(Action action) => Dispatcher.UIThread.Post(action);
 
-    /// <summary>Den letzten Mitschnitt als Etikett übernehmen (nach Rückfrage bei ungespeicherten Änderungen).</summary>
+    /// <summary>Löscht die Mitschnitte dieses Fensters, außer dem, der gerade übernommen wird.</summary>
+    private void Discard() => _files.RemoveAll(file => file != _taking && ZplCapture.Remove(file));
+
+    /// <summary>
+    /// Den letzten Mitschnitt als Etikett übernehmen (nach Rückfrage bei ungespeicherten Änderungen). Das Etikett enthält danach
+    /// alles, die Datei löscht das Schließen des Fensters.
+    /// </summary>
     private void Take() => Ui.Run(_state, async () =>
     {
         if (CapturedFile is not { } file) return;
-        if (!await _state.ConfirmLeaveAsync()) return;
-        if (!_state.ImportFile(file, _settings)) return;
+        _taking = file;
+        try
+        {
+            if (!await _state.ConfirmLeaveAsync()) return;
+            if (!_state.ImportFile(file, _settings, temporary: true)) return;
+        }
+        finally
+        {
+            _taking = null;
+            if (_closed) Discard();
+        }
         Close();
         _state.RequestPage("designer");
     }, ZplImportStrings.ZplImport_Capture_Title);

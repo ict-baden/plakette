@@ -15,9 +15,10 @@ internal sealed partial class AppState
     /// <summary>
     /// Übernimmt eine Datei eines anderen Formats (z. B. ZPL) mit Einstellungen des Importers (Auflösung, Etikett) als neues,
     /// unbenanntes Etikett – wie <see cref="OpenFile"/> für solche Dateien (ohne Rückfrage). false, wenn nichts geöffnet
-    /// wurde (mit Meldung).
+    /// wurde (mit Meldung). Eine Datei, die danach gelöscht wird (<paramref name="temporary"/>, Mitschnitt), kommt mit ihrem Ordner
+    /// nicht in die zuletzt benutzten Ordner.
     /// </summary>
-    public bool ImportFile(string path, IReadOnlyDictionary<string, string> settings)
+    public bool ImportFile(string path, IReadOnlyDictionary<string, string> settings, bool temporary = false)
     {
         ArgumentNullException.ThrowIfNull(settings);
         string full;
@@ -32,7 +33,7 @@ internal sealed partial class AppState
             Settings = new Dictionary<string, string>(settings, StringComparer.OrdinalIgnoreCase),
             Secrets = ImportSecrets,
         };
-        if (OpenImported(full, options) is { } opened) return opened;
+        if (OpenImported(full, options, temporary) is { } opened) return opened;
         Report(NoticeKind.Error, string.Format(CultureInfo.CurrentCulture, Strings.Core_Import_NoImporter, Path.GetFileName(full)));
         return false;
     }

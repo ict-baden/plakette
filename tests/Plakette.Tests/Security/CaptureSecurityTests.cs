@@ -32,6 +32,33 @@ public sealed class CaptureSecurityTests
         Assert.Equal([2], File.ReadAllBytes(second));
     }
 
+    [Fact]
+    public void Aufraeumen_loescht_nur_alte_eigene_Mitschnitte()
+    {
+        using var temp = new TempFolder();
+        var now = DateTimeOffset.Now;
+        string File(string name, int ageHours)
+        {
+            var path = temp.File(name);
+            System.IO.File.WriteAllText(path, "x");
+            System.IO.File.SetLastWriteTimeUtc(path, now.AddHours(-ageHours).UtcDateTime);
+            return path;
+        }
+        string old = File("capture-20261202-024321.zpl", 48), second = File("capture-20261202-024321-2.zpl", 48);
+        string[] kept = [File("capture-20261224-080000.zpl", 1), File("capture-meine.zpl", 48), File("capture-20261202-024321.zpl.bak", 48), File("etikett.zpl", 48)];
+        Directory.CreateDirectory(temp.File("capture-20261202-024322.zpl"));
+
+        ZplCapture.RemoveOld(temp.Path, now.AddDays(-1));
+
+        Assert.False(System.IO.File.Exists(old));
+        Assert.False(System.IO.File.Exists(second));
+        Assert.All(kept, file => Assert.True(System.IO.File.Exists(file), file));
+        Assert.True(Directory.Exists(temp.File("capture-20261202-024322.zpl")));
+        // Ein Ordner, den es noch nicht gibt, bleibt es
+        ZplCapture.RemoveOld(temp.File("fehlt"), now);
+        Assert.False(Directory.Exists(temp.File("fehlt")));
+    }
+
     [NotWindowsFact]
     [UnsupportedOSPlatform("windows")]
     public void Verknuepfung_auf_eine_fremde_Datei_wird_nicht_beschrieben_und_der_Ordner_ist_0700()

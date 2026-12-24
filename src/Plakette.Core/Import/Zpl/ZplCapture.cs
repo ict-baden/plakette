@@ -59,7 +59,7 @@ public sealed class CaptureOptions
 /// nichts aus und druckt nichts; nur mit Brücke gehen die Daten unverändert an den echten Drucker weiter. Standard ist
 /// nur dieser Rechner (<see cref="IPAddress.Loopback"/>).
 /// </summary>
-public sealed class ZplCapture : IDisposable
+public sealed partial class ZplCapture : IDisposable
 {
     private readonly TcpListener _listener;
     private bool _started;
@@ -207,6 +207,45 @@ public sealed class ZplCapture : IDisposable
             }
         }
         throw new IOException(folder);
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^capture-[0-9]{8}-[0-9]{6}(-[0-9]+)?\.zpl$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex OwnFileName();
+
+    /// <summary>
+    /// Löscht die Mitschnitte im Ordner, die vor <paramref name="before"/> geschrieben wurden (Reste eines abgestürzten
+    /// Plakette oder früherer Versionen, die nichts löschten). Andere Dateien bleiben; gelöscht wird nie über einen Ordner,
+    /// der selbst eine Verknüpfung ist.
+    /// </summary>
+    public static void RemoveOld(string folder, DateTimeOffset before)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+        try
+        {
+            var directory = new DirectoryInfo(folder);
+            if (!directory.Exists || directory.Attributes.HasFlag(FileAttributes.ReparsePoint)) return;
+            foreach (var file in directory.EnumerateFiles("capture-*.zpl"))
+                if (OwnFileName().IsMatch(file.Name) && file.LastWriteTimeUtc < before.UtcDateTime) Remove(file.FullName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            Trace.TraceWarning($"Plakette: alte Mitschnitte nicht gelöscht: {ex.GetType().Name}");
+        }
+    }
+
+    /// <summary>Löscht einen Mitschnitt; false, wenn das gerade nicht geht (die Datei ist noch offen).</summary>
+    public static bool Remove(string file)
+    {
+        try
+        {
+            File.Delete(file);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning($"Plakette: Mitschnitt nicht gelöscht: {ex.GetType().Name}");
+            return false;
+        }
     }
 
     private static bool IsLink(string path)

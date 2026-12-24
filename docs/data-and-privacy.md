@@ -52,6 +52,7 @@ A label or ZPL file is written atomically and keeps the permissions of an existi
 |---|---|---|
 | ZPL of the demo printer (`--demo`) | a new folder `plakette-demo-…` in the temporary folder (readable only by you on Linux and macOS) | when Plakette quits |
 | licence texts opened from *About*, when no `THIRD-PARTY-NOTICES.txt` / `LICENSE.txt` lies next to the program | a new folder `plakette-…` in the temporary folder | when Plakette quits |
+| print data received by the capture window (*Import printer data › Capture …*), one file `capture-….zpl` with everything on the label | Windows `%LocalAppData%\Plakette\Capture`, Linux `$XDG_RUNTIME_DIR/Plakette/Capture` (otherwise `~/.local/share/Plakette/Capture`), macOS `~/Library/Application Support/Plakette/Capture`; on Linux and macOS readable only by you | when the next job arrives and when the window closes, also after *Take over*; what a crash or an earlier version left there is removed the next time the window opens (files older than a day) |
 | `*.tmp` next to a file being written | the target folder | right after writing |
 | files an AI assistant saved or exported into its own folder (only while `ai.folders` is empty) | the folder `plakette-ki` (Linux and macOS: readable only by you): Windows `%TEMP%\plakette-ki`, Linux `$XDG_RUNTIME_DIR/plakette-ki` (otherwise `~/.local/state/plakette/plakette-ki`), macOS `~/Library/Application Support/Plakette/plakette-ki` | not automatically – delete it when you no longer need the files (see [AI assistants](ai.md#settings-and-policies)) |
 
