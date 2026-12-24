@@ -77,6 +77,10 @@
       <string id="LibraryFolders_Help">模板库的文件夹（本地或 UNC），用逗号分隔；第一个为默认库（library.folders）。</string>
       <string id="LibraryRequireCheckOut">签出后才能编辑模板</string>
       <string id="LibraryRequireCheckOut_Help">启用：库中的模板在签出前以只读方式打开（library.requireCheckOut）。</string>
+      <string id="ServerUrl">Setzerei：服务器地址</string>
+      <string id="ServerUrl_Help">标签打印服务器 Setzerei 的地址，与浏览器中相同，例如 https://labels.example（server.url）。仅限 https；用户无法更改。每个人使用自己的帐户登录；策略从不设置登录。如果没有这样的服务器，请保持“未配置”：没有它，Plakette 的功能同样完整。</string>
+      <string id="ServerDisabled">Setzerei：不连接服务器</string>
+      <string id="ServerDisabled_Help">启用：Plakette 不提供与 Setzerei 的连接，也从不访问它（server.disabled）。</string>
       <string id="FormActionsStartPrograms">表单：启动程序</string>
       <string id="FormActionsStartPrograms_Help">启动程序或打开文档的表单操作：询问操作员、允许或从不。</string>
       <string id="FormActionsWriteFiles">表单：写入文件</string>
@@ -111,6 +115,7 @@
       <string id="Supported03">Plakette 1.0 或更高版本</string>
       <string id="Supported12">Plakette 1.2 或更高版本</string>
       <string id="Supported16">Plakette 1.6 或更高版本</string>
+      <string id="Supported18">Plakette 1.8 或更高版本</string>
       <string id="Cat_Ai">AI 助手</string>
       <string id="AiEnabled">AI 助手（MCP）</string>
       <string id="AiEnabled_Help">已启用或未配置：Claude Code 等 AI 助手可以通过 Plakette 的 MCP 服务器（Plakette.exe mcp）操作 Plakette，受其他 AI 策略约束（ai.enabled，默认开启）。已禁用：每个 AI 工具都回答“已被组织关闭”，应用也不接受实时连接。这些开关是防护栏，而不是安全边界：能够运行程序的助手也可以调用命令行。</string>
@@ -152,6 +157,7 @@
       <presentation id="CompanyStockCatalog"><textBox refId="CompanyStockCatalog"><label>路径</label></textBox></presentation>
       <presentation id="OperatorMode"><dropdownList refId="OperatorMode" defaultItem="0">操作员模式</dropdownList></presentation>
       <presentation id="LibraryFolders"><textBox refId="LibraryFolders"><label>值</label></textBox></presentation>
+      <presentation id="ServerUrl"><textBox refId="ServerUrl"><label>地址</label></textBox></presentation>
       <presentation id="DataSourcesFile"><textBox refId="DataSourcesFile"><label>值</label></textBox></presentation>
       <presentation id="FormActionsStartPrograms"><dropdownList refId="FormActionsStartPrograms" defaultItem="0">表单：启动程序</dropdownList></presentation>
       <presentation id="FormActionsWriteFiles"><dropdownList refId="FormActionsWriteFiles" defaultItem="0">表单：写入文件</dropdownList></presentation>

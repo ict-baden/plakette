@@ -34,6 +34,16 @@
       <key>LSItemContentTypes</key><array><string>de.ict-baden.plakette.label</string></array>
     </dict>
   </array>
+  <!-- Verweise „In Plakette öffnen“ der Setzerei (plakette:open?…): kommen wie Dokumente als Ereignis, in der App über
+       ProtocolActivatedEventArgs (src/Plakette/App.axaml.cs) -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>de.ict-baden.plakette.link</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>CFBundleURLSchemes</key><array><string>plakette</string></array>
+    </dict>
+  </array>
   <key>UTExportedTypeDeclarations</key>
   <array>
     <dict>

@@ -27,6 +27,8 @@ Usage:
       print station: choose a template, scan, print (F9) and reprint (F10)
   {1} --read-only …
       read-only mode for this run: print and preview, but nothing is saved
+  {1} --link &lt;plakette:open?…&gt;
+      open a template of the Setzerei from a link in the browser
   {1} print &lt;file.plakette&gt; [target] [options]
       print a label; target (at most one, otherwise the default printer from the settings):
         --printer &lt;name&gt;          a printer set up in Plakette (name or ID)

@@ -24,6 +24,9 @@ internal sealed class DocumentTab
     /// <summary>Ungespeicherte Änderungen.</summary>
     internal bool IsDirty { get; set; }
 
+    /// <summary>Ein namenloses Etikett aus einer Fassung vom Server: Tabellen daneben liegen noch im Ordner dieses Dokuments.</summary>
+    internal Services.Server.ServerDocument? ServerSource { get; set; }
+
     /// <summary>Kennung für die Wiederherstellungsdatei des Reiters.</summary>
     internal string RecoveryKey { get; set; } = Guid.NewGuid().ToString("N");
 
@@ -85,14 +88,14 @@ internal sealed partial class AppState
     public string TabName(DocumentTab tab)
     {
         string? path = ReferenceEquals(tab, _activeTab) ? DocumentPath : tab.Path;
-        return path is null ? Strings.App_Document_Untitled : Path.GetFileName(path);
+        return path is null ? Strings.App_Document_Untitled : ServerDocuments.Find(path)?.Name ?? Path.GetFileName(path);
     }
 
     /// <summary>Hat der Reiter ungespeicherte Änderungen?</summary>
     public bool TabDirty(DocumentTab tab) => ReferenceEquals(tab, _activeTab) ? IsDirty : tab.IsDirty;
 
-    /// <summary>Hat irgendein Reiter ungespeicherte Änderungen?</summary>
-    public bool AnyDirty => Tabs.Any(TabDirty);
+    /// <summary>Hat irgendein Reiter ungespeicherte Änderungen oder einen Stand, der nur auf diesem Computer statt auf dem Server liegt?</summary>
+    public bool AnyDirty => Tabs.Any(TabUnsaved);
 
     /// <summary>Den Stand des aktiven Reiters in ihm ablegen (vor einem Wechsel).</summary>
     private void StoreActiveTab()
@@ -184,14 +187,15 @@ internal sealed partial class AppState
     /// Öffnet <paramref name="path"/> in einem neuen Reiter. Die Frage nach der Größe eines PDF kommt vor dem neuen Reiter: Abbrechen
     /// lässt alles, wie es ist.
     /// </summary>
-    private async Task<bool> OpenInNewTabAskingAsync(string path) => await AskSizeAsync(path) is { } open && OpenInNewTab(path, open);
+    private async Task<bool> OpenInNewTabAskingAsync(string path) =>
+        await OpenServerPathAsync(path, newTab: true) ?? (await AskSizeAsync(path) is { } open && OpenInNewTab(path, open));
 
     /// <summary>
     /// Öffnet <paramref name="path"/> in einem neuen Reiter (bzw. wechselt zu dem, in dem die Datei schon offen ist). Scheitert
     /// das Öffnen, schließt der neue Reiter wieder (der bisherige Reiter bleibt unberührt). Gefragt wird nichts, auch nicht nach
     /// der Größe eines PDF (Live-Verbindung der KI).
     /// </summary>
-    public Task<bool> OpenInNewTabAsync(string path) => Task.FromResult(OpenInNewTab(path, OpenFile));
+    public async Task<bool> OpenInNewTabAsync(string path) => await OpenServerPathAsync(path, newTab: true) ?? OpenInNewTab(path, OpenFile);
 
     private bool OpenInNewTab(string path, Func<string, bool> open)
     {
@@ -226,6 +230,9 @@ internal sealed partial class AppState
     {
         if (DocumentPath is not { } path) return false;
         if (!await ConfirmLeaveAsync()) return false;
+        // Vom Server: den Stand dort holen; ein eigener, nicht übertragener bleibt und wird nur neu gelesen. Ungespeichert bleibt der
+        // Reiter, bis der andere Stand wirklich da ist
+        if (CurrentServerDocument is { IsLocalOnly: false, IsOutdated: false } server && ServerDocuments.IsCurrent(server)) return await LoadServerStateAsync();
         return OpenFile(path);
     }
 
@@ -237,7 +244,7 @@ internal sealed partial class AppState
     {
         foreach (var tab in Tabs.ToList())
         {
-            if (!TabDirty(tab)) continue;
+            if (!TabUnsaved(tab)) continue;
             SwitchTab(tab);
             if (!await ConfirmLeaveAsync()) return false;
         }

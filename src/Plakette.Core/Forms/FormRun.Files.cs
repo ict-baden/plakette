@@ -43,6 +43,7 @@ internal sealed partial class FormRun
     {
         string path = PathOf(Text(action, "file"));
         string content = Text(action, "content");
+        Library.ServerFiles.RefuseWrite(path);
         if (Path.GetDirectoryName(path) is { Length: > 0 } folder) Directory.CreateDirectory(folder);
         var encoding = EncodingOf(Raw(action, "encoding"));
         if (Flag(action, "createNew")) File.WriteAllText(path, content, encoding);
@@ -54,6 +55,7 @@ internal sealed partial class FormRun
     {
         string path = PathOf(Text(action, "file"));
         if (!File.Exists(path)) throw new FormActionException(Format(FormStrings.Form_Run_FileNotFound, path));
+        Library.ServerFiles.RefuseWrite(path);
         File.Delete(path);
         return Task.CompletedTask;
     }

@@ -60,6 +60,7 @@ internal static class CompareCommand
             var path = CliArgs.FullPath(report, usage);
             try
             {
+                Core.Library.ServerFiles.RefuseWrite(path);
                 Core.Settings.AtomicFile.Write(path, Encoding.UTF8.GetBytes(Markdown(a, b, comparison, parsed.Value("image"), context.Clock.Now)), ownerOnly: false);
                 response.Result["report"] = path;
             }
@@ -110,6 +111,7 @@ internal static class CompareCommand
             {
                 try
                 {
+                    Core.Library.ServerFiles.RefuseWrite(imagePath);
                     Core.Settings.AtomicFile.Write(imagePath, image.Difference, ownerOnly: false);
                     response.Result["imageFile"] = imagePath;
                 }

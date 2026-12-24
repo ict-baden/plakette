@@ -565,7 +565,7 @@ The test label checks the connection. The default printer is used when no other 
   <data name="Options_Help_privacy_Body" xml:space="preserve">
     <value>Plakette works offline and sends nothing on its own: no telemetry, no usage statistics, no licence server, no account.
 
-• Connections are made only to what you set up or start: printers (printing, status, the printer search when you start it), the database servers of your labels, targets of form actions, links you open, and the version check if you switch it on.
+• Connections are made only to what you set up or start: printers (printing, status, the printer search when you start it), the database servers of your labels, targets of form actions, a Setzerei (label server) if you connect to one, links you open, and the version check if you switch it on.
 • The version check sends one HTTPS request without data about you or the computer; it never downloads or installs anything.
 • Settings, recently used files and window positions stay in your user folder; previews of recent labels are cached locally.
 • Secret values are protected by the system (Windows DPAPI, macOS keychain, Linux Secret Service) and never appear in labels, logs or messages. Without a keyring on Linux they are stored in a file only your account can read, and Plakette says so.</value>
@@ -1172,5 +1172,11 @@ The page About shows version, licences and loaded modules. Technical support and
   </data>
   <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
     <value>Create a new label or open a saved one. F1 opens the help.</value>
+  </data>
+  <data name="Options_Field_ServerUrl" xml:space="preserve">
+    <value>Setzerei server</value>
+  </data>
+  <data name="Options_Field_ServerDisabled" xml:space="preserve">
+    <value>Connection to a Setzerei switched off</value>
   </data>
 </root>

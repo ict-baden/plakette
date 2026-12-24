@@ -20,6 +20,10 @@
   <data name="Printers_None" xml:space="preserve">
     <value>No printer</value>
   </data>
+  <data name="Printers_Platform_LibraryMissing" xml:space="preserve">
+    <value>Printing through system queues is not possible: the library “{1}” for {0} is missing or cannot be loaded. Install Plakette for {0} again.</value>
+    <comment>{0} = system name, {1} = file name of the library</comment>
+  </data>
   <data name="Printers_Platform_Unsupported" xml:space="preserve">
     <value>Printing through system queues is not available on {0}.</value>
     <comment>{0} = system name</comment>

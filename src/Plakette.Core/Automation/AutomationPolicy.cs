@@ -325,6 +325,7 @@ public sealed class AutomationPolicy
             if (InLibrary(full, verdict, libraryFolder, PathGuard.Classify(libraryFolder)))
                 throw Denied(AutomationStrings.Automation_Path_Library, full);
         }
+        if (Library.ServerFiles.Contains(full)) throw Denied(ServerStrings.Server_Save_Internal);
         // Der eigene Ordner wird geprüft, wenn das Ziel wie geschrieben in ihm steht oder in ihn führt
         var own = Path.TrimEndingDirectorySeparator(Path.GetFullPath(OwnFolder));
         if (written.Append(folder).Contains(own, SettingsStore.PathComparer)) EnsureOwnFolder(own);

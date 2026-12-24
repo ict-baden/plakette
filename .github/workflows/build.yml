@@ -547,7 +547,7 @@ jobs:
             if (@(Related).Count -ne 0) { throw 'Nach der Deinstallation ist noch ein Plakette-Produkt registriert' }
             if (Test-Path "$target\Plakette.exe") { throw 'Plakette.exe ist nach der Deinstallation noch da' }
             # Saubere Deinstallation: Dateizuordnung und Programmeintrag sind weg
-            foreach ($key in "$classes\.plakette", "$classes\ICTBaden.Plakette.Label", "$classes\Applications\Plakette.exe") {
+            foreach ($key in "$classes\.plakette", "$classes\ICTBaden.Plakette.Label", "$classes\Applications\Plakette.exe", "$classes\plakette") {
               if (Test-Path $key) { throw "$key ist nach der Deinstallation noch da" }
             }
           }
@@ -563,6 +563,11 @@ jobs:
             if ($icon -ne "`"$exe`",0") { throw "${what}: Symbol '$icon'" }
             if ($command -ne "`"$exe`" `"%1`"") { throw "${what}: Öffnen-Befehl '$command'" }
             Write-Host "${what}: Dateizuordnung ok ($command)"
+            # Verweise der Setzerei (plakette:open?…): ein Argument in Anführungszeichen hinter --link
+            $scheme = Get-ItemProperty "$classes\plakette"
+            $link = (Get-ItemProperty "$classes\plakette\shell\open\command").'(default)'
+            if ($scheme.PSObject.Properties.Name -notcontains 'URL Protocol') { throw "${what}: plakette ist nicht als Schema angemeldet" }
+            if ($link -ne "`"$exe`" --link `"%1`"") { throw "${what}: Befehl für Verweise '$link'" }
           }
           # Nach jeder Installation und jedem Update muss jede Datei des Publish-Ordners (ohne .pdb, wie im MSI) genau so
           # installiert sein – verglichen über die Prüfsumme. Windows Installer ersetzt beim Update nur Dateien mit höherer
@@ -733,7 +738,7 @@ jobs:
       - name: Menüeintrag und MIME-Beschreibung prüfen
         if: ${{ !cancelled() }}
         run: |
-          desktop-file-validate packaging/linux/plakette.desktop
+          desktop-file-validate packaging/linux/plakette.desktop packaging/linux/plakette-link.desktop
           xmllint --noout packaging/linux/plakette-mime.xml
           # Die MIME-Beschreibung lässt sich in eine Datenbank übernehmen und ordnet *.plakette zu
           mkdir -p "$RUNNER_TEMP/mime/packages" && cp packaging/linux/plakette-mime.xml "$RUNNER_TEMP/mime/packages/plakette.xml"
@@ -760,14 +765,14 @@ jobs:
           # Programm, Befehl, Menüeintrag, MIME-Beschreibung und Symbol im .deb
           files=$(dpkg-deb -c dist/*.deb | awk '{ print $6 }')
           for f in ./opt/plakette/Plakette ./opt/plakette/libZXing.so ./opt/plakette/libSkiaSharp.so ./usr/bin/plakette \
-                   ./usr/share/applications/plakette.desktop ./usr/share/mime/packages/plakette.xml \
+                   ./usr/share/applications/plakette.desktop ./usr/share/applications/plakette-link.desktop ./usr/share/mime/packages/plakette.xml \
                    ./usr/share/icons/hicolor/256x256/apps/plakette.png ./usr/share/doc/ictbaden-plakette/copyright; do
             grep -qx "$f" <<< "$files" || { echo "::error::$f fehlt im .deb"; exit 1; }
           done
           # Dasselbe im tar.gz (dort mit install.sh und den Hinweisen)
           for arch in x64 arm64; do
             listing=$(tar -tzf dist/Plakette*-linux-$arch.tar.gz)
-            for f in Plakette plakette.desktop plakette-mime.xml install.sh plakette.png README.txt LIESMICH.txt libZXing.so libSkiaSharp.so; do
+            for f in Plakette plakette.desktop plakette-link.desktop plakette-mime.xml install.sh plakette.png README.txt LIESMICH.txt libZXing.so libSkiaSharp.so; do
               grep -qx "plakette/$f" <<< "$listing" || { echo "::error::plakette/$f fehlt in Plakette-linux-$arch.tar.gz"; exit 1; }
             done
           done
@@ -778,10 +783,13 @@ jobs:
           HOME="$probe_home" XDG_DATA_HOME="$probe_home/.local/share" /tmp/plakette-probe/plakette/install.sh
           test -x "$probe_home/.local/bin/plakette"
           grep -q "^Exec=\"$probe_home/.local/opt/plakette/Plakette\" %f$" "$probe_home/.local/share/applications/plakette.desktop"
+          grep -q "^Exec=\"$probe_home/.local/opt/plakette/Plakette\" --link %u$" "$probe_home/.local/share/applications/plakette-link.desktop"
+          grep -q '^x-scheme-handler/plakette=.*plakette-link.desktop' "$probe_home/.local/share/applications/mimeinfo.cache"
           grep -q 'application/x-plakette+json:\*\.plakette' "$probe_home/.local/share/mime/globs"
           packaging/smoke.sh "$probe_home/.local/bin/plakette" "${{ needs.version.outputs.version }}"
           HOME="$probe_home" XDG_DATA_HOME="$probe_home/.local/share" "$probe_home/.local/opt/plakette/install.sh" --remove
           test ! -e "$probe_home/.local/opt/plakette" && test ! -e "$probe_home/.local/bin/plakette"
+          test ! -e "$probe_home/.local/share/applications/plakette-link.desktop"
           # Die ausgelieferten Bibliotheken laden auf älteren Systemen (glibc, libstdc++), libZXing.so ist die selbst gebaute
           for arch in x64 arm64; do
             cmp zxing/linux-$arch/libZXing.so out/linux-$arch/libZXing.so
@@ -961,6 +969,8 @@ jobs:
             test "$(pb UTExportedTypeDeclarations:0:UTTypeTagSpecification:public.filename-extension:0)" = plakette
             test "$(pb UTExportedTypeDeclarations:0:UTTypeTagSpecification:public.mime-type:0)" = application/x-plakette+json
             test "$(pb CFBundleDocumentTypes:0:LSItemContentTypes:0)" = de.ict-baden.plakette.label
+            # Verweise der Setzerei
+            test "$(pb CFBundleURLTypes:0:CFBundleURLSchemes:0)" = plakette
             for lang in en de es fr zh-Hans; do plutil -lint $app/Contents/Resources/$lang.lproj/InfoPlist.strings; done
             test -f $app/Contents/Resources/plakette.icns
             codesign --verify --deep --strict $app

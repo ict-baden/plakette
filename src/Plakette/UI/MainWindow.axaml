@@ -52,25 +52,28 @@
                 <ui:NavButton x:Name="NavInfo" Glyph="&#xE946;" Content="{x:Static l:Strings.App_Nav_Info}"/>
             </StackPanel>
 
-            <StackPanel>
-                <ui:NavButton x:Name="NavStart" Glyph="&#xE8A5;" Content="{x:Static l:Strings.App_Nav_Start}"/>
-                <ui:NavButton x:Name="NavDesigner" Glyph="&#xED14;" Content="{x:Static l:Strings.App_Nav_Designer}"/>
-                <ui:NavButton x:Name="NavForms" Glyph="&#xE8FD;" Content="{x:Static l:FormStrings.Form_Ui_NavPage}"/>
-                <!-- B14: Vorlagenbibliothek (UI/Library/LibraryPage.cs) -->
-                <ui:NavButton x:Name="NavLibrary" Glyph="&#xE838;" Content="{x:Static l:LibraryStrings.Library_Nav}"/>
-                <!-- Gespeicherte Datenquellen (UI/DataSources/DataSourcesPage.cs); Symbol als eigene Geometrie -->
-                <ui:NavButton x:Name="NavDataSources" Content="{x:Static l:DatabaseStrings.Database_Saved_Nav}"
-                              Shape="M2.5,4 A5.5,1.8 0 0 1 13.5,4 A5.5,1.8 0 0 1 2.5,4 Z M2.5,4 V12 A5.5,1.8 0 0 0 13.5,12 V4 M2.5,8 A5.5,1.8 0 0 0 13.5,8"/>
-                <ui:NavButton x:Name="NavPrint" Glyph="&#xE768;" Content="{x:Static l:Strings.App_Nav_Print}"/>
-                <ui:NavButton x:Name="NavPrinters" Glyph="&#xE7F4;" Content="{x:Static l:Strings.App_Nav_Printers}"/>
-                <!-- B19: Verlauf (Druckprotokoll, Nachdruck, Freigaben, Automatisierung) -->
-                <ui:NavButton x:Name="NavHistory" Glyph="&#xE81C;" Content="{x:Static l:ProductionStrings.Production_Nav_History}"/>
-                <ui:NavButton x:Name="NavSettings" Glyph="&#xE713;" Content="{x:Static l:Strings.App_Nav_Settings}"/>
-            </StackPanel>
+            <!-- Niedriges Fenster: Die Seiten rollen, statt unter Einfache Ansicht und Info zu laufen -->
+            <ScrollViewer x:Name="NavScroller" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <ui:NavButton x:Name="NavStart" Glyph="&#xE8A5;" Content="{x:Static l:Strings.App_Nav_Start}"/>
+                    <ui:NavButton x:Name="NavDesigner" Glyph="&#xED14;" Content="{x:Static l:Strings.App_Nav_Designer}"/>
+                    <ui:NavButton x:Name="NavForms" Glyph="&#xE8FD;" Content="{x:Static l:FormStrings.Form_Ui_NavPage}"/>
+                    <!-- B14: Vorlagenbibliothek (UI/Library/LibraryPage.cs) -->
+                    <ui:NavButton x:Name="NavLibrary" Glyph="&#xE838;" Content="{x:Static l:LibraryStrings.Library_Nav}"/>
+                    <!-- Gespeicherte Datenquellen (UI/DataSources/DataSourcesPage.cs); Symbol als eigene Geometrie -->
+                    <ui:NavButton x:Name="NavDataSources" Content="{x:Static l:DatabaseStrings.Database_Saved_Nav}"
+                                  Shape="M2.5,4 A5.5,1.8 0 0 1 13.5,4 A5.5,1.8 0 0 1 2.5,4 Z M2.5,4 V12 A5.5,1.8 0 0 0 13.5,12 V4 M2.5,8 A5.5,1.8 0 0 0 13.5,8"/>
+                    <ui:NavButton x:Name="NavPrint" Glyph="&#xE768;" Content="{x:Static l:Strings.App_Nav_Print}"/>
+                    <ui:NavButton x:Name="NavPrinters" Glyph="&#xE7F4;" Content="{x:Static l:Strings.App_Nav_Printers}"/>
+                    <!-- B19: Verlauf (Druckprotokoll, Nachdruck, Freigaben, Automatisierung) -->
+                    <ui:NavButton x:Name="NavHistory" Glyph="&#xE81C;" Content="{x:Static l:ProductionStrings.Production_Nav_History}"/>
+                    <ui:NavButton x:Name="NavSettings" Glyph="&#xE713;" Content="{x:Static l:Strings.App_Nav_Settings}"/>
+                </StackPanel>
+            </ScrollViewer>
         </DockPanel>
 
         <!-- ===================== Inhalt ===================== -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
+        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto,Auto">
             <StackPanel x:Name="PageHeader" Margin="36,26,36,14">
                 <TextBlock x:Name="PageTitle" Text="{x:Static l:Strings.App_Nav_Start}" Classes="title"/>
                 <TextBlock x:Name="PageSubtitle" Classes="caption" FontSize="13" Margin="1,2,0,0"/>
@@ -78,8 +81,21 @@
 
             <ContentControl x:Name="PageHost" Grid.Row="1" Focusable="False"/>
 
+            <!-- ===================== Laufende Anfrage an die Setzerei (UI/Server/MainWindow.Work.cs) ===================== -->
+            <Border x:Name="ServerWorkBar" Grid.Row="2" IsVisible="False" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0" Padding="36,8,24,8">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="ServerWorkText" Classes="body" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite"/>
+                    <WrapPanel Grid.Column="1" ItemSpacing="8" LineSpacing="4" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <Button x:Name="ServerWorkCopy" Content="{x:Static l:ServerStrings.Server_Open_Copy}" Click="ServerWorkCopy_Click"/>
+                        <Button x:Name="ServerWorkCancel" Content="{x:Static l:Strings.App_Unsaved_Cancel}" Click="ServerWorkCancel_Click"/>
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
             <!-- ===================== Meldungen (Fußleiste) ===================== -->
-            <Border x:Name="InfoBar" Grid.Row="2" IsVisible="False" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+            <Border x:Name="InfoBar" Grid.Row="3" IsVisible="False" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
                     BorderThickness="0,1,0,0" Padding="36,10,24,10">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <TextBlock x:Name="InfoIcon" Text="&#xE946;" Classes="icon" FontSize="14" Margin="0,2,10,0" VerticalAlignment="Top"/>

@@ -96,4 +96,16 @@ public sealed class SystemOpenUiTests
             Assert.Equal("Plakette Icons", glyphs!.FamilyName);
         });
     }
+
+    /// <summary>Eine Karte oder ein Knopf ohne Zeichen fällt beim Hinsehen kaum auf: ein leeres "" an der Stelle des Symbols.</summary>
+    [Fact]
+    public void Kein_Symbol_ist_leer()
+    {
+        var root = Path.Combine(Ai.McpTestHost.RepositoryRoot(), "src", "Plakette", "UI");
+        var empty = new System.Text.RegularExpressions.Regex(@"\b(Card|Action|Act|BannerButton|ServerButton)\("""", |(?<!string )Glyph = """"");
+        var found = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+            .SelectMany(file => File.ReadLines(file).Select((line, i) => (Where: $"{Path.GetRelativePath(root, file)}:{i + 1}", Line: line)))
+            .Where(l => empty.IsMatch(l.Line)).Select(l => l.Where);
+        Assert.Empty(found);
+    }
 }

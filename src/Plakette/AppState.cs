@@ -47,6 +47,10 @@ internal sealed partial class AppState : IDisposable
         IsDemo = isDemo;
         Strict = strict;
         Databases = new UI.Databases.DatabaseCache(this);
+        (Server, ServerDocuments) = CreateServer(null, null);
+        SettingsChanged += (_, now) => ServerSettingsChanged(now);
+        DocumentChanged += KeepServerFiles;
+        TabsChanged += KeepServerFiles;
     }
 
     /// <summary>B9: die geladenen Datenbanken des offenen Etiketts (Designer, Datensatz-Browser, Drucken).</summary>
@@ -117,12 +121,12 @@ internal sealed partial class AppState : IDisposable
     /// <summary>Es gibt ungespeicherte Änderungen.</summary>
     public bool IsDirty { get; private set; }
 
-    /// <summary>Dateiname für Titelleiste und Rückfragen („Unbenannt“ ohne Datei).</summary>
-    public string DocumentName => DocumentPath is null ? Strings.App_Document_Untitled : Path.GetFileName(DocumentPath);
+    /// <summary>Dateiname für Titelleiste und Rückfragen („Unbenannt“ ohne Datei); bei Dokumenten vom Server der Name dort.</summary>
+    public string DocumentName => DocumentPath is null ? Strings.App_Document_Untitled : CurrentServerDocument?.Name ?? Path.GetFileName(DocumentPath);
 
     /// <summary>Titel des Hauptfensters: „Plakette – {Dateiname}{*}“.</summary>
     public string WindowTitle => string.Format(IsDemo && !Strict ? Strings.App_Main_WindowTitleDemo : Strings.App_Main_WindowTitle,
-        DocumentName, IsDirty ? "*" : "");
+        DocumentName, HasUnsaved ? "*" : "");
 
     /// <summary>Anderes Etikett, anderer Pfad oder geänderter Zustand „ungespeichert“.</summary>
     public event Action? DocumentChanged;
@@ -186,6 +190,11 @@ internal sealed partial class AppState : IDisposable
             Report(NoticeKind.Error, string.Format(Strings.Core_Format_LoadFailed, path, Strings.Core_File_InvalidPath));
             return false;
         }
+        if (!File.Exists(full) && ServerDocuments.IsInternal(full))
+        {
+            Report(NoticeKind.Warning, ServerStrings.Server_Open_Forgotten);
+            return false;
+        }
         if (!File.Exists(full) && Settings.RecentFiles.Contains(full, SettingsStore.PathComparer))
         {
             UpdateSettings(s => s with { RecentFiles = s.RecentFiles.Where(p => !SettingsStore.PathComparer.Equals(p, full)).ToArray() });
@@ -195,9 +204,10 @@ internal sealed partial class AppState : IDisposable
         // B18: Dateien anderer Formate (Import-Module, z. B. ZPL) als neues, unbenanntes Etikett
         if (OpenImported(full) is { } imported) return imported;
         LabelDocument document;
+        byte[] content;
         try
         {
-            document = LabelFile.Load(full);
+            document = LabelFile.Load(full, out content);
         }
         catch (LabelFileException ex)
         {
@@ -211,6 +221,7 @@ internal sealed partial class AppState : IDisposable
         DocumentPath = full;
         IsDirty = false;
         CountNewLabel();
+        ServerFileLoaded(full, content);
         Remember(full);
         DocumentChanged?.Invoke();
         return true;
@@ -232,12 +243,17 @@ internal sealed partial class AppState : IDisposable
         }
         // B14: Betriebsart, Kennwortschutz und Auschecken der Bibliothek
         if (RefuseSave(full)) return false;
+        if (CurrentServerDocument is { } server && SettingsStore.PathComparer.Equals(full, server.WorkFile)) return SaveServerDocument(server);
         bool existed = File.Exists(full);
         // B7: an einem anderen Ort gespeichert – feste relative Bildpfade zeigen weiter auf dieselben Dateien
         string? oldFolder = Core.Rendering.Images.LabelImages.BaseDirectory(Document), newFolder = Path.GetDirectoryName(full);
         bool moved = oldFolder is not null && newFolder is not null && !SettingsStore.PathComparer.Equals(oldFolder, newFolder);
+        // Vom Server: Die neue Datei darf nicht auf den internen Ordner zeigen
+        var source = moved ? CurrentServerDocument : DocumentPath is null ? ActiveTab.ServerSource : null;
+        var detach = source is null ? null : DetachFromServer(source, newFolder!);
         void Prepare(LabelDocument document)
         {
+            detach?.Invoke(document);
             if (moved) Core.Rendering.Images.LabelImages.Rebase(document, oldFolder, newFolder);
             // Verweise auf gespeicherte Datenquellen: die mitgenommene Kopie (ohne Passwort) auf den aktuellen Stand
             DataSources.RefreshEmbedded(document);
@@ -250,8 +266,13 @@ internal sealed partial class AppState : IDisposable
         {
             // Erst an einer Kopie: Scheitert das Schreiben, zeigen die Pfade des offenen Etiketts weiter auf dieselben Dateien
             var saved = Document;
-            if (moved || Document.Labels.Any(l => l.Databases.Count > 0)) Prepare(saved = LabelFile.DeserializeExact(LabelFile.Serialize(Document)));
+            if (moved || detach is not null || Document.Labels.Any(l => l.Databases.Count > 0)) Prepare(saved = LabelFile.DeserializeExact(LabelFile.Serialize(Document)));
             LabelFile.Save(saved, full);
+        }
+        catch (Exception ex) when (detach is not null && (ex is Core.Rendering.Images.ImageDecodeException || FileProblems.IsExpected(ex)))
+        {
+            Report(NoticeKind.Error, string.Format(Strings.Core_Format_SaveFailed, Path.GetFileName(full), ex.Message));
+            return false;
         }
         catch (LabelFileException ex)
         {
@@ -264,6 +285,7 @@ internal sealed partial class AppState : IDisposable
         // Vor dem Speichern gedruckt: Die gemerkten Zähler zählen in der Datei weiter
         if (DocumentPath is null) ActiveTab.Counters.Saved(full, Document);
         DocumentPath = full;
+        ActiveTab.ServerSource = null;
         IsDirty = false;
         Remember(full);
         ProductionSaved(full, productionBefore);
@@ -299,13 +321,21 @@ internal sealed partial class AppState : IDisposable
     /// <summary>Darf das offene Etikett weg? Bei ungespeicherten Änderungen fragen: Speichern, Verwerfen oder Abbrechen.</summary>
     public async Task<bool> ConfirmLeaveAsync()
     {
-        if (!IsDirty || AskUnsaved is null) return true;
-        return await AskUnsaved() switch
+        if (IsDirty && AskUnsaved is not null)
         {
-            UnsavedChoice.Save => await SaveAsync(),
-            UnsavedChoice.Discard => true,
-            _ => false,
-        };
+            switch (await AskUnsaved())
+            {
+                case UnsavedChoice.Save:
+                    // Vom Server und nicht übertragen: Darüber entscheidet die nächste Frage
+                    if (!await SaveAsync() && (IsDirty || CurrentServerDocument is null)) return false;
+                    break;
+                case UnsavedChoice.Discard:
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return await ConfirmLeaveServerAsync();
     }
 
     /// <summary>Neues Etikett (nach Rückfrage bei ungespeicherten Änderungen).</summary>
@@ -353,12 +383,19 @@ internal sealed partial class AppState : IDisposable
     public async Task<bool> OpenPathAsync(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
+        if (await OpenServerPathAsync(path, newTab: false) is { } opened) return opened;
         if (!await ConfirmLeaveAsync()) return false;
         return await OpenFileAskingAsync(path);
     }
 
     /// <summary>Speichern; ohne Datei wie „Speichern unter“ (nur als .plakette – Speichern heißt, das Etikett zu sichern).</summary>
-    public async Task<bool> SaveAsync() => DocumentPath is { } path ? SaveTo(path) : await SaveAsAsync();
+    /// <returns>true = gespeichert; bei einem Dokument vom Server erst, wenn der Server den Stand hat.</returns>
+    public async Task<bool> SaveAsync()
+    {
+        if (DocumentPath is not { } path) return await SaveAsAsync();
+        if (!SaveTo(path)) return false;
+        return CurrentServerDocument is not { } document || await ServerTransferAsync(document);
+    }
 
     /// <summary>Speichern unter mit Dateidialog, nur als .plakette (die weiteren Dateitypen bietet der Designer an).</summary>
     public async Task<bool> SaveAsAsync()
@@ -385,7 +422,7 @@ internal sealed partial class AppState : IDisposable
             result = await storage.SaveFilePickerWithResultAsync(new FilePickerSaveOptions
             {
                 Title = title,
-                SuggestedFileName = DocumentPath is null ? Strings.App_Document_Untitled : Path.GetFileNameWithoutExtension(DocumentPath),
+                SuggestedFileName = DocumentPath is null ? Strings.App_Document_Untitled : Path.GetFileNameWithoutExtension(DocumentName),
                 DefaultExtension = defaultExtension.TrimStart('.'),
                 ShowOverwritePrompt = true,
                 FileTypeChoices = types,
@@ -504,13 +541,21 @@ internal sealed partial class AppState : IDisposable
     }
 
     /// <summary>Datei oben in „zuletzt verwendet“, ihr Ordner wird Standardordner.</summary>
-    private void Remember(string path) =>
+    private void Remember(string path)
+    {
+        if (ServerDocuments.Find(path) is not null)
+        {
+            // Vom Server: nur die Datei merken, der interne Ordner taugt nicht als Startort der Dialoge
+            UpdateSettings(s => s with { RecentFiles = SettingsStore.WithRecent(s.RecentFiles, path) });
+            return;
+        }
         UpdateSettings(s => s with
         {
             RecentFiles = SettingsStore.WithRecent(s.RecentFiles, path),
             LastFolder = Path.GetDirectoryName(path) ?? s.LastFolder,
             RecentFolders = Path.GetDirectoryName(path) is { } folder ? SettingsStore.WithRecentFolder(s.RecentFolders, folder) : s.RecentFolders,
         });
+    }
 
     private static LabelDocument NewDefaultDocument(LabelSetup? setup) => LabelValidator.Normalize(new LabelDocument { Setup = setup ?? new LabelSetup() });
 
@@ -660,6 +705,9 @@ internal sealed partial class AppState : IDisposable
     {
         StopSettingsRetry();
         StopWatchingSettingsFile();
+        StopWatchingServer();
+        Server.Dispose();
+        ServerDocuments.Dispose();
         CloseRecovery();
         // Einstellungsdatei war die ganze Zeit gesperrt: Änderungen dieser Sitzung ein letztes Mal zu speichern versuchen
         // (zusammengeführt mit dem Inhalt der Datei, siehe SettingsFile.Reload)

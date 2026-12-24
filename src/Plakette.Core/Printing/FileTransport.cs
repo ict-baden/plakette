@@ -39,6 +39,7 @@ public static class FileTransport
             throw new IOException(Format(PrinterStrings.Transport_File_Failed, full, Strings.Core_File_InvalidPath));
         // Spezifikation 0.3 §4.2: nie in eine Datei, die Plakette als Etikett öffnet (.plakette, Vorlagen anderer Programme)
         if (Languages.PrintToFile.IsLabelTarget(full)) throw new IOException(Format(DeviceStrings.Device_File_TargetIsLabelFile, full));
+        Library.ServerFiles.RefuseWrite(full);
         if (!Directory.Exists(folder)) throw new IOException(Format(PrinterStrings.Transport_File_FolderMissing, folder));
 
         try
@@ -80,6 +81,7 @@ public static class FileTransport
             throw new IOException(Format(PrinterStrings.Transport_File_Failed, full, Strings.Core_File_InvalidPath));
         // Spezifikation 0.3 §4.2: nie in eine Datei, die Plakette als Etikett öffnet (.plakette, Vorlagen anderer Programme)
         if (Languages.PrintToFile.IsLabelTarget(full)) throw new IOException(Format(DeviceStrings.Device_File_TargetIsLabelFile, full));
+        Library.ServerFiles.RefuseWrite(full);
         if (!Directory.Exists(folder)) throw new IOException(Format(PrinterStrings.Transport_File_FolderMissing, folder));
         bool started = false;
         for (int attempt = 0; ; attempt++)

@@ -10,7 +10,8 @@ namespace Plakette.Core.Data;
 /// Dynamischer Wert (Kapitel 14 DA-250 … DA-257, DF-586 … DF-590): die zuletzt verwendeten Werte der Variablen mit
 /// <see cref="Variable.RememberLastValue"/> in der Datei <c>Name.dvv</c> neben dem Etikett. Ist der Ordner des Etiketts
 /// nicht beschreibbar, liegt sie im Ordner <c>Plakette/dynamic-values</c> der lokalen Anwendungsdaten. Nur für gespeicherte
-/// Etiketten; je Etikett, kein Ersatz für globale Variablen.
+/// Etiketten; je Etikett, kein Ersatz für globale Variablen. Bei einer Vorlage vom Server liegt die Datei nicht neben der
+/// Arbeitsdatei, sondern je Server und Datei im Datenordner (<see cref="Library.ServerFiles.ValuesPath"/>).
 /// </summary>
 /// <remarks>
 /// Je Variable eine Zeile, Felder durch Tabulator getrennt: Name, Wert (nur ASCII, andere Zeichen als „?“), Stand der
@@ -38,6 +39,16 @@ public static class DynamicValues
     }
 
     /// <summary>
+    /// Wo die Werte des Etiketts liegen: neben ihm und am Ausweichort. Bei einer Vorlage vom Server liegen beide Dateien im Datenordner; die
+    /// zweite nimmt den Stand auf, wenn ein anderes Programm die erste nach dem Druck gerade offen hält.
+    /// </summary>
+    private static (string Next, string Fallback) PathsFor(string labelPath) =>
+        Library.ServerFiles.ValuesPath(labelPath) is { } server ? (server, Path.ChangeExtension(server, "2" + Extension)) : (PathNextTo(labelPath), FallbackPath(labelPath));
+
+    /// <summary>Die Datei, in der die Werte des Etiketts stehen sollen (für Meldungen).</summary>
+    internal static string FileOf(string labelPath) => PathsFor(labelPath).Next;
+
+    /// <summary>
     /// Liest die gemerkten Werte des Etiketts; fehlt die Datei, leer. Gibt es neben dem Etikett und am Ausweichort eine
     /// (neben dem Etikett ließ sich zeitweise nicht schreiben), gilt je Variable der jüngere Eintrag – sonst bliebe der
     /// Zähler auf dem Stand der nicht beschreibbaren Datei stehen.
@@ -51,7 +62,8 @@ public static class DynamicValues
     internal static IReadOnlyDictionary<string, RememberedValue> Read(string labelPath, out Exception? problem)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(labelPath);
-        return Read(PathNextTo(labelPath), FallbackPath(labelPath), out problem);
+        var (next, fallback) = PathsFor(labelPath);
+        return Read(next, fallback, out problem);
     }
 
     /// <summary>Wie <see cref="Read(string)"/> mit beiden Dateien (Tests: eigener Ausweichort).</summary>
@@ -107,7 +119,8 @@ public static class DynamicValues
     public static string? Write(string labelPath, IReadOnlyDictionary<string, RememberedValue> values)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(labelPath);
-        return Write(PathNextTo(labelPath), FallbackPath(labelPath), values);
+        var (next, fallback) = PathsFor(labelPath);
+        return Write(next, fallback, values);
     }
 
     /// <summary>Wie <see cref="Write(string, IReadOnlyDictionary{string, RememberedValue})"/> mit beiden Dateien (Tests: eigener Ausweichort).</summary>

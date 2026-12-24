@@ -1,7 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Rauchtest eines fertigen Pakets, ohne zu drucken: „--version“, „umwandeln“ des kleinen Testetiketts smoke.plakette
-# (neben diesem Skript) in eine ZPL-Datei in einem eigenen Temp-Ordner und der MCP-Handshake von „mcp“ (0.3).
+# (neben diesem Skript) in eine ZPL-Datei in einem eigenen Temp-Ordner, ein Verweis mit angehängtem Befehl, der abgelehnt
+# werden muss, und der MCP-Handshake von „mcp“ (0.3).
 #   smoke.sh <plakette-programm> [<erwartete-version>]
 # Das Etikett hat eine Grafikschrift (geht als ^GFA, gezeichnet mit SkiaSharp), einen Code 128 und einen QR-Code
 # (kodiert mit zxing-cpp). Der Test schlägt also auch fehl, wenn eine native Bibliothek auf dem System nicht lädt
@@ -38,6 +39,13 @@ message=$("$plakette" umwandeln "$here/smoke.plakette" "$zpl" 2>&1) || code=$?
 [ "$(tail -n 1 "$zpl" | tr -d '\r')" = "^XZ" ] || fail "die ZPL-Datei endet nicht mit ^XZ"
 for command in '^GFA' '^BC' '^BQ' '^FDPLAKETTE-0001^FS'; do
     grep -qF "$command" "$zpl" || fail "$command fehlt in der ZPL-Datei"
+done
+# Verweise der Setzerei: Kommt hinter dem Verweis noch etwas, führt Plakette nichts davon aus und öffnet kein Fenster
+for link in "--link" "plakette:open?server=https%3A%2F%2Fa.example&file=1"; do
+    code=0
+    message=$("$plakette" "$link" "plakette:open?server=https%3A%2F%2Fa.example&file=1" umwandeln "$here/smoke.plakette" "$work/link.zpl" 2>&1) || code=$?
+    [ "$code" -eq 3 ] || fail "ein Verweis mit weiteren Angaben endet mit Exitcode $code statt 3: $message"
+    [ ! -e "$work/link.zpl" ] || fail "ein Verweis mit weiteren Angaben hat einen Befehl ausgeführt"
 done
 # Spezifikation 0.3 §7 C13 Nr. 3a: MCP-Handshake über stdio mit dem gebauten Programm – initialize (2025-11-25), dann
 # tools/list; auf stdout steht ausschließlich JSON-RPC, nach dem Schließen von stdin endet der Server mit Exitcode 0.

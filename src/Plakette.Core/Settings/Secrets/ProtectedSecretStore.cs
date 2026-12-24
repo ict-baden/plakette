@@ -158,6 +158,7 @@ public sealed partial class ProtectedSecretStore : IModuleSecretStore
         {
             lock (_lock)
             {
+                using var others = LockFile();
                 var file = ReadFile();
                 file.Entries.RemoveAll(e => Account(e.Module, e.Key) == account);
                 var entry = new SecretFileEntry { Module = Normalize(moduleId), Key = Normalize(key) };
@@ -189,6 +190,7 @@ public sealed partial class ProtectedSecretStore : IModuleSecretStore
         }
         lock (_lock)
         {
+            using var others = LockFile();
             var file = ReadFile();
             if (file.Entries.RemoveAll(e => Account(e.Module, e.Key) == account) == 0) return;
             _vault?.Delete(account);
@@ -279,6 +281,19 @@ public sealed partial class ProtectedSecretStore : IModuleSecretStore
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? Value { get; set; }
+    }
+
+    /// <summary>
+    /// Sperre gegen andere Plakette-Prozesse, solange die Datei gelesen, geändert und ersetzt wird – sonst ginge ein Wert
+    /// verloren, den ein zweites Fenster gleichzeitig setzt (etwa die gerade erneuerte Anmeldung am Server).
+    /// </summary>
+    private FileLock LockFile()
+    {
+        try { return FileLock.Acquire(_path, TimeSpan.FromSeconds(10)); }
+        catch (Exception ex) when (FileProblems.IsExpected(ex))
+        {
+            throw new SecretStoreException(string.Format(CultureInfo.CurrentCulture, OptionsStrings.Options_Secrets_FileError, _path, FileProblems.Describe(ex)), ex);
+        }
     }
 
     private SecretFile ReadFile()

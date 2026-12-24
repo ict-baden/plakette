@@ -25,10 +25,15 @@ internal static class ShortcutWriter
     /// Legt die Verknüpfung für <paramref name="labelPath"/> in <paramref name="folder"/> an (vorhandene gleichen Namens
     /// wird ersetzt) und liefert ihren Pfad.
     /// </summary>
-    /// <exception cref="IOException">Ordner fehlt oder ist nicht beschreibbar (übersetzte Meldung).</exception>
+    /// <exception cref="IOException">
+    /// Ordner fehlt, ist nicht beschreibbar oder gehört zu einem Dokument vom Server; ebenso, wenn die Verknüpfung auf eine solche
+    /// Arbeitsdatei zeigen soll – sie wird später aufgeräumt (übersetzte Meldung).
+    /// </exception>
     public static string Create(string labelPath, string folder, string executable, ShortcutKind kind)
     {
         ArgumentException.ThrowIfNullOrEmpty(labelPath);
+        if (ServerFiles.Contains(labelPath)) throw new IOException(ServerStrings.Server_NoShortcut);
+        ServerFiles.RefuseWrite(Path.Combine(folder, PrintShortcut.FileName(labelPath, kind)));
         if (!Directory.Exists(folder)) throw new IOException(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Error_FolderMissing, folder));
         var target = Path.Combine(folder, PrintShortcut.FileName(labelPath, kind));
         try

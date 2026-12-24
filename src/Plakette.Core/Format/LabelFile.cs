@@ -130,11 +130,13 @@ public static class LabelFile
     }
 
     /// <summary>Liest und normalisiert eine Datei. Jeder Fehler kommt als <see cref="LabelFileException"/> mit Dateiname.</summary>
-    public static LabelDocument Load(string path)
+    public static LabelDocument Load(string path) => Load(path, out _);
+
+    /// <summary>Wie <see cref="Load(string)"/>, dazu die gelesenen Bytes: So gilt ein Prüfwert sicher für genau diesen Inhalt.</summary>
+    internal static LabelDocument Load(string path, out byte[] bytes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var name = Path.GetFileName(path);
-        byte[] bytes;
         try
         {
             bytes = AtomicFile.ReadAllBytes(path);
@@ -162,11 +164,22 @@ public static class LabelFile
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        // Arbeitsdateien vom Server ändert nur die App über ihren Dienst (SaveServerFile), sonst ginge es an der Sperre dort vorbei
+        if (Library.ServerFiles.Contains(path)) throw new LabelFileException(ServerStrings.Server_Save_Internal);
+        Write(document, path);
+    }
+
+    /// <summary>Wie <see cref="Save"/> für die Arbeitsdatei eines Dokuments vom Server; liefert die geschriebenen Bytes.</summary>
+    internal static byte[] SaveServerFile(LabelDocument document, string path) => Write(document, path);
+
+    private static byte[] Write(LabelDocument document, string path)
+    {
         var bytes = SerializeToUtf8(document);
         try
         {
             // Ein Dokument des Benutzers an selbst gewähltem Ort: Rechte wie jede andere Datei (umask), nicht nur für den Benutzer
             AtomicFile.Write(path, bytes, ownerOnly: false);
+            return bytes;
         }
         catch (Exception ex) when (FileProblems.IsExpected(ex))
         {

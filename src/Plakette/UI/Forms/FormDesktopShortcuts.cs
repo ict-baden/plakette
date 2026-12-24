@@ -149,6 +149,7 @@ internal static class FormDesktopShortcuts
     {
         var safe = SafeName(name);
         if (safe.Length == 0) throw new ArgumentException(null, nameof(name));
+        Core.Library.ServerFiles.RefuseWrite(Path.Combine(folder, safe + Extension));
         Directory.CreateDirectory(folder);
         var args = Arguments(labelPath, formId, settingsPath);
         var path = FreePath(folder, safe, Extension);

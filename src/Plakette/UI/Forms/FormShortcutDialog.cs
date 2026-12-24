@@ -105,6 +105,12 @@ internal sealed class FormShortcutDialog
             state.Report(NoticeKind.Warning, FormStrings.Form_Shortcut_SaveFirst);
             return null;
         }
+        if (state.CurrentServerDocument is not null)
+        {
+            // Die Arbeitsdatei wird später aufgeräumt; eine Verknüpfung darauf ginge ins Leere
+            state.Report(NoticeKind.Warning, ServerStrings.Server_NoShortcut);
+            return null;
+        }
         if ((folder ?? FormDesktopShortcuts.DefaultFolder()) is not { } target)
         {
             state.Report(NoticeKind.Warning, FormStrings.Form_Shortcut_NoFolder);

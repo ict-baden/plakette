@@ -538,9 +538,9 @@ The built-in importers read print files as a printer would, without executing or
 - **Secret values on macOS and Linux** use the system tools `security` and `secret-tool`; they are tested only against a simulation of these tools, not on a real keychain or keyring. Without `secret-tool` or a running Secret Service, Linux stores them in a file readable only by the user, with a warning.
 - **The version check is not signed.** It accepts only `https` with a valid certificate and only reads a version number and a link; Plakette never downloads or runs anything from it. There is no signature over the answer.
 - **Help is text only.** The offline help has no pictures or videos; *Training* is shown only when an administrator sets an address for it. The help texts in Spanish, French and Chinese are machine translations.
-- **Single instance** hands over a file between Plakette processes of the same user and the same settings folder; there is no tray mode – Plakette ends with its window.
+- **Single instance** hands over a file (and always a [link from the browser](server.md#links-from-the-browser)) between Plakette processes of the same user and the same settings folder; there is no tray mode – Plakette ends with its window.
 - **Each label in its own window** starts a separate process; the windows do not share undo or clipboard beyond what the system offers.
-- **ZPL files:** `ASSOCIATEZPL=1` only offers Plakette under *Open with* for `.zpl` and `.prn`; it does not take over the extensions, and the other formats Plakette can open are not offered there. Linux and macOS packages register only `.plakette`.
+- **ZPL files:** `ASSOCIATEZPL=1` only offers Plakette under *Open with* for `.zpl` and `.prn`; it does not take over the extensions, and the other formats Plakette can open are not offered there. Linux and macOS packages register only `.plakette` and the link scheme `plakette:`.
 
 ## Library and operation
 
@@ -550,7 +550,24 @@ The built-in importers read print files as a printer would, without executing or
 - **Password protection** is an editing protection inside Plakette, not encryption; the check value is in the file, and removing the field `protection` removes the protection. The reduced bar of locked labels offers *Print* and *Create shortcut for printing*, not *Run form*.
 - **Operator modes** take effect in the app and on the command line. *Read only* is the same mode as the start option and switch `--read-only`: the designer and saving are locked and nothing goes to a printer (preview, saving as ZPL or PDF stay); printing without the designer is *Print only*. The F1 help of the page *Library* opens the topic *Files*.
 - **Hidden developer console:** only the commands listed in the usage documentation; no scripting.
-- **No central server, no check-in dialog of a server, no ribbon key tips** – the library replaces the central document storage of other programs.
+- **No ribbon key tips.**
+
+### Labels on a Setzerei
+
+The server is not available yet; without one, none of this concerns you ([Working with a Setzerei](server.md)).
+
+- **One server at a time.** A label of another server, or of another person who was signed in on this computer, can be looked at and saved as a new file, not transferred.
+- **AI assistants, the command line, forms and shortcuts do not reach the server.** They work with files. The copies Plakette keeps of server labels are refused as a target of every saving command and tool, so nothing gets past the check-out; the live connection reports an open server label without a path and cannot save it. Setzerei has its own interface for programs.
+- **Pictures and tables** come along when the label names them with a fixed path inside the library of the server: at most 200 files and 256 MB per label. Paths with placeholders, absolute paths and paths that leave the library are not loaded and are named in a message. A changed table is loaded when the label is opened, not while it is open. They are read only for Plakette: changing a linked picture means changing it on the server.
+- **The page *Library* shows templates only**, at most 1,000 at a time; pictures, tables, the recycle bin, rights, renaming or deleting folders and releasing somebody else's lock are done in the browser. The tag filter and the shortcut for printing exist only for library folders.
+- **Viewing and comparing old versions** uses the linked pictures and tables as they are on the server now, not as they were then.
+- **Save on the server** finds pictures, backgrounds, database files and text files with a fixed path. Paths with placeholders are only named. Only files in the folder of the label or below are ticked in advance. A tracing picture is embedded into the template, up to 20 MB.
+- **Printers of the Setzerei print templates from the server only**, in the version you see. Labels that exist only on this computer print on your own printers. Quantity by pages, sets, skipped labels, darkness, speed and print mode for one job, all labels of a file or another label than its first, print to file, test print and stored formats are not available there. The preview calculates counters, date and data on this computer; what is printed is what the server determines.
+- **Jobs on the Setzerei are in the history of the server**, not in the *History* of this Plakette. The approval lock of this computer also applies to them.
+- **A job without an answer can be asked about for 20 hours.** After that the server may no longer know its key; Plakette then does not send it again and asks you to look at the printer or in the queue.
+- **Changes of others arrive within about 30 seconds**, not at once: Plakette asks the server, it is not called by it. After connection errors it can take up to five minutes, or until your next action reaches the server.
+- **Links from the browser** need the MSI, the `.deb`, `install.sh` or `Plakette.app`; the single `Plakette.exe` and the ZIP register nothing. A Plakette started with other settings (`--settings`) or with `--new-window` does not receive them. On Linux and macOS the system may not bring the window to the front by itself.
+- **Offline only what was opened before.** Checking out, checking in and discarding need the connection. Copies that were neither changed nor checked out are removed after 30 days without use.
 
 ## AI assistants (MCP)
 

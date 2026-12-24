@@ -48,6 +48,7 @@ public sealed partial class LocalizationTests
         "SymbolStrings",
         // Nachtrag 1.0: Import der übrigen Druckersprachen (Spezifikation §7 C18)
         "PrinterImportStrings",
+        "ServerStrings",
     ];
 
     public static TheoryData<string> FamilyData()

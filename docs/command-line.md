@@ -490,6 +490,7 @@ claude mcp add --scope user --transport stdio plakette -- "C:\Program Files\Plak
 | Switch | Does |
 |---|---|
 | `<file.plakette>` | Opens the label and shows the *Designer*. A file that does not exist or cannot be read is reported in the window. |
+| `--link <plakette:open?…>` | Opens a template of the Setzerei that is set up; this is how the system hands over a [link from the browser](server.md#links-from-the-browser). It always goes to the running Plakette of the same user. Stands alone: anything after the link ends with exit code 3, and nothing is opened. |
 | `--demo` | Opens the window with the demo label and a demo printer of the kind *File*, which writes into a new temporary folder removed when Plakette quits. Nothing is saved. Stands alone. |
 | `--screenshots <folder> [--theme light\|dark\|both]` | Renders every page of the demo as PNG files (`start`, `designer`, `formulare`, `drucken`, `drucker`, `einstellungen`, `info`, each with `-hell` and/or `-dunkel`) into the folder – light, dark or both (default). Works without a visible desktop. Exit code 0, or 3 on errors. |
 | `--version` | Prints the version, the build and the .NET version (*Plakette … · build … · .NET …*) – for bug reports. Stands alone. |

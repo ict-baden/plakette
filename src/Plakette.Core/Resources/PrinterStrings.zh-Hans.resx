@@ -23,6 +23,9 @@
   <data name="Printers_None" xml:space="preserve">
     <value>无打印机</value>
   </data>
+  <data name="Printers_Platform_LibraryMissing" xml:space="preserve">
+    <value>无法通过系统队列打印：缺少 {0} 的库“{1}”，或无法加载该库。请重新安装适用于 {0} 的 Plakette。</value>
+  </data>
   <data name="Printers_Platform_Unsupported" xml:space="preserve">
     <value>{0} 上无法通过系统队列打印。</value>
   </data>

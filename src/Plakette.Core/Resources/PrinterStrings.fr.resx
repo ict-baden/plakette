@@ -23,6 +23,9 @@
   <data name="Printers_None" xml:space="preserve">
     <value>Aucune imprimante</value>
   </data>
+  <data name="Printers_Platform_LibraryMissing" xml:space="preserve">
+    <value>L’impression via les files d’attente du système est impossible : la bibliothèque « {1} » pour {0} est absente ou ne peut pas être chargée. Réinstallez Plakette pour {0}.</value>
+  </data>
   <data name="Printers_Platform_Unsupported" xml:space="preserve">
     <value>L’impression via les files d’attente du système n’est pas disponible sous {0}.</value>
   </data>

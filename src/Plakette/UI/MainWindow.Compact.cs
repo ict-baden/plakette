@@ -26,6 +26,8 @@ public partial class MainWindow
     {
         SizeChanged += (_, e) => ApplyCompact(e.NewSize.Width);
         ApplyCompact(double.IsNaN(Width) ? NavWidth * 4 : Width);
+        // Fenster niedriger gemacht: Die gewählte Seite bleibt in der Navigation zu sehen
+        NavScroller.SizeChanged += (_, _) => _current?.Nav.BringIntoView();
     }
 
     /// <summary>Navigation passend zur Fensterbreite.</summary>

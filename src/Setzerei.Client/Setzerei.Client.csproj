@@ -1,0 +1,15 @@
+<!-- SPDX-License-Identifier: MIT -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Zugriff auf den Server Setzerei, vom Server übernommen (README.md in diesem Ordner). Ohne weitere
+       Bibliotheken; nur src/Plakette verweist darauf. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Setzerei.Client</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+    <Product>Setzerei</Product>
+    <Version>0.1.0</Version>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Description>Client for the label print server Setzerei</Description>
+  </PropertyGroup>
+</Project>

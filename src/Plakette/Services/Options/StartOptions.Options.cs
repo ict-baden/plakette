@@ -50,6 +50,21 @@ internal sealed partial record StartOptions
     /// <summary>B16: Werte, mit denen das Formular vorbelegt wird (<c>--wert Name=Wert</c>, FO-321).</summary>
     public IReadOnlyDictionary<string, string> Values { get; init; } = NoValues;
 
+    /// <summary>Das System hat einen Verweis übergeben (<c>--link plakette:open?…</c>); <see cref="Link"/> ist sein geprüfter Inhalt.</summary>
+    public bool FromLink { get; init; }
+
+    /// <summary>Der geprüfte Verweis; null, wenn es keinen gab oder er unbrauchbar ist.</summary>
+    internal Services.Server.ServerLink? Link { get; init; }
+
+    /// <summary>
+    /// Aufruf mit einem Verweis: genau der Verweis und sonst nichts. Weitere Angaben hat das System nie, aber vielleicht eine
+    /// Webseite, die aus den Anführungszeichen des Aufrufs ausbricht – dann öffnet sich nichts (<see cref="AppMode.CommandLine"/> meldet es).
+    /// </summary>
+    private static StartOptions ParseLink(string[] args) =>
+        args.Length != (args[0].Trim() == Services.Server.ServerLink.Option ? 2 : 1)
+            ? new(AppMode.CommandLine)
+            : new(AppMode.Normal) { FromLink = true, Link = Services.Server.ServerLink.Parse(args[^1]) };
+
     /// <summary>Keine Vorbelegung (eine gemeinsame Instanz, damit gleiche Startangaben gleich sind).</summary>
     private static readonly IReadOnlyDictionary<string, string> NoValues = new Dictionary<string, string>();
 

@@ -62,6 +62,8 @@
     <!-- B14 Bibliothek und Betrieb -->
     <EmbeddedResource Update="Resources\LibraryStrings.resx" StronglyTypedLanguage="CSharp" StronglyTypedNamespace="Plakette.Core.Resources"
                       StronglyTypedClassName="LibraryStrings" StronglyTypedFileName="$(IntermediateOutputPath)LibraryStrings.g.cs" PublicClass="true" />
+    <EmbeddedResource Update="Resources\ServerStrings.resx" StronglyTypedLanguage="CSharp" StronglyTypedNamespace="Plakette.Core.Resources"
+                      StronglyTypedClassName="ServerStrings" StronglyTypedFileName="$(IntermediateOutputPath)ServerStrings.g.cs" PublicClass="true" />
     <!-- B16 Formulare und Aktionen -->
     <EmbeddedResource Update="Resources\FormStrings.resx" StronglyTypedLanguage="CSharp" StronglyTypedNamespace="Plakette.Core.Resources"
                       StronglyTypedClassName="FormStrings" StronglyTypedFileName="$(IntermediateOutputPath)FormStrings.g.cs" PublicClass="true" />

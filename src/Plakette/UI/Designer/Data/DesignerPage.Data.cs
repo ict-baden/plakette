@@ -149,6 +149,7 @@ public partial class DesignerPage
             FileTypeChoices = [s_dataType],
         });
         if (file?.TryGetLocalPath() is not { } path) return;
+        Core.Library.ServerFiles.RefuseWrite(path);
         await File.WriteAllTextAsync(path, DataSourceTransfer.Export(_session.Variables, _session.Functions));
         _state.Report(NoticeKind.Success, string.Format(CultureInfo.CurrentCulture, DataStrings.Data_Ui_Exported, path));
     }

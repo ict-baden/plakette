@@ -59,7 +59,11 @@
     <Grid x:Name="PageRoot" Margin="12,8,12,12" RowDefinitions="Auto,Auto,*">
 
         <!-- ===================== Reiter (mehrere Dateien) ===================== -->
-        <ContentControl x:Name="TabsHost" Focusable="False"/>
+        <StackPanel>
+            <ContentControl x:Name="TabsHost" Focusable="False"/>
+            <!-- Dokument vom Server: ausgecheckt, übertragen, Konflikt (UI/Server/DesignerPage.Server.cs) -->
+            <Border x:Name="ServerBar" Classes="card" Padding="10,8" Margin="0,0,0,8" IsVisible="False"/>
+        </StackPanel>
 
         <!-- ===================== Befehlsleiste ===================== -->
         <Border Grid.Row="1" Classes="card" Padding="4" Margin="0,0,0,10">

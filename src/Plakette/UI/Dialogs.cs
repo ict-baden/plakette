@@ -41,14 +41,16 @@ internal static class Dialogs
         return (UnsavedChoice)answer;
     }
 
-    private static async Task<int> ShowAsync(Visual owner, string title, string text, bool warning,
+    internal static async Task<int> ShowAsync(Visual owner, string title, string text, bool warning,
         IReadOnlyList<(Button Button, int Result)> buttons, Button focus, int cancel)
     {
         var dialog = new Window
         {
             Title = title,
-            Width = 460,
-            SizeToContent = SizeToContent.Height,
+            // Drei lange Knöpfe brauchen mehr als die übliche Breite; der Text bleibt so schmal wie sonst
+            MinWidth = 460,
+            MaxWidth = 640,
+            SizeToContent = SizeToContent.WidthAndHeight,
             CanResize = false,
             CanMinimize = false,
             CanMaximize = false,
@@ -62,11 +64,11 @@ internal static class Dialogs
         var icon = new TextBlock { Text = warning ? "" : "", FontSize = 22, Margin = new Thickness(0, 2, 16, 0), VerticalAlignment = VerticalAlignment.Top };
         icon.Classes.Add("icon");
         icon.SetResource(TextBlock.ForegroundProperty, warning ? "SystemFillColorCautionBrush" : "AccentTextFillColorPrimaryBrush");
-        var message = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
+        var message = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 374, HorizontalAlignment = HorizontalAlignment.Left };
         message.Classes.Add("body");
 
         int answer = cancel;
-        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
+        var row = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
         foreach (var (button, result) in buttons)
         {
             button.Click += (_, _) =>

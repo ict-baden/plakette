@@ -71,12 +71,26 @@ public sealed record DataJobOptions
 
 /// <summary>
 /// Die Stände der gemerkten Zähler einer noch nicht gespeicherten Datei. Mit dem Speichern gehen sie in die Datei der gemerkten Werte
-/// über; wer sie noch hält (ein laufender Druck, ein offenes Formular), liest und schreibt ab dann dort.
+/// über; wer sie noch hält (ein laufender Druck, ein offenes Formular), liest und schreibt ab dann dort. Auch nach dem Speichern kennt sie
+/// die laufenden Aufträge der Datei: Ihre Nummern gelten für eine Kopie, die währenddessen entsteht (<see cref="Copied"/>).
 /// </summary>
 public sealed class UnsavedCounters
 {
     private readonly Dictionary<string, RememberedValue> _values = new(StringComparer.OrdinalIgnoreCase);
     private string? _savedPath;
+    // Vorbereitete Aufträge mit vergebenen, aber noch nicht gemerkten Nummern
+    private readonly HashSet<DataJob> _running = [];
+    // Kopien, für die ein Teil davon noch mitzählt
+    private readonly List<Copy> _copies = [];
+
+    private sealed record Copy(string Path, LabelDocument Document, HashSet<DataJob> Jobs)
+    {
+        /// <summary>Die Stände, die zuletzt von hier neben die Kopie kamen.</summary>
+        public IReadOnlyDictionary<string, RememberedValue> Known { get; set; } = DynamicValues.Read(Path);
+    }
+
+    /// <summary>Neue Stände, solange die Datei nicht gespeichert ist (kommt vom Thread des Drucks).</summary>
+    public event Action? Changed;
 
     /// <summary>Unter welchem Pfad die Datei inzwischen gespeichert ist; null = noch nicht.</summary>
     public string? SavedPath
@@ -90,6 +104,9 @@ public sealed class UnsavedCounters
         lock (_values) return new Dictionary<string, RememberedValue>(_values, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>Die Stände vor einem Absturz: Das wiederhergestellte Etikett zählt dort weiter.</summary>
+    public void Restore(IReadOnlyDictionary<string, RememberedValue> values) => Advance(values);
+
     /// <summary>Schreibt Stände fort; false = die Datei ist inzwischen gespeichert, sie gehören neben sie.</summary>
     internal bool Advance(IEnumerable<KeyValuePair<string, RememberedValue>> values)
     {
@@ -97,7 +114,29 @@ public sealed class UnsavedCounters
         {
             if (_savedPath is not null) return false;
             foreach (var (name, value) in values) _values[name] = value;
-            return true;
+        }
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Der Auftrag ist vorbereitet und hat Nummern vergeben; <see cref="End"/> schließt ihn ab.</summary>
+    internal void Begin(DataJob job)
+    {
+        lock (_values) _running.Add(job);
+    }
+
+    /// <summary>Der Auftrag ist abgeschlossen: <paramref name="values"/> sind seine neuen Stände, leer = nichts gedruckt.</summary>
+    internal void End(DataJob job, IReadOnlyDictionary<string, RememberedValue> values)
+    {
+        lock (_values)
+        {
+            if (!_running.Remove(job)) return;
+            foreach (var copy in _copies.Where(c => c.Jobs.Remove(job)))
+            {
+                Carry(copy.Path, copy.Document, values, copy.Known);
+                copy.Known = DynamicValues.Read(copy.Path);
+            }
+            _copies.RemoveAll(c => c.Jobs.Count == 0);
         }
     }
 
@@ -112,18 +151,44 @@ public sealed class UnsavedCounters
         lock (_values)
         {
             if (_savedPath is not null) return;
-            if (_values.Count > 0)
-            {
-                var there = DynamicValues.Read(labelPath);
-                var counters = (document.Labels ?? []).SelectMany(l => l?.Variables ?? []).OfType<CounterVariable>().Where(c => c.RememberLastValue)
-                    .GroupBy(c => c.Name ?? "", StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-                var moved = _values.Where(v => counters.TryGetValue(v.Key, out var counter)
-                    && (!there.TryGetValue(v.Key, out var before) || !LabelDataEngine.IsBehind(counter, v.Value, before))).ToDictionary(StringComparer.OrdinalIgnoreCase);
-                DynamicValues.Write(labelPath, moved);
-                _values.Clear();
-            }
+            Carry(labelPath, document, _values);
+            _values.Clear();
             _savedPath = labelPath;
         }
+    }
+
+    /// <summary>
+    /// Eine Kopie ist unter <paramref name="labelPath"/> gespeichert, die Datei selbst bleibt, wie sie ist: Die Stände kommen wie bei
+    /// <see cref="Saved"/> neben die Kopie, auch die der gerade laufenden Aufträge, sobald sie fertig sind. Danach zählen beide getrennt weiter.
+    /// </summary>
+    /// <param name="labelPath">Die Kopie.</param>
+    /// <param name="document">Ihr Inhalt.</param>
+    /// <param name="source">Die Datei, aus der die Kopie stammt; null = noch nicht gespeichert.</param>
+    internal void Copied(string labelPath, LabelDocument document, string? source)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(labelPath);
+        ArgumentNullException.ThrowIfNull(document);
+        lock (_values)
+        {
+            Carry(labelPath, document, (_savedPath ?? source) is { } saved ? DynamicValues.Read(saved) : _values);
+            if (_running.Count > 0) _copies.Add(new Copy(labelPath, document, [.. _running]));
+        }
+    }
+
+    /// <summary>
+    /// Schreibt die Stände <paramref name="values"/> der gemerkten Zähler von <paramref name="document"/> neben <paramref name="labelPath"/>,
+    /// soweit sie dort nicht schon weiter sind. Steht dort noch der Stand aus <paramref name="known"/>, gilt der neue immer: Der Zähler kann
+    /// inzwischen neu begonnen haben.
+    /// </summary>
+    private static void Carry(string labelPath, LabelDocument document, IReadOnlyDictionary<string, RememberedValue> values, IReadOnlyDictionary<string, RememberedValue>? known = null)
+    {
+        if (values.Count == 0) return;
+        var there = DynamicValues.Read(labelPath);
+        var counters = (document.Labels ?? []).SelectMany(l => l?.Variables ?? []).OfType<CounterVariable>().Where(c => c.RememberLastValue)
+            .GroupBy(c => c.Name ?? "", StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var moved = values.Where(v => counters.TryGetValue(v.Key, out var counter)
+            && (!there.TryGetValue(v.Key, out var before) || before == known?.GetValueOrDefault(v.Key) || !LabelDataEngine.IsBehind(counter, v.Value, before))).ToDictionary(StringComparer.OrdinalIgnoreCase);
+        DynamicValues.Write(labelPath, moved);
     }
 }
 
@@ -197,7 +262,9 @@ public sealed class DataJob
             else context = context with { Globals = options.Chain?.GlobalsFor(store, names) ?? Snapshot(store.Load()) };
         }
         var engine = new LabelDataEngine(document, promptValues, counterStarts, time, context);
-        return new DataJob(engine, context, store, reservation, options, quantity);
+        var job = new DataJob(engine, context, store, reservation, options, quantity);
+        if (reserve) options.Unsaved?.Begin(job);
+        return job;
     }
 
     /// <summary>
@@ -239,8 +306,11 @@ public sealed class DataJob
             remembered = remembered.Where(v => !_options.StartOnce.Contains(v.Key, StringComparer.OrdinalIgnoreCase)
                 || (before.TryGetValue(v.Key, out var last) ? !Engine.IsReprint(v.Key, last, v.Value, _options.Reprinted.Contains(v.Key, StringComparer.OrdinalIgnoreCase)) : problem is null)).ToDictionary(StringComparer.OrdinalIgnoreCase);
         }
-        if (_options.RememberedPath is null && _options.Unsaved?.Advance(remembered.Where(v => Engine.IsCounter(v.Key))) != false) return null;
-        return remembered.Count == 0 || _options.RememberedPath is not { } labelPath ? null : DynamicValues.Write(labelPath, remembered);
+        string? path = null;
+        if (_options.RememberedPath is not null || _options.Unsaved?.Advance(remembered.Where(v => Engine.IsCounter(v.Key))) == false)
+            path = remembered.Count == 0 || _options.RememberedPath is not { } labelPath ? null : DynamicValues.Write(labelPath, remembered);
+        _options.Unsaved?.End(this, remembered);
+        return path;
     }
 
     /// <summary>Die gemerkten Werte des Etiketts: die der Datei daneben, dazu <see cref="DataJobOptions.Unsaved"/>.</summary>
@@ -271,6 +341,7 @@ public sealed class DataJob
     {
         if (_finished) return;
         _finished = true;
+        _options.Unsaved?.End(this, new Dictionary<string, RememberedValue>());
         if (_store is null || _reservation is null) return;
         Release(_store, _reservation);
     }

@@ -125,7 +125,12 @@ public partial class PrintPage
     /// eingegebenen Nummer und nur im ersten Etikett damit; in den übrigen zählt er weiter (<see cref="SequenceCounters"/>). null = ein
     /// einzelnes Etikett.
     /// </summary>
-    private static bool Starts(InputCard card, int? label) => !card.ShowsNext || (card.IsEntered && (label is not { } index || index == card.Labels.Min()));
+    /// <param name="shown">
+    /// Für die Vorschau: Zählt die Setzerei, gilt auch ihre gezeigte nächste Nummer. Was dieser Computer druckt oder in eine Datei schreibt,
+    /// zählt ohne Eingabe immer mit seinem eigenen Stand.
+    /// </param>
+    private bool Starts(InputCard card, int? label, bool shown) =>
+        !card.ShowsNext || ((card.IsEntered || shown && ServerCounts) && (label is not { } index || index == card.Labels.Min()));
 
     /// <summary>
     /// Schlüssel, unter denen eingegebene Werte den Neubau der Karten überstehen: der Name, bei mehreren gleichen mit ihrer Nummer
@@ -157,6 +162,8 @@ public partial class PrintPage
     private void RefreshAllLabels()
     {
         var labels = JobLabels;
+        ShowServerParts();
+        SyncServerDefaults();
         _previewTime = Clock.Now;
         ShowNextNumbers();
         _databaseJob = null;
@@ -202,8 +209,8 @@ public partial class PrintPage
 
     private (LabelDataEngine Engine, DataContext Context) PreviewData(LabelDocument document, int index, int count, int copies, IClock clock, DataJobChain chain)
     {
-        Dictionary<string, string> prompts = PromptValues(index);
-        Dictionary<string, long> starts = CounterStarts(index);
+        Dictionary<string, string> prompts = PromptValues(index, shown: true);
+        Dictionary<string, long> starts = CounterStarts(index, shown: true);
         if ((document.Variables ?? []).Any(v => v is GlobalVariableReference || v?.RememberLastValue == true))
         {
             try

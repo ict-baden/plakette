@@ -6,7 +6,8 @@
 #   ohne Suffix (main) plakette_amd64.deb – fester Link auf „latest“, mit Suffix (Tag) plakette_<version>_amd64.deb;
 #   der Paketname darin ist ictbaden-plakette (wie alle ICT-Baden-Pakete), der Dateiname bleibt wegen der festen Links
 # Beide bringen die Dateizuordnung .plakette mit: Menüeintrag mit MimeType und die MIME-Beschreibung
-# application/x-plakette+json (shared-mime-info, Endung *.plakette, Symbol „plakette“).
+# application/x-plakette+json (shared-mime-info, Endung *.plakette, Symbol „plakette“), dazu plakette-link.desktop für die
+# Verweise plakette: der Setzerei (x-scheme-handler).
 set -euo pipefail
 pub=$1; arch=$2; version=$3; out=$4; suffix=${5:-}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -19,7 +20,7 @@ trap 'rm -rf "$work"' EXIT
 # tar.gz: Ordner plakette/ mit Programm, Menüeintrag, MIME-Beschreibung, Symbol und Einrichtung
 mkdir -p "$work/tar/plakette"
 cp -R "$pub"/. "$work/tar/plakette/"
-cp "$here/plakette.desktop" "$here/plakette-mime.xml" "$here/install.sh" "$here/README.txt" "$here/LIESMICH.txt" "$work/tar/plakette/"
+cp "$here/plakette.desktop" "$here/plakette-link.desktop" "$here/plakette-mime.xml" "$here/install.sh" "$here/README.txt" "$here/LIESMICH.txt" "$work/tar/plakette/"
 cp "$repo/src/Plakette/Assets/plakette.png" "$work/tar/plakette/plakette.png"
 # Beispiele für Vorgaben und Richtlinien des Rechners (/etc/plakette/defaults.json, policies.json)
 mkdir -p "$work/tar/plakette/policies"
@@ -40,6 +41,7 @@ chmod -R u=rwX,go=rX "$deb/opt/plakette"
 chmod 755 "$deb/opt/plakette/Plakette"
 ln -s /opt/plakette/Plakette "$deb/usr/bin/plakette"
 install -m 644 "$here/plakette.desktop" "$deb/usr/share/applications/plakette.desktop"
+install -m 644 "$here/plakette-link.desktop" "$deb/usr/share/applications/plakette-link.desktop"
 install -m 644 "$here/plakette-mime.xml" "$deb/usr/share/mime/packages/plakette.xml"
 install -m 644 "$repo/src/Plakette/Assets/plakette.png" "$deb/usr/share/icons/hicolor/256x256/apps/plakette.png"
 install -m 644 "$repo/THIRD-PARTY-NOTICES.txt" "$deb/usr/share/doc/ictbaden-plakette/THIRD-PARTY-NOTICES.txt"

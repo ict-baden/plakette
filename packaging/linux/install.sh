@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Plakette für den aktuellen Benutzer einrichten (ohne root): Programm nach ~/.local/opt/plakette,
 # Befehl „plakette“ in ~/.local/bin, Eintrag im Anwendungsmenü und Dateizuordnung .plakette (MIME-Typ
-# application/x-plakette+json). Entfernen: ./install.sh --remove (oder --entfernen).
+# application/x-plakette+json) und Verweise plakette: der Setzerei. Entfernen: ./install.sh --remove (oder --entfernen).
 # Meldungen englisch, deutsch bei deutscher Systemsprache.
 set -e
 src=$(cd "$(dirname "$0")" && pwd)
@@ -29,7 +29,7 @@ refresh() {
 }
 
 if [ "${1:-}" = "--remove" ] || [ "${1:-}" = "--entfernen" ]; then
-    rm -rf "$opt" "$bin/plakette" "$dest/applications/plakette.desktop" "$dest/icons/hicolor/256x256/apps/plakette.png" \
+    rm -rf "$opt" "$bin/plakette" "$dest/applications/plakette.desktop" "$dest/applications/plakette-link.desktop" "$dest/icons/hicolor/256x256/apps/plakette.png" \
         "$dest/mime/packages/plakette.xml"
     refresh
     if [ -n "$german" ]; then
@@ -51,6 +51,8 @@ cp "$opt/plakette.png" "$dest/icons/hicolor/256x256/apps/plakette.png"
 cp "$opt/plakette-mime.xml" "$dest/mime/packages/plakette.xml"
 # Exec mit vollem Pfad (~/.local/bin steht nicht immer im PATH des Desktops), %f für Doppelklick und „Öffnen mit“
 sed "s|^Exec=.*|Exec=\"$opt/Plakette\" %f|" "$opt/plakette.desktop" > "$dest/applications/plakette.desktop"
+# Verweise „In Plakette öffnen“ der Setzerei
+sed "s|^Exec=.*|Exec=\"$opt/Plakette\" --link %u|" "$opt/plakette-link.desktop" > "$dest/applications/plakette-link.desktop"
 refresh
 if [ -n "$german" ]; then
     echo "Plakette ist eingerichtet: im Anwendungsmenü, mit dem Befehl „plakette“ (liegt in $bin) und per Doppelklick auf .plakette-Dateien."

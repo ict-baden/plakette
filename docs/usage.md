@@ -180,7 +180,7 @@ Print files in **DPL** (`.dpl`), **SBPL** (`.sbpl`) and **cab JScript** (`.jscri
 
 Several files can be open at the same time, each in its own **tab** above the command bar; the name carries `*` while there are unsaved changes. **+** opens a new, empty label in a new tab, the folder button opens a file in a new tab. A click switches tabs, **×**, the middle mouse button or <kbd>Ctrl</kbd>+<kbd>F4</kbd> closes one (with the usual question about unsaved changes), and closing the window asks for every tab with changes. Each tab keeps its own undo history and its guides. *New label* and *Open* in the command bar replace the label in the current tab, as before. The context menu of a tab offers *Reload from file*.
 
-**Recovery:** every 30 seconds Plakette keeps a copy of each tab with unsaved changes in the folder `Wiederherstellung` next to `einstellungen.json`. After a crash or a power cut, the next start opens these labels again, each in its own tab with its file name and marked as unsaved, and says so in the message bar; *Save* writes them into their file. If that file is gone or was changed after the crash, the label opens as *Untitled* and *Save* asks for a name. Labels of another Plakette that is still running are left alone. Closing Plakette normally (after the question about unsaved changes) removes the copies.
+**Recovery:** every 30 seconds Plakette keeps a copy of each tab with unsaved changes in the folder `Wiederherstellung` next to `einstellungen.json`. After a crash or a power cut, the next start opens these labels again, each in its own tab with its file name and marked as unsaved, and says so in the message bar; *Save* writes them into their file. Counters with *Remember the last value* go on after the numbers already printed. If that file is gone or was changed after the crash, the label opens as *Untitled* and *Save* asks for a name. Labels of another Plakette that is still running are left alone. Closing Plakette normally (after the question about unsaved changes) removes the copies.
 
 The **command palette** (<kbd>Ctrl</kbd>+<kbd>K</kbd>) lists every designer command; typing filters (all words must occur), the arrow keys choose, <kbd>Enter</kbd> runs, <kbd>Esc</kbd> closes.
 
@@ -681,6 +681,37 @@ The page **Library** manages shared templates in a **template library**: a folde
 - **Create shortcut for printing** puts a shortcut on the desktop that opens the template on the page *Print* – for a print station.
 
 The templates are ordinary `.plakette` files; the versions, approvals, tags and locks are in the hidden folder `.plakette-bibliothek` of the library. The page *Start* has *Open from the library* and **Convert old templates**: a whole folder of print files of other programs (ZPL, EPL2, CPCL, TSPL, DPL, SBPL, cab JScript and Brother raster data built in, other formats with their import modules; see [Moving labels from another program](migration.md)) is converted next to the old files or into the library, with a report per file (taken over, approximated, not taken). The same works on the command line: `convert --batch`, `import`, `library` – see [Command line](command-line.md#library-and-operation).
+
+### Labels on a Setzerei
+
+Setzerei is a label server that Plakette can connect to: shared templates with versions and approval, printers and queues in one place. **It is not available yet, and you do not need it:** the library above, printing and everything else work without a server.
+
+If your organisation runs one, connect on *Settings › Library and operation › Setzerei* with ***Connect to a Setzerei…***: enter the address your administrator gave you, then your browser opens the page of the server; check that it shows the same code and confirm. Plakette gets its own access that you can end at any time, here with *Sign out* or on the server – it never sees your password. The whole guide, also for administrators: **[Working with a Setzerei](server.md)**.
+
+- **Open:** a label from the server opens read-only. The bar in the Designer shows its path on the server, the version and who has checked it out. Linked pictures and tables of the library are loaded along with it; what is missing on the server is named.
+- **Check out and edit** locks the label for everyone else and loads the newest version. *Save* (<kbd>Ctrl</kbd>+<kbd>S</kbd>) stores your changes on the server, still invisible to others. **Check in…** makes them a new version, with a comment if you like or if the server requires one. **Discard changes** goes back to the last version.
+- **Without a connection** you keep working on a checked-out label. The bar then says *saved only on this computer*, the tab keeps its mark for unsaved changes, and closing asks whether to *Transfer again* or *Leave on this computer*. What was left is transferred by itself as soon as the server answers again, or at the next start; the card *Setzerei* in the settings lists what is still waiting.
+- **When somebody else was faster** – the lock was released and there is a newer version, or you saved from another computer – nothing is overwritten. The bar explains it and offers *Compare…*, *Load server version*, *Save as new file…* and, if there is no newer version, *Check out again and transfer*.
+- **While you work**, Plakette notices changes on the server: the lists refresh, and an open label offers *Load newer version*. It never changes by itself.
+- **From the browser:** *Open in Plakette* on the page of a template opens it here, see [Links from the browser](server.md#links-from-the-browser).
+- **Save as** makes an ordinary file of its own: pictures of the library are embedded, tables are copied next to it.
+
+**The page *Library*** shows the templates of the server when you choose *Setzerei (…)* at the top left; library folders stay in the same list. If no server is set up, ***Connect to a Setzerei…*** is offered there.
+
+- **Find:** folders on the left (in a small window behind the button with the folder name), templates with a preview in the middle, search by name at the top. <kbd>Enter</kbd> or a double-click opens, <kbd>F2</kbd> renames, <kbd>Del</kbd> deletes, <kbd>F5</kbd> refreshes, <kbd>Ctrl</kbd>+<kbd>F</kbd> goes to the search.
+- **On the right**, for the selected template: *Open*, *Check out and edit* or *Check in…* and *Discard changes*, *Open in the browser*, *Rename…*, *Move…* and *Move to the recycle bin* (restore it on the server, in the browser). What the server does not allow is switched off; the reason is written below it.
+- **Approval:** if the folder has a workflow, you see the step of the version and move it on. A step with a signature opens in the browser – Plakette never asks for your password.
+- **Versions:** select one to *View* it as a new, unnamed label or to *Bring back* an older one as the newest version (all versions stay). Select two to *Compare*, or one older version to compare it with the newest.
+- **Save on the server…** (here, in the export menu and in the command palette of the Designer) stores the open label as a new template: choose name and folder. If the name exists, nothing is overwritten and the dialog asks for another one. Pictures, tables and text files the label links to are listed: tick what goes along. A picture whose name is taken by different content gets a new name; what stays behind is named.
+- **Without a connection** the last known list stays, with *Try again*; you can still open what is already on this computer.
+- In the **simple view** the page is a plain list with preview and search to open templates; it only appears when a Setzerei is set up.
+
+**Printing on the printers of the Setzerei.** On the page *Print* the list of printers has the group *Printers of the Setzerei*, with the printers you may use there. Your own printers stay as they are and stay preselected.
+
+- They print the version of the template that is on the server. If you have changes that are not checked in, if there is a newer version, or if the label is only on this computer, printing is off; the page says why and offers the next step, for example *Check in…* or *Load newer version*.
+- Quantity, copies and your entries go along. **Counters, date and data sources are determined by the server.** If it would print a different number of labels than the page shows, for example one per record, it asks first; also when other media is loaded.
+- The result is one of three: ***Printed*** – the printer has confirmed it. ***Sent*** – the printer has taken the data but does not report whether it has printed. ***Unclear*** – it may have been printed fully, partly or not at all: look at the printer before you print again. Plakette never repeats such a job.
+- **If the server does not answer**, the job is listed under *Jobs on the Setzerei*, also after a restart or a crash. ***Ask again*** sends the same job with the same key; if the server already has it, it does not print it a second time. Pressing *Print* for the same job does the same. A job that is waiting in the queue can be refreshed or canceled there.
 
 ## Operator modes and protection
 

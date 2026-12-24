@@ -508,7 +508,7 @@ public sealed partial class LabelDataEngine
             lastSource = last.ResetSource;
         }
         if (_context.UnreadableCounters.Contains(name, StringComparer.OrdinalIgnoreCase) && !Given(counter, promptValues, counterStarts))
-            unreadable = _context.LabelFilePath is { } path ? DynamicValues.PathNextTo(path) : "";
+            unreadable = _context.LabelFilePath is { } path ? DynamicValues.FileOf(path) : "";
         // Stellenzahl außerhalb 0 … MaxDigits wie beim Laden begrenzen (LabelValidator.Normalize); den Fehler meldet Validate
         return new CounterNode(counter, Spec(counter, initial, initialRepeat) with { Unreadable = unreadable, LastSource = lastSource }, Math.Clamp(counter.Digits, 0, CounterVariable.MaxDigits), counter.RepeatEach >= 1, _culture);
     }
@@ -691,11 +691,14 @@ public sealed partial class LabelDataEngine
 
     private bool InPrinter(string name) => _byName.TryGetValue(name, out var node) && node is CounterNode { InPrinter: true };
 
+    // Pfad und Ordner der Etikettdatei für die Sondervariablen, einmal bestimmt
+    private (string Path, string Folder)? _file;
+
     /// <summary>Sondervariable für Etikett <paramref name="index"/>.</summary>
     private string Special(SpecialValue value, int index, CultureInfo culture)
     {
         var inv = CultureInfo.InvariantCulture;
-        string path = _context.LabelFilePath is { } p ? Path.GetFullPath(p) : "";
+        var (path, folder) = _file ??= Library.ServerFiles.PrintedPath(_context.LabelFilePath);
         return value switch
         {
             SpecialValue.Quantity => _context.Quantity.ToString(inv),
@@ -712,7 +715,7 @@ public sealed partial class LabelDataEngine
             SpecialValue.LabelFileName or SpecialValue.SolutionFileName => path,
             SpecialValue.ShortLabelName => _labelName.Length > 0 ? _labelName : Path.GetFileNameWithoutExtension(path),
             SpecialValue.ShortSolutionFileName => Path.GetFileNameWithoutExtension(path),
-            SpecialValue.SolutionFilePath => path.Length > 0 ? Path.GetDirectoryName(path) ?? "" : "",
+            SpecialValue.SolutionFilePath => folder,
             SpecialValue.LabelRevision => _labelRevision.ToString(inv),
             SpecialValue.Date => JobTime.ToString("d", culture),
             SpecialValue.DateDay => JobTime.Day.ToString("D2", inv),

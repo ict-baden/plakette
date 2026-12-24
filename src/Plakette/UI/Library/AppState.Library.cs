@@ -20,6 +20,10 @@ internal enum EditLockReason
     NotCheckedOut,
     /// <summary>Vorlage der Bibliothek, von jemand anderem ausgecheckt.</summary>
     CheckedOutByOther,
+    /// <summary>Dokument vom Server: ein Vorgang (Auschecken, Einchecken, Laden) läuft.</summary>
+    ServerBusy,
+    /// <summary>Dokument von einem anderen Server oder für eine andere Person.</summary>
+    ServerOther,
 }
 
 /// <summary>Eine Vorlage der Bibliothek, die gerade offen ist.</summary>
@@ -107,6 +111,7 @@ internal sealed partial class AppState
         {
             if (!OperatorRules.CanEdit(OperatorMode)) return EditLockReason.Operator;
             if (Document.Protection is { } protection && !IsUnlocked(protection)) return EditLockReason.Protected;
+            if (CurrentServerDocument is { } server) return ServerEditLock(server);
             if (CurrentLibraryItem is { } item)
             {
                 if (item.CheckOut is not null && !item.Mine) return EditLockReason.CheckedOutByOther;
@@ -186,6 +191,8 @@ internal sealed partial class AppState
             reason = string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_SaveRefused, Cli.Batch.Modes.Name(OperatorMode));
         else if (Document.Protection is { } protection && !IsUnlocked(protection))
             reason = LibraryStrings.Library_Lock_ProtectedSave;
+        else if (ServerSaveRefusal(full) is { } server)
+            reason = server;
         else if (File.Exists(full) && LibraryItemFor(full) is { } item)
         {
             if (item.CheckOut is not null && !item.Mine)

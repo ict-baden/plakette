@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 using Plakette.Core.Data;
+using Plakette.Core.Model;
 using Plakette.Tests.TestSupport;
 
 namespace Plakette.Tests.Data;
@@ -87,4 +88,43 @@ public sealed class DynamicValuesTests : IDisposable
 
     [Fact]
     public void Ohne_Datei_leer() => Assert.Empty(DynamicValues.Read(Next, Fallback));
+
+    /// <summary>
+    /// Was beim Kopieren einer Datei gerade druckt, gilt für jede Kopie, auch wenn der Zähler dabei neu beginnt; was gescheitert ist oder
+    /// erst danach kommt, gilt für keine.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Laufende_Auftraege_gelten_fuer_jede_Kopie(bool saved)
+    {
+        var document = new LabelDocument();
+        document.Variables.Add(new CounterVariable { Name = "N", Start = 8, Minimum = "1", Maximum = "9", RolloverAtLimits = true, RememberLastValue = true });
+        document.Items.Add(new TextItem { Content = "{N}" });
+        var counters = new UnsavedCounters();
+        string? source = saved ? _temp.File("Hier.plakette") : null;
+        DataJob Prepare(int quantity) => DataJob.Prepare(document, quantity, 1, new Dictionary<string, string>(), new Dictionary<string, long>(), new FixedClock(Now),
+            new DataJobOptions { LabelFilePath = source, Unsaved = counters }, reserve: true);
+        string? Of(string copy) => DynamicValues.Read(_temp.File(copy)).GetValueOrDefault("N")?.Value;
+
+        // 8, 9, 1, 2
+        var running = Prepare(4);
+        var failing = Prepare(4);
+        counters.Copied(_temp.File("A.plakette"), document, source);
+        counters.Copied(_temp.File("B.plakette"), document, source);
+        failing.Abort();
+        Assert.Null(Of("A.plakette"));
+        running.Complete();
+        Assert.Equal(("3", "3"), (Of("A.plakette"), Of("B.plakette")));
+
+        // 3 … 9, 1: Während dieser läuft, entsteht noch eine Kopie
+        running = Prepare(8);
+        counters.Copied(_temp.File("C.plakette"), document, source);
+        Assert.Equal("3", Of("C.plakette"));
+        running.Complete();
+        Prepare(1).Complete();
+        Assert.Equal(("3", "2"), (Of("A.plakette"), Of("C.plakette")));
+        // Die Datei selbst zählt immer weiter
+        Assert.Equal("3", Prepare(1).Engine.Resolve(0).Values["N"]);
+    }
 }

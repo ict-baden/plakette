@@ -259,6 +259,7 @@ internal static class CheckCommand
 
         try
         {
+            Core.Library.ServerFiles.RefuseWrite(output);
             if (extension == ".png")
             {
                 // Spezifikation 0.3 §4.6: ein Pixel je Druckerpunkt im Punktraster der gebundenen Sprache

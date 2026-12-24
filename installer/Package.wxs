@@ -2,7 +2,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!--
   MSI für Plakette: Programmdateien nach %ProgramFiles%\Plakette, ein Startmenü-Eintrag und die Dateizuordnung .plakette
-  (Symbol, Typ application/x-plakette+json, „Öffnen“ ruft Plakette.exe mit dem Pfad auf, Spezifikation §9.1).
+  (Symbol, Typ application/x-plakette+json, „Öffnen“ ruft Plakette.exe mit dem Pfad auf, Spezifikation §9.1) und das
+  Schema plakette: für Verweise der Setzerei auf ihre Vorlagen.
   Einstellungen liegen pro Benutzer unter %LocalAppData%\Plakette und bleiben beim Deinstallieren.
   Alle Kennungen (UpgradeCode, Komponenten) sind eigene von Plakette, nicht die von Lupe.
 
@@ -151,6 +152,14 @@
         <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\Applications\Plakette.exe" Name="FriendlyAppName" Type="string" Value="Plakette" />
         <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\Applications\Plakette.exe\SupportedTypes" Name=".plakette" Type="string" Value="" />
         <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\Applications\Plakette.exe\shell\open\command" Type="string" Value="&quot;[#PlaketteExe]&quot; &quot;%1&quot;" />
+
+        <!-- Verweise „In Plakette öffnen“ der Setzerei (plakette:open?server=…&file=…). Jede Webseite kann so einen Verweis
+             aufrufen: Plakette.exe bekommt ihn hinter der Angabe „link“ als ein Argument in Anführungszeichen, ohne Shell, und
+             lehnt jeden Aufruf ab, bei dem danach noch etwas kommt (src/Plakette/Services/Server/ServerLink.cs). -->
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\plakette" Type="string" Value="URL:Plakette" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\plakette" Name="URL Protocol" Type="string" Value="" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\plakette\DefaultIcon" Type="string" Value="&quot;[#PlaketteExe]&quot;,0" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\plakette\shell\open\command" Type="string" Value="&quot;[#PlaketteExe]&quot; --link &quot;%1&quot;" />
       </Component>
     </Feature>
   </Package>

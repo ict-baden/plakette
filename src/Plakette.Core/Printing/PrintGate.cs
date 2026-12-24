@@ -243,7 +243,9 @@ public static class PrintGate
 
     /// <summary>
     /// Darf an <paramref name="printer"/> gesendet werden? Funktionsschalter des Druckwegs (<c>print.file</c>,
-    /// <c>print.network</c>) und Druckersperren (bei Systemdruckern auch nach dem Treiber). null = ja.
+    /// <c>print.network</c>) und Druckersperren (bei Systemdruckern auch nach dem Treiber). Bringt der Weg eigene
+    /// Einstellungen mit (<see cref="PrintRoute.Settings"/>), gelten sie zusätzlich zu denen des Programms: Ein Auftrag kann
+    /// eine Sperre verschärfen, nie aufheben. null = ja.
     /// </summary>
     public static string? Blocked(PrinterDefinition printer, PrintRoute? route = null)
     {
@@ -251,7 +253,13 @@ public static class PrintGate
         route ??= new PrintRoute();
         // Spezifikation 0.3 §5.3: unbekannte bzw. noch nicht gedruckte Sprache – auch fertige Daten gehen dort nie hin
         if (Languages.PrinterLanguages.SendRefusal(printer) is { } language) return language;
-        var settings = route.Settings ?? CurrentSettings;
+        if (route.Settings is not { } own) return Blocked(printer, route, CurrentSettings, RestrictionsOf(route, CurrentSettings));
+        return Blocked(printer, route, own, RestrictionsOf(route, own))
+            ?? (route.Restrictions is null ? Blocked(printer, route, CurrentSettings, RestrictionsOf(new PrintRoute(), CurrentSettings)) : null);
+    }
+
+    private static string? Blocked(PrinterDefinition printer, PrintRoute route, PlaketteSettings settings, Devices.PrinterRestrictions restrictions)
+    {
         string? feature = printer.Kind switch
         {
             PrinterKind.File => FeatureSwitches.PrintToFile,
@@ -260,7 +268,6 @@ public static class PrintGate
         };
         if (feature is not null && !FeatureSwitches.IsEnabled(settings, feature))
             return string.Format(CultureInfo.CurrentCulture, OptionsStrings.Options_Feature_DisabledInsert, FeatureSwitches.DisplayName(feature));
-        var restrictions = RestrictionsOf(route, settings);
         if (restrictions.IsEmpty) return null;
         string? driver = null;
         if (printer.Kind == PrinterKind.System && !string.IsNullOrWhiteSpace(printer.Address))

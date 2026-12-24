@@ -137,11 +137,13 @@ German words: `protokoll anzeigen|pruefen|export|nachdrucken`, `--erwartet`, `--
 
 ## Scope
 
-Plakette's hotfolders, job files, print API and log serve one workstation or a small number of printers, with the templates and printers set up in Plakette. A central print server for a site – printer directory with groups, queues and retries across many printers, SAP Output Management, a raw port 9100 that accepts ZPL from other systems, central monitoring – is not part of Plakette. The formats here (job files, JSON of the API, approval list, log) are open and documented, so other systems can use them.
+Plakette's hotfolders, job files, print API and log serve one workstation or a small number of printers, with the templates and printers set up in Plakette. A central print server for a site – printer directory with groups, queues and retries across many printers, SAP Output Management, a raw port 9100 that accepts ZPL from other systems, central monitoring – is not part of Plakette.
+
+Plakette can connect to a label server, though: [Setzerei](server.md), a separate product that is not available yet. Nothing on this page needs it. The formats here (job files, JSON of the API, approval list, log) are open and documented, so that a server or another program can use the same templates and approvals.
 
 ## Privacy
 
-The log, the archive and the approval list are local files (or files on your own share); Plakette sends none of them anywhere. With *Store values for reprints* they contain the inputs printed on the labels – personal data, if the labels carry any. Switch it off if that is not wanted (then no reprints from the history), restrict the folder with file permissions, and delete old monthly files and archives according to your retention rules (the chain check then starts at the first remaining file and reports the gap). The print API listens only while it is switched on and answers only to the addresses allowed above.
+The log, the archive and the approval list are local files (or files on your own share); Plakette sends none of them anywhere, also not to a [label server](server.md#what-goes-where) you connect to. Jobs you print on the printers of such a server are in the history of that server, with the values you typed, and not in this log. With *Store values for reprints* they contain the inputs printed on the labels – personal data, if the labels carry any. Switch it off if that is not wanted (then no reprints from the history), restrict the folder with file permissions, and delete old monthly files and archives according to your retention rules (the chain check then starts at the first remaining file and reports the gap). The print API listens only while it is switched on and answers only to the addresses allowed above.
 
 ### Reprints, unconfirmed sends and approvals
 

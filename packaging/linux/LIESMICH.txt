@@ -2,7 +2,8 @@ Plakette für Linux (X11; unter Wayland über XWayland)
 =====================================================
 
 Starten ohne Einrichten:   ./Plakette
-Für diesen Benutzer einrichten (Anwendungsmenü, Befehl „plakette“, Doppelklick auf .plakette-Dateien):
+Für diesen Benutzer einrichten (Anwendungsmenü, Befehl „plakette“, Doppelklick auf .plakette-Dateien,
+Verweise plakette: einer Setzerei):
                            ./install.sh
 Wieder entfernen:          ~/.local/opt/plakette/install.sh --entfernen
 

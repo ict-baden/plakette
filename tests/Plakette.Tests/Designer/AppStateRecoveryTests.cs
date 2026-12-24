@@ -190,4 +190,45 @@ public sealed class AppStateRecoveryTests : IDisposable
         Assert.Equal(2, c.Tabs.Count);
         Assert.Equal(path, c.DocumentPath);
     }
+
+    /// <summary>
+    /// Vor dem Absturz gedruckte Nummern bleiben vergeben, auch wenn das Etikett keine Datei hat oder ohne ihren Namen aufgeht, und auch nach
+    /// einem zweiten Absturz.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Gemerkte_Zaehler_zaehlen_nach_einem_Absturz_weiter(bool changedSince)
+    {
+        static string Print(AppState state)
+        {
+            var job = DataJob.Prepare(state.Document, 1, 1, new Dictionary<string, string>(), new Dictionary<string, long>(), new FixedClock(DateTimeOffset.Now),
+                new DataJobOptions { LabelFilePath = state.DocumentPath, Unsaved = state.ActiveTab.Counters }, reserve: true);
+            job.Complete();
+            return job.Engine.Resolve(0).Values["Nr"];
+        }
+        var path = _temp.File("Etikett.plakette");
+        var a = Start();
+        a.Document.Variables.Add(new CounterVariable { Name = "Nr", Start = 100, RememberLastValue = true });
+        if (changedSince) Assert.True(a.SaveTo(path));
+        Edit(a, "{Nr}");
+        Assert.Equal(["100", "101"], new[] { Print(a), Print(a) });
+        a.SaveRecovery();
+        a.Dispose();
+        if (changedSince) File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(5));
+
+        var b = Start();
+        Assert.Null(b.DocumentPath);
+        Assert.Equal("102", Print(b));
+        b.SaveRecovery();
+        b.Dispose();
+
+        var c = Start();
+        Assert.Equal("103", Print(c));
+        Assert.True(c.SaveTo(_temp.File("Neu.plakette")));
+        Assert.Equal("104", Print(c));
+        c.SaveRecovery();
+        c.ClearRecovery();
+        Assert.Empty(Directory.GetFileSystemEntries(Folder));
+    }
 }

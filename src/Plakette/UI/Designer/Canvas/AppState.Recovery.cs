@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Diagnostics;
 using Avalonia.Threading;
+using Plakette.Core.Data;
 using Plakette.Core.Data.Databases;
 using Plakette.Core.Format;
 using Plakette.Core.Model;
@@ -70,8 +71,12 @@ internal sealed partial class AppState
             {
                 bool active = ReferenceEquals(tab, ActiveTab);
                 var path = _recovery.PathOf(tab.RecoveryKey);
-                RecoveryStore.WriteSource(path, active ? DocumentPath : tab.Path);
+                var file = active ? DocumentPath : tab.Path;
+                RecoveryStore.WriteSource(path, RecoverySourceOf(tab, file));
                 LabelFile.Save(active ? Document : tab.Document, path);
+                // Mit Datei liegen die Stände neben ihr
+                RecoveryStore.WriteCounters(path, file is null ? tab.Counters.Snapshot() : new Dictionary<string, RememberedValue>());
+                SaveWhenCounted(tab);
                 saved++;
             }
             // Sicherungen gespeicherter und geschlossener Reiter
@@ -83,6 +88,24 @@ internal sealed partial class AppState
             Trace.TraceWarning($"Plakette: Wiederherstellung nicht gesichert: {ex.GetType().Name}");
         }
         return saved;
+    }
+
+    /// <summary>Druckt der gesicherte Reiter, kommen die vergebenen Nummern gleich in die Sicherung, nicht erst mit dem nächsten Takt.</summary>
+    private void SaveWhenCounted(DocumentTab tab)
+    {
+        tab.Counters.Changed -= CountersChanged;
+        tab.Counters.Changed += CountersChanged;
+    }
+
+    private void CountersChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        if (RecoveryRunning) SaveRecovery();
+    });
+
+    private RecoverySource? RecoverySourceOf(DocumentTab tab, string? path)
+    {
+        if (path is null) return tab.ServerSource is { } origin ? new RecoverySource(origin.WorkFile, IsUnnamed: true) : null;
+        return new RecoverySource(path, ServerDocuments.Find(path)?.LoadedSha256);
     }
 
     /// <summary>
@@ -100,8 +123,14 @@ internal sealed partial class AppState
                 try
                 {
                     var document = LabelFile.Load(file);
-                    var source = RecoveryStore.ReadSource(file);
-                    bool sameFile = source is not null && !ChangedSince(source, file);
+                    var origin = RecoveryStore.ReadSource(file);
+                    var counters = RecoveryStore.ReadCounters(file);
+                    var server = ServerDocuments.Find(origin?.Path);
+                    // Wieder mit der Arbeitsdatei verbunden, damit Speichern dorthin geht – außer ein anderer Reiter zeigt sie schon
+                    bool bound = server is not null && origin is { IsUnnamed: false } && !Tabs.Any(t => ServerDocumentOf(t) == server && (!ReferenceEquals(t, ActiveTab) || IsDirty || restored > 0));
+                    // Ein Ordner von Arbeitsdateien, den es nicht mehr gibt, taugt nicht als Ordner des Etiketts
+                    var source = server?.WorkFile ?? (origin is null || ServerDocuments.IsInternal(origin.Path) ? null : origin.Path);
+                    bool sameFile = server is not null ? bound : source is not null && !ChangedSince(source, file);
                     // Ein unberührter, leerer erster Reiter wird ersetzt, ebenso die beim Start schon geöffnete Datei selbst;
                     // sonst kommt ein neuer Reiter dazu
                     bool replace = restored == 0 && !IsDirty && (DocumentPath is null ? Document.Items.Count == 0
@@ -109,8 +138,14 @@ internal sealed partial class AppState
                     if (!replace) NewTab();
                     RestoreFolder(document, source is null ? null : Path.GetDirectoryName(source), sameFile);
                     DocumentPath = sameFile ? source : null;
+                    // Nicht der Inhalt von jetzt: Ein anderes Fenster kann ihn seither geändert haben, dann ersetzt Speichern ihn nicht
+                    if (bound) server!.LoadedSha256 = origin!.Sha256 is { Length: > 0 } basis ? basis : "?";
+                    ActiveTab.ServerSource = bound ? null : server;
                     ActiveTab.RecoveryKey = RecoveryStore.KeyOf(file);
                     ReplaceDocument(document, edited: true);
+                    // Ohne seine Datei zählt es für sich weiter, nach dem, was mit ihr gedruckt ist
+                    if (!sameFile) ActiveTab.Counters.Restore(source is null || origin!.IsUnnamed ? counters : DynamicValues.Read(source));
+                    SaveWhenCounted(ActiveTab);
                     restored++;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or LabelFileException)

@@ -9,6 +9,7 @@ using Avalonia.Media.Imaging;
 using Plakette.Cli.Batch;
 using Plakette.Core.Library;
 using Plakette.Core.Resources;
+using Plakette.UI.Server;
 
 namespace Plakette.UI.Library;
 
@@ -17,7 +18,8 @@ namespace Plakette.UI.Library;
 /// links die Ordner, in der Mitte die Vorlagen mit Vorschaubild, Version, Zustand und Schlagwörtern (Suche und Filter),
 /// rechts die gewählte Vorlage mit Öffnen, Aus-/Einchecken, Freigeben, Schlagwörtern, Beschreibung, Verlauf (Vergleich,
 /// Zurückrollen) und Papierkorb. Oben die Wahl der Bibliothek (mehrere möglich, lokal oder Netzlaufwerk) und die
-/// Verbindungsprüfung.
+/// Verbindungsprüfung. Ist eine Setzerei eingerichtet, steht sie als weitere Quelle in der Auswahl; ihre Vorlagen zeigt
+/// <see cref="ServerLibraryView"/>. Die einfache Ansicht zeigt nur diese.
 /// </summary>
 internal sealed class LibraryPage : UserControl, IPage, ISearchPage
 {
@@ -33,12 +35,17 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 6, 0, 0), Tag = "status" };
     private readonly StackPanel _empty = new() { Spacing = 8, Tag = "empty" };
     private readonly Grid _body;
+    private readonly ServerLibraryView _server;
+    private readonly List<Control> _localTools = [];
+    private readonly Button _connect;
+    private bool _serverShown;
     private bool _loading;
     private bool _shown;
 
     /// <inheritdoc/>
     public bool FocusSearch()
     {
+        if (_serverShown) return _server.FocusSearch();
         if (!_search.IsEffectivelyVisible || !_search.IsEffectivelyEnabled) return false;
         _search.Focus();
         _search.SelectAll();
@@ -58,14 +65,21 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
 
         var bar = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 8, LineSpacing = 8 };
         bar.Children.Add(_libraries);
-        bar.Children.Add(ToolButton("", LibraryStrings.Library_Ui_Refresh, () => Reload()));
-        bar.Children.Add(ToolButton("", LibraryStrings.Library_Ui_AddLibrary, () => Ui.Run(_state, AddLibraryAsync, LibraryStrings.Library_Ui_AddLibrary)));
-        bar.Children.Add(ToolButton("", LibraryStrings.Library_Ui_Test, TestConnection));
+        bar.Children.Add(ToolButton("\ue72c", LibraryStrings.Library_Ui_Refresh, () => Reload()));
+        bar.Children.Add(ToolButton("\ue838", LibraryStrings.Library_Ui_AddLibrary, () => Ui.Run(_state, AddLibraryAsync, LibraryStrings.Library_Ui_AddLibrary)));
+        bar.Children.Add(ToolButton("\ue73e", LibraryStrings.Library_Ui_Test, TestConnection));
         bar.Children.Add(_search);
         bar.Children.Add(_tag);
-        bar.Children.Add(ToolButton("", LibraryStrings.Library_Ui_SaveCurrent, () => Ui.Run(_state, SaveCurrentAsync, LibraryStrings.Library_Ui_SaveCurrent)));
-        bar.Children.Add(ToolButton("", LibraryStrings.Library_Ui_NewFolder, () => Ui.Run(_state, NewFolderAsync, LibraryStrings.Library_Ui_NewFolder)));
+        bar.Children.Add(ToolButton("\ue74e", LibraryStrings.Library_Ui_SaveCurrent, () => Ui.Run(_state, SaveCurrentAsync, LibraryStrings.Library_Ui_SaveCurrent)));
+        bar.Children.Add(ToolButton("\ue710", LibraryStrings.Library_Ui_NewFolder, () => Ui.Run(_state, NewFolderAsync, LibraryStrings.Library_Ui_NewFolder)));
         bar.Children.Add(_trashToggle);
+        _localTools.AddRange(bar.Children.Skip(1));
+        _connect = ToolButton("\ue71b", ServerStrings.Server_Connect_Offer, () => Ui.Run(_state, ConnectServerAsync, ServerStrings.Server_Connect_Title));
+        // Ein Angebot, keine Lücke: Der Hinweis sagt, dass Plakette auch ohne Server vollständig ist
+        ToolTip.SetTip(_connect, ServerStrings.Server_Options_Desc);
+        bar.Children.Add(_connect);
+        _server = new ServerLibraryView(state) { IsVisible = false };
+        bar.Children.AddRange(_server.Tools);
         var barCard = new Border { Child = bar, Padding = new Thickness(8), Margin = new Thickness(0, 0, 0, 10) };
         barCard.Classes.Add("card");
 
@@ -79,8 +93,7 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         DockPanel.SetDock(_status, Dock.Bottom);
         root.Children.Add(barCard);
         root.Children.Add(_status);
-        root.Children.Add(_empty);
-        root.Children.Add(_body);
+        root.Children.Add(new Panel { Children = { _server, _empty, _body } });
         Content = root;
 
         _libraries.SelectionChanged += (_, _) => { if (!_loading) Reload(keepLibrary: true); };
@@ -91,9 +104,17 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         _trashToggle.IsCheckedChanged += (_, _) => { if (!_loading) FillItems(); };
         _items.DoubleTapped += (_, _) => { if (SelectedEntry is not null) Ui.Run(_state, () => OpenAsync(SelectedEntry, checkOut: false), LibraryStrings.Library_Ui_Open); };
         this.WhileAttached(() => _state.LibraryChanged += OnLibraryChanged, () => _state.LibraryChanged -= OnLibraryChanged);
+        SimpleView.Watch(this, _state, simple =>
+        {
+            _server.Simple = simple;
+            if (_shown) Reload();
+        });
     }
 
     // ================= Zustand (auch für Tests) =================
+
+    /// <summary>Die Vorlagen der Setzerei; null, wenn eine andere Quelle gewählt ist.</summary>
+    internal ServerLibraryView? Server => _serverShown ? _server : null;
 
     /// <summary>Die gewählte Bibliothek; null = keine eingerichtet bzw. nicht erreichbar.</summary>
     internal TemplateLibrary? Library { get; private set; }
@@ -154,13 +175,18 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
     }
 
     /// <inheritdoc/>
-    public void OnHidden() => _shown = false;
+    public void OnHidden()
+    {
+        _shown = false;
+        if (_serverShown) _server.OnHidden();
+        _serverShown = false;
+    }
 
     /// <inheritdoc/>
     public Task PrepareScreenshotAsync()
     {
         Reload(keepLibrary: true);
-        return Ui.IdleAsync();
+        return _serverShown ? _server.Running : Ui.IdleAsync();
     }
 
     private void OnLibraryChanged()
@@ -174,14 +200,34 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         _loading = true;
         try
         {
-            var previous = keepLibrary ? (_libraries.SelectedItem as ComboBoxItem)?.Tag as string : null;
+            var previous = keepLibrary ? (_libraries.SelectedItem as ComboBoxItem)?.Tag : null;
             var folders = _state.Settings.LibraryFolders;
-            _libraries.Items.Clear();
-            foreach (var folder in folders) _libraries.Items.Add(new ComboBoxItem { Content = folder, Tag = folder });
-            _libraries.SelectedItem = _libraries.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, previous))
+            bool server = _state.Server.IsConfigured, serverOnly = server && SimpleView.IsSimple(_state.Settings);
+            List<(string Text, object Tag)> sources = [.. folders.Select(f => (f, (object)f))];
+            if (server) sources.Add((string.Format(CultureInfo.CurrentCulture, ServerStrings.Server_Library_Source, _state.Server.DisplayName), ServerSource));
+            // Nur bei einer Änderung neu füllen: Mitten im Wechsel der Auswahl verträgt die Liste das nicht
+            if (!sources.SequenceEqual(_libraries.Items.OfType<ComboBoxItem>().Select(i => ((string)i.Content!, i.Tag!))))
+            {
+                _libraries.Items.Clear();
+                foreach (var source in sources) _libraries.Items.Add(new ComboBoxItem { Content = source.Text, Tag = source.Tag });
+            }
+            _libraries.SelectedItem = _libraries.Items.OfType<ComboBoxItem>().FirstOrDefault(i => serverOnly && i.Tag == ServerSource)
+                ?? _libraries.Items.OfType<ComboBoxItem>().FirstOrDefault(i => Equals(i.Tag, previous))
                 ?? _libraries.Items.OfType<ComboBoxItem>().FirstOrDefault();
             Library = null;
             string? problem = null;
+            bool fromServer = (_libraries.SelectedItem as ComboBoxItem)?.Tag == ServerSource;
+            _libraries.IsVisible = !serverOnly;
+            foreach (var tool in _localTools) tool.IsVisible = !fromServer;
+            _connect.IsVisible = OffersServer && folders.Count > 0;
+            ShowServer(fromServer);
+            if (fromServer)
+            {
+                _empty.IsVisible = _body.IsVisible = _status.IsVisible = false;
+                Entries = [];
+                TrashEntries = [];
+                return;
+            }
             if (_libraries.SelectedItem is ComboBoxItem { Tag: string root })
             {
                 try
@@ -193,7 +239,7 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
             }
             BuildEmpty(folders.Count == 0 ? null : problem);
             _empty.IsVisible = Library is null;
-            _body.IsVisible = Library is not null;
+            _body.IsVisible = _status.IsVisible = Library is not null;
             if (Library is null) { Entries = []; return; }
 
             var selectedFolder = (_folders.SelectedItem as ListBoxItem)?.Tag as string;
@@ -221,6 +267,45 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         FillItems();
     }
 
+    // ================= Setzerei =================
+
+    /// <summary>Kennzeichen der Setzerei in der Auswahl; Bibliotheken in Ordnern haben ihren Pfad.</summary>
+    private static readonly object ServerSource = new();
+
+    /// <summary>Wird die Verbindung mit einer Setzerei angeboten? Nur, wenn es noch keine gibt und die Richtlinien es erlauben.</summary>
+    private bool OffersServer => !_state.Server.IsConfigured && !_state.Settings.ServerDisabled && !_state.IsLocked(nameof(Core.Settings.PlaketteSettings.ServerUrl));
+
+    private void ShowServer(bool on)
+    {
+        _server.IsVisible = on;
+        _server.ShowTools(on);
+        if (on == _serverShown || on && !_shown) return;
+        _serverShown = on;
+        if (on) _server.OnShown();
+        else _server.OnHidden();
+        SubtitleChanged?.Invoke();
+    }
+
+    /// <summary>Unterzeile der Seite, wenn die Setzerei gewählt ist; null = die übliche.</summary>
+    internal string? Subtitle => _serverShown ? string.Format(CultureInfo.CurrentCulture, ServerStrings.Server_Library_Subtitle, _state.Server.DisplayName) : null;
+
+    /// <summary><see cref="Subtitle"/> kann anders lauten.</summary>
+    internal event System.Action? SubtitleChanged;
+
+    /// <summary>„Mit einer Setzerei verbinden“; danach ist sie gewählt.</summary>
+    internal async Task ConnectServerAsync()
+    {
+        if (!await (Connect is { } connect ? connect() : ServerDialogs.ConnectAsync(this, _state))) return;
+        Reload();
+        SelectServer();
+    }
+
+    /// <summary>Verbinden-Dialog (Tests: ohne Fenster).</summary>
+    internal Func<Task<bool>>? Connect { get; set; }
+
+    /// <summary>Wählt die Setzerei als Quelle.</summary>
+    internal void SelectServer() => _libraries.SelectedItem = _libraries.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag == ServerSource) ?? _libraries.SelectedItem;
+
     /// <summary>Ohne Bibliothek: einrichten oder hinzufügen; mit Problem: die Meldung.</summary>
     private void BuildEmpty(string? problem)
     {
@@ -228,15 +313,20 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         var text = new TextBlock { Text = problem ?? LibraryStrings.Library_Ui_NoLibrary, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 0, 6) };
         text.Classes.Add("body");
         _empty.Children.Add(text);
-        var create = OptionsButton("", LibraryStrings.Library_Ui_CreateLibrary, () => Ui.Run(_state, CreateLibraryAsync, LibraryStrings.Library_Ui_CreateLibrary));
+        var create = OptionsButton("\ue710", LibraryStrings.Library_Ui_CreateLibrary, () => Ui.Run(_state, CreateLibraryAsync, LibraryStrings.Library_Ui_CreateLibrary));
         create.Classes.Add("accent");
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var row = new WrapPanel { ItemSpacing = 8, LineSpacing = 8 };
         row.Children.Add(create);
-        row.Children.Add(OptionsButton("", LibraryStrings.Library_Ui_AddLibrary, () => Ui.Run(_state, AddLibraryAsync, LibraryStrings.Library_Ui_AddLibrary)));
+        row.Children.Add(OptionsButton("\ue838", LibraryStrings.Library_Ui_AddLibrary, () => Ui.Run(_state, AddLibraryAsync, LibraryStrings.Library_Ui_AddLibrary)));
+        if (OffersServer) row.Children.Add(OptionsButton("\ue71b", ServerStrings.Server_Connect_Offer, () => Ui.Run(_state, ConnectServerAsync, ServerStrings.Server_Connect_Title)));
         _empty.Children.Add(row);
         var note = new TextBlock { Text = LibraryStrings.Library_Ui_NoLibraryNote, TextWrapping = TextWrapping.Wrap };
         note.Classes.Add("caption");
         _empty.Children.Add(note);
+        if (!OffersServer) return;
+        var server = new TextBlock { Text = ServerStrings.Server_Options_Desc, TextWrapping = TextWrapping.Wrap, Tag = "serverOptional" };
+        server.Classes.Add("caption");
+        _empty.Children.Add(server);
     }
 
     /// <summary>Die Liste in der Mitte: Vorlagen (Ordner, Suche, Schlagwort) oder der Papierkorb.</summary>
@@ -328,8 +418,8 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         {
             _details.Children.Add(Title(trash.OriginalPath));
             _details.Children.Add(Small(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Ui_TrashLine, trash.DeletedBy, LibraryCommand.Local(trash.DeletedAt), trash.Versions)));
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_Restore, () => Run(() => { var path = Library!.Restore(trash.Id); Done(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Restored, path)); })));
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_Purge, () => Ui.Run(_state, async () =>
+            _details.Children.Add(Action("\ue81c", LibraryStrings.Library_Ui_Restore, () => Run(() => { var path = Library!.Restore(trash.Id); Done(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Restored, path)); })));
+            _details.Children.Add(Action("\ue74d", LibraryStrings.Library_Ui_Purge, () => Ui.Run(_state, async () =>
             {
                 if (!await AskConfirm(LibraryStrings.Library_Ui_Purge, string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Ui_PurgeConfirm, trash.OriginalPath))) return;
                 Run(() => { Library!.Purge(trash.Id); Done(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Purged, 1)); });
@@ -338,7 +428,7 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         }
         if (_trashToggle.IsChecked == true && Library is not null)
         {
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_EmptyTrash, () => Ui.Run(_state, async () =>
+            _details.Children.Add(Action("\ue74d", LibraryStrings.Library_Ui_EmptyTrash, () => Ui.Run(_state, async () =>
             {
                 if (!await AskConfirm(LibraryStrings.Library_Ui_EmptyTrash, LibraryStrings.Library_Ui_EmptyTrashConfirm)) return;
                 Run(() => Done(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Purged, Library!.EmptyTrash())));
@@ -365,25 +455,25 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
 
         bool mine = entry.CheckOut is { } c && Library.User.Same(c.User, c.Machine);
         bool canSave = OperatorRules.CanSave(_state.OperatorMode);
-        _details.Children.Add(Action("", LibraryStrings.Library_Ui_Open, () => Ui.Run(_state, () => OpenAsync(entry, checkOut: false), LibraryStrings.Library_Ui_Open)));
+        _details.Children.Add(Action("\ue838", LibraryStrings.Library_Ui_Open, () => Ui.Run(_state, () => OpenAsync(entry, checkOut: false), LibraryStrings.Library_Ui_Open)));
         if (canSave && entry.CheckOut is null)
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_CheckOutOpen, () => Ui.Run(_state, () => OpenAsync(entry, checkOut: true), LibraryStrings.Library_Ui_CheckOutOpen)));
+            _details.Children.Add(Action("\ue72e", LibraryStrings.Library_Ui_CheckOutOpen, () => Ui.Run(_state, () => OpenAsync(entry, checkOut: true), LibraryStrings.Library_Ui_CheckOutOpen)));
         if (canSave && (mine || entry.Latest is null || entry.Modified && entry.CheckOut is null))
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_CheckIn, () => Ui.Run(_state, () => CheckInAsync(entry), LibraryStrings.Library_Ui_CheckIn)));
+            _details.Children.Add(Action("\ue73e", LibraryStrings.Library_Ui_CheckIn, () => Ui.Run(_state, () => CheckInAsync(entry), LibraryStrings.Library_Ui_CheckIn)));
         if (canSave && mine)
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_Discard, () => Run(() => { Library.DiscardCheckOut(entry.Path); ReloadOpen(entry.Path); Done(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Discarded, entry.Path)); })));
+            _details.Children.Add(Action("\ue711", LibraryStrings.Library_Ui_Discard, () => Run(() => { Library.DiscardCheckOut(entry.Path); ReloadOpen(entry.Path); Done(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Discarded, entry.Path)); })));
         if (canSave && entry.CheckOut is not null && !mine)
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_Unlock, () => Ui.Run(_state, async () =>
+            _details.Children.Add(Action("\ue8d7", LibraryStrings.Library_Ui_Unlock, () => Ui.Run(_state, async () =>
             {
                 if (!await AskConfirm(LibraryStrings.Library_Ui_Unlock, string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Ui_UnlockConfirm, entry.Path, entry.CheckOut.User))) return;
                 Run(() => { Library.ReleaseCheckOut(entry.Path); Done(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Unlocked, entry.Path)); });
             }, LibraryStrings.Library_Ui_Unlock)));
         if (canSave && entry.Latest is not null)
-            _details.Children.Add(Action("", entry.LatestApproved ? LibraryStrings.Library_Ui_Revoke : LibraryStrings.Library_Ui_Approve,
+            _details.Children.Add(Action("\ue8fd", entry.LatestApproved ? LibraryStrings.Library_Ui_Revoke : LibraryStrings.Library_Ui_Approve,
                 () => Ui.Run(_state, () => ApproveAsync(entry), LibraryStrings.Library_Ui_Approve)));
         if (entry.Approval is not null)
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_OpenApproved, () => OpenVersion(entry, entry.Approval.Version)));
-        _details.Children.Add(Action("", LibraryStrings.Library_Ui_Shortcut, () => CreateShortcut(entry)));
+            _details.Children.Add(Action("\ue8a5", LibraryStrings.Library_Ui_OpenApproved, () => OpenVersion(entry, entry.Approval.Version)));
+        _details.Children.Add(Action("\ue71b", LibraryStrings.Library_Ui_Shortcut, () => CreateShortcut(entry)));
 
         // Schlagwörter und Beschreibung
         _details.Children.Add(Section(LibraryStrings.Library_Ui_Tags));
@@ -395,7 +485,7 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         _details.Children.Add(Small(LibraryStrings.Library_Ui_Description));
         _details.Children.Add(description);
         if (canSave)
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_SaveTags, () => Run(() =>
+            _details.Children.Add(Action("\ue74e", LibraryStrings.Library_Ui_SaveTags, () => Run(() =>
             {
                 Library.SetTags(entry.Path, (tags.Text ?? "").Split(','));
                 Library.SetDescription(entry.Path, description.Text ?? "");
@@ -409,22 +499,22 @@ internal sealed class LibraryPage : UserControl, IPage, ISearchPage
         if (entry.Versions.Count == 0) _details.Children.Add(Small(LibraryStrings.Library_Ui_NoVersions));
         else _details.Children.Add(_versions);
         var historyButtons = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
-        historyButtons.Children.Add(OptionsButton("", LibraryStrings.Library_Ui_Compare, () => Ui.Run(_state, () => CompareAsync(entry), LibraryStrings.Library_Ui_Compare)));
-        if (canSave) historyButtons.Children.Add(OptionsButton("", LibraryStrings.Library_Ui_Rollback, () => Ui.Run(_state, () => RollbackAsync(entry), LibraryStrings.Library_Ui_Rollback)));
-        historyButtons.Children.Add(OptionsButton("", LibraryStrings.Library_Ui_OpenVersion, () =>
+        historyButtons.Children.Add(OptionsButton("\ue8c8", LibraryStrings.Library_Ui_Compare, () => Ui.Run(_state, () => CompareAsync(entry), LibraryStrings.Library_Ui_Compare)));
+        if (canSave) historyButtons.Children.Add(OptionsButton("\ue81c", LibraryStrings.Library_Ui_Rollback, () => Ui.Run(_state, () => RollbackAsync(entry), LibraryStrings.Library_Ui_Rollback)));
+        historyButtons.Children.Add(OptionsButton("\ue8a5", LibraryStrings.Library_Ui_OpenVersion, () =>
         {
             if (SelectedVersions.Count == 1) OpenVersion(entry, SelectedVersions[0]);
             else _state.Report(NoticeKind.Warning, LibraryStrings.Library_Ui_PickOneVersion);
         }));
-        historyButtons.Children.Add(OptionsButton("", LibraryStrings.Library_Ui_CopyHistory, () => Ui.Run(_state, () => CopyHistoryAsync(entry), LibraryStrings.Library_Ui_CopyHistory)));
+        historyButtons.Children.Add(OptionsButton("\ue8c8", LibraryStrings.Library_Ui_CopyHistory, () => Ui.Run(_state, () => CopyHistoryAsync(entry), LibraryStrings.Library_Ui_CopyHistory)));
         _details.Children.Add(historyButtons);
 
         // Ordnen
         if (canSave)
         {
             _details.Children.Add(Section(LibraryStrings.Library_Ui_Organize));
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_Move, () => Ui.Run(_state, () => MoveAsync(entry), LibraryStrings.Library_Ui_Move)));
-            _details.Children.Add(Action("", LibraryStrings.Library_Ui_Delete, () => Ui.Run(_state, async () =>
+            _details.Children.Add(Action("\ue838", LibraryStrings.Library_Ui_Move, () => Ui.Run(_state, () => MoveAsync(entry), LibraryStrings.Library_Ui_Move)));
+            _details.Children.Add(Action("\ue74d", LibraryStrings.Library_Ui_Delete, () => Ui.Run(_state, async () =>
             {
                 if (!await AskConfirm(LibraryStrings.Library_Ui_Delete, string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Ui_DeleteConfirm, entry.Path))) return;
                 Run(() => { var t = Library.Delete(entry.Path); Done(string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Deleted, entry.Path, t.Id)); });

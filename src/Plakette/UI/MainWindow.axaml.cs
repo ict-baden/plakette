@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly PageEntry[] _pages = [];
     private readonly DispatcherTimer _infoTimer = new() { Interval = TimeSpan.FromSeconds(8) };
     private readonly Func<Task<UnsavedChoice>>? _askUnsaved;
+    private readonly Func<Services.Server.ServerDocument, Task<LocalOnlyChoice>>? _askLocalOnly;
     private readonly Func<Import.PictureSizeRequest, Task<Import.PictureSizeChoice?>>? _askPictureSize;
     private readonly Func<Avalonia.Platform.Storage.IStorageProvider?>? _storage;
     private PageEntry? _current;
@@ -57,6 +58,7 @@ public partial class MainWindow : Window
             new(NavInfo, "info", Strings.App_Nav_Info, Strings.App_Page_InfoSubtitle, new InfoPage(state)),
         ];
         foreach (var page in _pages) page.Nav.IsCheckedChanged += Nav_Checked;
+        ((Library.LibraryPage)PageFor("bibliothek")).SubtitleChanged += () => { if (_current is { } entry) PageSubtitle.Text = SubtitleOf(entry); };
 
         _infoTimer.Tick += (_, _) =>
         {
@@ -70,6 +72,8 @@ public partial class MainWindow : Window
             _askUnsaved = () => Dialogs.AskUnsavedAsync(this, _state.DocumentName);
             _storage = () => StorageProvider;
             state.AskUnsaved = _askUnsaved;
+            _askLocalOnly = document => Server.ServerDialogs.AskLocalOnlyAsync(this, document);
+            state.AskLocalOnly = _askLocalOnly;
             _askPictureSize = request => Import.PictureSizeDialog.ShowAsync(this, request);
             state.AskPictureSize = _askPictureSize;
             state.Storage = _storage;
@@ -85,6 +89,11 @@ public partial class MainWindow : Window
         var remoteFiles = new RemoteFilesPrompt(state, this);
         remoteFiles.Attach();
         state.TabsChanged += UpdateTitle;
+        state.ServerOpeningChanged += ShowServerWork;
+        state.LibraryChanged += ShowServerWork;
+        state.ServerChanged += ShowServerWork;
+        // Ein anderes Fenster kann ein offenes Dokument vom Server inzwischen geändert haben
+        if (!screenshotMode) Activated += (_, _) => Ui.Run(state, state.LookAtServerFilesAsync, ServerStrings.Server_Options_Title);
         Closing += OnClosing;
         Closed += (_, _) =>
         {
@@ -96,7 +105,11 @@ public partial class MainWindow : Window
             state.DocumentChanged -= UpdateStatus;
             remoteFiles.Detach();
             state.TabsChanged -= UpdateTitle;
+            state.ServerOpeningChanged -= ShowServerWork;
+            state.LibraryChanged -= ShowServerWork;
+            state.ServerChanged -= ShowServerWork;
             if (ReferenceEquals(state.AskUnsaved, _askUnsaved)) state.AskUnsaved = null;
+            if (ReferenceEquals(state.AskLocalOnly, _askLocalOnly)) state.AskLocalOnly = null;
             if (ReferenceEquals(state.AskPictureSize, _askPictureSize)) state.AskPictureSize = null;
             if (ReferenceEquals(state.Storage, _storage)) state.Storage = null;
         };
@@ -152,13 +165,17 @@ public partial class MainWindow : Window
         if (_current is not null && _pageVisible) ((IPage)_current.Page).OnHidden();
         _pageVisible = false;
         _current = entry;
+        _state.CurrentPage = entry.Slug;
+        ShowServerWork();
         PageHost.Content = entry.Page;
         PageTitle.Text = entry.Title;
-        PageSubtitle.Text = entry.Subtitle;
+        PageSubtitle.Text = SubtitleOf(entry);
         // UX-005: Im Designer gehört die Höhe der Arbeitsfläche – Reiter und Befehlsleiste sagen genug
         if (PageTitle.Parent is Control header) header.IsVisible = entry.Slug != "designer";
         SyncPageVisibility();
     }
+
+    private static string SubtitleOf(PageEntry entry) => (entry.Page as Library.LibraryPage)?.Subtitle ?? entry.Subtitle;
 
     /// <summary>Zur Seite mit dem Kürzel (unbekannt: Start).</summary>
     public void ShowPage(string slug)
@@ -166,6 +183,8 @@ public partial class MainWindow : Window
         var entry = _pages.FirstOrDefault(p => p.Slug == slug) ?? _pages[0];
         if (entry.Nav.IsChecked == true) SyncPageVisibility();
         else entry.Nav.IsChecked = true;
+        // Niedriges Fenster: die gewählte Seite kann aus der Navigation gerollt sein
+        entry.Nav.BringIntoView();
     }
 
     /// <summary>Kürzel der angezeigten Seite.</summary>

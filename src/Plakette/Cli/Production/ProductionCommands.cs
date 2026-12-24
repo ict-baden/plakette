@@ -117,6 +117,7 @@ internal static class ProductionCommands
                 var entries = Range(monitor.Log.Read(ct: context.CancellationToken), o);
                 string target = Path.GetFullPath(o.Positional[0]);
                 string text = ProductionReport.Write(entries, verification, format, context.Clock.Now, o.Value("--von", "--from"), o.Value("--bis", "--to"));
+                Core.Library.ServerFiles.RefuseWrite(target);
                 File.WriteAllText(target, text, new UTF8Encoding(format == ReportFormat.Csv));
                 string message = string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Cli_Exported, entries.Count, target);
                 monitor.RecordExport(target, message, ProductionSource.CommandLine);

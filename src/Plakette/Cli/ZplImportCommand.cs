@@ -100,6 +100,7 @@ internal static class ZplImportCommand
         if (network && forward is not null && senders.Count == 0)
             throw new UsageException(ZplImportStrings.ZplImport_Capture_BridgeNeedsSenders, Help());
         string file = Path.GetFullPath(output ?? ZplCapture.FileName(context.Clock.Now));
+        Core.Library.ServerFiles.RefuseWrite(file);
         var options = new CaptureOptions { Forward = forward, AllowedSenders = senders };
         var address = network ? IPAddress.Any : IPAddress.Loopback;
         try

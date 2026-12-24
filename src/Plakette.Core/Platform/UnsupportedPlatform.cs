@@ -14,10 +14,22 @@ public class UnsupportedPlatform : IPlatform
 
     /// <param name="name">Systemname für die Meldungen („Linux“, „macOS“ …).</param>
     public UnsupportedPlatform(string name)
+        : this(name, string.Format(System.Globalization.CultureInfo.CurrentCulture, PrinterStrings.Printers_Platform_Unsupported, name)) { }
+
+    /// <param name="name">Systemname für die Meldungen („Linux“, „macOS“ …).</param>
+    /// <param name="reason">Warum es keine Warteschlangen gibt (übersetzt).</param>
+    public UnsupportedPlatform(string name, string reason)
     {
         Name = name;
-        Printers = new UnsupportedPrinters(string.Format(System.Globalization.CultureInfo.CurrentCulture, PrinterStrings.Printers_Platform_Unsupported, name));
+        Printers = new UnsupportedPrinters(reason);
     }
+
+    /// <summary>
+    /// Für ein bekanntes System, dessen Anbindung <paramref name="library"/> nicht beim Programm liegt oder sich nicht laden lässt:
+    /// Die Meldung nennt das System und die fehlende Bibliothek.
+    /// </summary>
+    public static UnsupportedPlatform WithoutLibrary(string name, string library) =>
+        new(name, string.Format(System.Globalization.CultureInfo.CurrentCulture, PrinterStrings.Printers_Platform_LibraryMissing, name, library));
 
     /// <inheritdoc/>
     public string Name { get; protected init; }

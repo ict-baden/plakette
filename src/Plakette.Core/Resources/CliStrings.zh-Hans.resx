@@ -30,6 +30,8 @@
       打印站：选择模板、扫描、打印 (F9) 和重新打印 (F10)
   {1} --read-only …
       本次运行为只读模式：可打印和预览，但不保存任何内容
+  {1} --link &lt;plakette:open?…&gt;
+      通过浏览器中的链接打开 Setzerei 的模板
   {1} print &lt;文件.plakette&gt; [目标] [选项]
       打印标签；目标（最多一个，否则使用设置中的默认打印机）：
         --printer &lt;名称&gt;          在 Plakette 中设置的打印机（名称或标识）

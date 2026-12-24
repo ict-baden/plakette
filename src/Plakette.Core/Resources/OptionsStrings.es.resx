@@ -568,7 +568,7 @@ La etiqueta de prueba comprueba la conexión. La impresora predeterminada se usa
   <data name="Options_Help_privacy_Body" xml:space="preserve">
     <value>Plakette funciona sin conexión y no envía nada por su cuenta: sin telemetría, sin estadísticas de uso, sin servidor de licencias, sin cuenta.
 
-• Solo hay conexiones con lo que usted configura o inicia: impresoras (impresión, estado, búsqueda de impresoras cuando la inicia), los servidores de bases de datos de sus etiquetas, destinos de acciones de formulario, enlaces que abre y la consulta de versión si la activa.
+• Solo hay conexiones con lo que usted configura o inicia: impresoras (impresión, estado, búsqueda de impresoras cuando la inicia), los servidores de bases de datos de sus etiquetas, destinos de acciones de formulario, una Setzerei (servidor de etiquetas) si se conecta a una, enlaces que abre y la consulta de versión si la activa.
 • La consulta de versión envía una solicitud HTTPS sin datos sobre usted ni el equipo; nunca descarga ni instala nada.
 • La configuración, los archivos recientes y las posiciones de ventana quedan en su carpeta de usuario; las vistas previas de las etiquetas recientes se guardan localmente.
 • El sistema protege los valores secretos (Windows DPAPI, llavero de macOS, Secret Service de Linux); nunca aparecen en etiquetas, registros ni mensajes. Sin llavero en Linux se guardan en un archivo que solo su cuenta puede leer, y Plakette lo indica.</value>
@@ -1172,5 +1172,11 @@ La página Acerca de muestra la versión, las licencias y los módulos cargados.
   </data>
   <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
     <value>Cree una etiqueta nueva o abra una guardada. F1 abre la ayuda.</value>
+  </data>
+  <data name="Options_Field_ServerUrl" xml:space="preserve">
+    <value>Servidor de Setzerei</value>
+  </data>
+  <data name="Options_Field_ServerDisabled" xml:space="preserve">
+    <value>Conexión con una Setzerei desactivada</value>
   </data>
 </root>

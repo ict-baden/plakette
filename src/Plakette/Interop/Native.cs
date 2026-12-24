@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace Plakette.Interop;
 
 /// <summary>
-/// Die wenigen Windows-Aufrufe der Oberfläche: Konsole für die Befehlszeile. Nur unter Windows aufgerufen; die
+/// Die wenigen Windows-Aufrufe der Oberfläche: Konsole für die Befehlszeile, Fenster nach vorn beim Übergeben eines Verweises. Nur unter Windows aufgerufen; die
 /// Drucker liegen in Plakette.Platform.Windows.
 /// </summary>
 internal static partial class Native
@@ -17,6 +17,14 @@ internal static partial class Native
     public const uint FILE_TYPE_DISK = 0x0001;
     public const uint FILE_TYPE_CHAR = 0x0002;
     public const uint FILE_TYPE_PIPE = 0x0003;
+
+    /// <summary>Jedes Programm darf das nächste Mal nach vorn.</summary>
+    public const int ASFW_ANY = -1;
+
+    /// <summary>Gibt das Recht, ein Fenster nach vorn zu holen, an ein anderes Programm weiter.</summary>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AllowSetForegroundWindow(int processId);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

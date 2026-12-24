@@ -2,7 +2,8 @@ Plakette for Linux (X11; on Wayland through XWayland)
 =====================================================
 
 Run without installing:    ./Plakette
-Set up for this user (application menu, command "plakette", double-click on .plakette files):
+Set up for this user (application menu, command "plakette", double-click on .plakette files,
+plakette: links of a Setzerei):
                            ./install.sh
 Remove again:              ~/.local/opt/plakette/install.sh --remove
 

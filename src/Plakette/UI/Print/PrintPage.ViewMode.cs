@@ -19,7 +19,7 @@ public partial class PrintPage
         bool entering = simple && _simpleView != true;
         _simpleView = simple;
         CopiesLabel.IsVisible = CopiesBox.IsVisible = !simple;
-        JobHost.IsVisible = !simple;
+        ShowServerParts();
         SavePdfButton.IsVisible = SaveZplButton.IsVisible = !simple;
         ValuesButtons.IsVisible = !simple;
         if (entering) ResetHiddenJobOptions();

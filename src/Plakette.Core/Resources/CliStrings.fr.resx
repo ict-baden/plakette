@@ -30,6 +30,8 @@ Utilisation :
       poste d'impression : choisir le modèle, scanner, imprimer (F9) et réimprimer (F10)
   {1} --read-only …
       mode lecture seule pour cette exécution : imprimer et aperçu, sans rien enregistrer
+  {1} --link &lt;plakette:open?…&gt;
+      ouvrir un modèle de la Setzerei depuis un lien du navigateur
   {1} print &lt;fichier.plakette&gt; [cible] [options]
       imprimer une étiquette ; cible (une au plus, sinon l’imprimante par défaut des paramètres) :
         --printer &lt;nom&gt;           une imprimante configurée dans Plakette (nom ou identifiant)

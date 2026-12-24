@@ -13,7 +13,7 @@
     <AssemblyName>Plakette</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\plakette.ico</ApplicationIcon>
-    <Version>1.7.0</Version>
+    <Version>1.8.0</Version>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Description>Etiketten gestalten und auf Etikettendruckern drucken</Description>
     <!-- LibraryImport (Interop/Native.cs) -->
@@ -48,6 +48,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Plakette.Core\Plakette.Core.csproj" />
+    <!-- Verbindung zum Server Setzerei: nur die App spricht mit ihm, Plakette.Core nicht -->
+    <ProjectReference Include="..\Setzerei.Client\Setzerei.Client.csproj" />
   </ItemGroup>
 
   <!-- Systemanbindung je Ziel: Windows-Build mit Plakette.Platform.Windows, sonst Linux und macOS (Wahl zur Laufzeit) -->

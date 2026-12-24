@@ -166,6 +166,9 @@ public sealed class SettingsStoreTests : IDisposable
         TestLabelBranding = false,
         // Vertraute Programme der Live-Verbindung
         AiLiveTrusted = ["claude-code"],
+        // Server Setzerei
+        ServerUrl = "https://etiketten.example/",
+        ServerDisabled = true,
     };
 
     private static void AssertSame(PlaketteSettings expected, PlaketteSettings actual) => Assert.Equivalent(expected, actual, strict: true);

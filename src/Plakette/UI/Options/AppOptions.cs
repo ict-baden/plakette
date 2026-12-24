@@ -5,6 +5,7 @@ using Plakette.Core.Security;
 using Plakette.Core.Settings;
 using Plakette.Core.Settings.Secrets;
 using Plakette.Services.Options;
+using Plakette.Services.Server;
 using Plakette.UI.Theme;
 
 namespace Plakette.UI.Options;
@@ -43,10 +44,25 @@ internal static class AppOptions
     /// </summary>
     public static bool HandOverToRunningInstance(StartOptions options)
     {
+        // Verweise bekommt immer das laufende Plakette, auch ohne die Einstellung: Der Browser meint kein zweites Fenster
+        if (options.FromLink)
+        {
+            AllowForeground();
+            return SingleInstance.TrySend(PipeName(options), new InstanceMessage(null, options.Link?.ToString() ?? ""));
+        }
         if (options.NewWindow || options.NewLabel || options.Sample is not null || options.Page is not null) return false;
         if (options.FormOnly is not null || options.RunForm is not null || options.PrintStation || options.NewSolution) return false;
         if (!StartSettings(options).SingleInstance) return false;
         return SingleInstance.TrySend(PipeName(options), new InstanceMessage(options.FilePath));
+    }
+
+    /// <summary>
+    /// Windows lässt nur das Programm nach vorn, das der Benutzer gerade gestartet hat – das ist dieser Start, nicht das laufende
+    /// Plakette, das den Verweis bekommt.
+    /// </summary>
+    private static void AllowForeground()
+    {
+        if (OperatingSystem.IsWindows()) Interop.Native.AllowSetForegroundWindow(Interop.Native.ASFW_ANY);
     }
 
     private static string PipeName(StartOptions options) =>
@@ -153,11 +169,13 @@ internal static class AppOptions
             window.ShowPage("designer");
         }
 
-        if (options.Mode == AppMode.Normal && state.Settings.SingleInstance && !options.NewWindow)
+        // Auch ohne die Einstellung „Einzelinstanz“: Verweise aus dem Browser gehen an das laufende Plakette
+        if (options.Mode == AppMode.Normal && !options.NewWindow)
         {
             _instance = SingleInstance.Listen(PipeName(options), message => Dispatcher.UIThread.Post(() =>
             {
-                if (message.File is { } file) window.OpenFromSystem(file);
+                if (message.Link is { } link) window.OpenLink(ServerLink.Parse(link));
+                else if (message.File is { } file) window.OpenFromSystem(file);
                 else window.Activate();
             }));
             window.Closed += (_, _) =>
@@ -169,6 +187,16 @@ internal static class AppOptions
 
         if (options.Mode == AppMode.Normal && state.Settings.CheckForUpdates)
             window.Opened += (_, _) => _ = UpdateNotice.CheckOnStartAsync(state);
+        // Verbindung zur Setzerei nur mit eingetragenem Server
+        if (options.Mode == AppMode.Normal && state.Server.IsConfigured)
+            window.Opened += (_, _) => Ui.Run(state, state.StartServerAsync, Core.Resources.ServerStrings.Server_Options_Title);
+        if (options.Mode == AppMode.Normal)
+        {
+            // Änderungen auf dem Server verfolgen, solange das Fenster offen und jemand angemeldet ist
+            window.Opened += (_, _) => state.WatchServer();
+            window.Closed += (_, _) => state.StopWatchingServer();
+        }
+        if (options.FromLink) window.Opened += (_, _) => window.OpenLink(options.Link);
     }
 
     /// <summary>

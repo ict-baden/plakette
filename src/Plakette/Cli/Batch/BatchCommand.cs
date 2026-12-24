@@ -377,6 +377,7 @@ internal static class BatchCommand
                     entry["targetVersion"] = required;
                     if (!dryRun)
                     {
+                        Core.Library.ServerFiles.RefuseWrite(target);
                         if (output is null && !parsed.Has("noBackup")) File.Copy(file, file + ".v" + version.ToString(CultureInfo.InvariantCulture) + ".bak", overwrite: true);
                         LabelFile.Save(document, target);
                     }

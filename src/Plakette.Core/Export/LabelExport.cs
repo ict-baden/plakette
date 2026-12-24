@@ -257,6 +257,7 @@ public static class LabelExport
         if (!Directory.Exists(folder)) throw new IOException(string.Format(CultureInfo.CurrentCulture, ExportStrings.Export_FolderMissing, folder));
         // Nie in ein Etikett schreiben (wie ein Datei-Drucker)
         if (LabelFile.IsLabelPath(full)) throw new IOException(string.Format(CultureInfo.CurrentCulture, ExportStrings.Export_IsLabelFile, full));
+        Library.ServerFiles.RefuseWrite(full);
         string temp = Path.Combine(folder, "." + Path.GetFileName(full) + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp");
         try
         {

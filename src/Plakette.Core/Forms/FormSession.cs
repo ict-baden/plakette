@@ -164,7 +164,8 @@ public sealed partial class FormSession : IDisposable
     private IReadOnlyList<FormAction> _running = [];
 
     /// <summary>Umgebung der Daten eines Etiketts aus der Datei <paramref name="path"/>; null = die nicht gespeicherte Datei des Formulars.</summary>
-    internal DataJobOptions DataOptions(string? path) => new() { LabelFilePath = path, Unsaved = path is null ? _unsaved : null };
+    internal DataJobOptions DataOptions(string? path) =>
+        new() { LabelFilePath = path, Unsaved = path is null || Settings.SettingsStore.PathComparer.Equals(path, DocumentPath) ? _unsaved : null };
 
     /// <summary>Zeigt die nächsten Nummern der Datei (<see cref="FormValues.ShowNext"/>).</summary>
     private void ShowNextNumbers() =>
@@ -289,17 +290,19 @@ public sealed partial class FormSession : IDisposable
         return values;
     }
 
+    private (string Path, string Folder)? _file;
+
     /// <summary>Wert einer Sondervariablen in der Laufzeit (Formular, Solution, letzter Fehler, Drucker).</summary>
     public string Special(SpecialValue value, ActionContext? context = null)
     {
-        string path = DocumentPath is { } p ? Path.GetFullPath(p) : "";
+        var (path, folder) = _file ??= Library.ServerFiles.PrintedPath(DocumentPath);
         var now = Services.Clock.Now;
         return value switch
         {
             SpecialValue.FormName => Current?.Name is { Length: > 0 } n ? n : Current?.Id ?? "",
             SpecialValue.SolutionFileName or SpecialValue.LabelFileName => path,
             SpecialValue.ShortSolutionFileName => Path.GetFileNameWithoutExtension(path),
-            SpecialValue.SolutionFilePath => path.Length > 0 ? Path.GetDirectoryName(path) ?? "" : "",
+            SpecialValue.SolutionFilePath => folder,
             SpecialValue.LastActionError => LastError,
             SpecialValue.PrinterName => context?.PrinterName ?? Services.Printing?.DefaultPrinter?.Name ?? "",
             SpecialValue.DefaultPrinterName => Services.Printing?.DefaultPrinter?.Name ?? "",

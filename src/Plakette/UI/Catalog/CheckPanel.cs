@@ -118,7 +118,9 @@ internal sealed class CheckPanel : Border
     private readonly TextBlock _summary = CatalogUi.Text("", "bodyStrong", wrap: false);
     private readonly Button _fixAll;
     private readonly ScrollViewer _scroller;
-    private bool _pending;
+    private readonly Button _records, _hide, _toggle;
+    private readonly TextBlock _toggleIcon = new() { FontSize = 11 };
+    private bool _pending, _collapsed;
 
     /// <summary>Mit der Prüfung (Argument: alle Datensätze), Wahl des Objekts und Behebung.</summary>
     public CheckPanel(Func<bool, IReadOnlyList<LabelCheckIssue>> run, Action<LabelCheckIssue> select, Func<LabelCheckIssue, bool> fix, Action close)
@@ -128,18 +130,22 @@ internal sealed class CheckPanel : Border
         List.Fixed += Request;
         _fixAll = CatalogUi.Button(CatalogStrings.Catalog_Check_FixAll);
         _fixAll.Click += (_, _) => FixAll();
-        var records = CatalogUi.Button(CatalogStrings.Catalog_Check_Records);
-        records.Click += (_, _) => RunNow(allRecords: true);
-        var hide = CatalogUi.Button(CatalogStrings.Catalog_Check_Hide);
-        hide.Click += (_, _) => close();
+        _records = CatalogUi.Button(CatalogStrings.Catalog_Check_Records);
+        _records.Click += (_, _) => RunNow(allRecords: true);
+        _hide = CatalogUi.Button(CatalogStrings.Catalog_Check_Hide);
+        _hide.Click += (_, _) => close();
         // UX-005: Überschrift zuerst, die Knöpfe brechen bei schmaler Fläche um – die Überschrift verschwindet nie
         var header = new WrapPanel { Margin = new Thickness(8, 4), Orientation = Orientation.Horizontal, ItemSpacing = 6, LineSpacing = 4 };
+        _toggleIcon.Classes.Add("icon");
+        _toggle = new Button { Content = _toggleIcon, Padding = new Thickness(6, 4), VerticalAlignment = VerticalAlignment.Center, IsVisible = false, Tag = "findings" };
+        _toggle.Click += (_, _) => ShowList(!_scroller!.IsVisible);
+        header.Children.Add(_toggle);
         _summary.VerticalAlignment = VerticalAlignment.Center;
         _summary.Margin = new Thickness(0, 0, 6, 0);
         header.Children.Add(_summary);
         header.Children.Add(_fixAll);
-        header.Children.Add(records);
-        header.Children.Add(hide);
+        header.Children.Add(_records);
+        header.Children.Add(_hide);
         _scroller = new ScrollViewer { Content = List, MaxHeight = 120, Padding = new Thickness(4, 0, 12, 4) };
         var stack = new DockPanel();
         DockPanel.SetDock(header, Dock.Top);
@@ -150,6 +156,30 @@ internal sealed class CheckPanel : Border
         this.SetResource(BorderBrushProperty, "DividerStrokeColorDefaultBrush");
         this.SetResource(BackgroundProperty, "ApplicationBackgroundBrush");
         AutomationProperties.SetName(this, CatalogStrings.Catalog_Check_Title);
+    }
+
+    /// <summary>
+    /// Nur eine Zeile mit dem Stand, die Befunde auf Knopfdruck: für niedrige Fenster, in denen die Liste der Arbeitsfläche den Platz
+    /// nähme. Was der Benutzer dort aufklappt, bleibt offen, bis wieder genug Platz ist.
+    /// </summary>
+    public bool Collapsed
+    {
+        get => _collapsed;
+        set
+        {
+            if (_collapsed == value) return;
+            _collapsed = _toggle.IsVisible = value;
+            ShowList(!value);
+        }
+    }
+
+    private void ShowList(bool show)
+    {
+        _scroller.IsVisible = _fixAll.IsVisible = _records.IsVisible = _hide.IsVisible = show;
+        _toggleIcon.Text = show ? "\ue70d" : "\ue70e";
+        var name = show ? CatalogStrings.Catalog_Check_HideList : CatalogStrings.Catalog_Check_ShowList;
+        ToolTip.SetTip(_toggle, name);
+        AutomationProperties.SetName(_toggle, name);
     }
 
     /// <summary>Die Liste (Tests).</summary>

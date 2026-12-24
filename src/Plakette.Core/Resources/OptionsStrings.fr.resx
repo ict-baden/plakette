@@ -568,7 +568,7 @@ L’étiquette de test vérifie la connexion. L’imprimante par défaut sert qu
   <data name="Options_Help_privacy_Body" xml:space="preserve">
     <value>Plakette fonctionne hors ligne et n’envoie rien de lui-même : pas de télémétrie, pas de statistiques d’utilisation, pas de serveur de licences, pas de compte.
 
-• Les connexions ne concernent que ce que vous configurez ou lancez : imprimantes (impression, état, recherche d’imprimantes lorsque vous la lancez), serveurs de base de données de vos étiquettes, cibles des actions de formulaire, liens que vous ouvrez et vérification de version si vous l’activez.
+• Les connexions ne concernent que ce que vous configurez ou lancez : imprimantes (impression, état, recherche d’imprimantes lorsque vous la lancez), serveurs de base de données de vos étiquettes, cibles des actions de formulaire, une Setzerei (serveur d’étiquettes) si vous vous y connectez, liens que vous ouvrez et vérification de version si vous l’activez.
 • La vérification de version envoie une requête HTTPS sans données sur vous ou l’ordinateur ; elle ne télécharge ni n’installe jamais rien.
 • Les paramètres, fichiers récents et positions de fenêtre restent dans votre dossier utilisateur ; les aperçus des étiquettes récentes sont mis en cache localement.
 • Les valeurs secrètes sont protégées par le système (Windows DPAPI, trousseau macOS, Secret Service sous Linux) et n’apparaissent jamais dans les étiquettes, journaux ou messages. Sans trousseau sous Linux, elles sont stockées dans un fichier lisible par votre seul compte, et Plakette le signale.</value>
@@ -1172,5 +1172,11 @@ La page À propos indique la version, les licences et les modules chargés. L’
   </data>
   <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
     <value>Créez une nouvelle étiquette ou ouvrez-en une enregistrée. F1 ouvre l’aide.</value>
+  </data>
+  <data name="Options_Field_ServerUrl" xml:space="preserve">
+    <value>Serveur Setzerei</value>
+  </data>
+  <data name="Options_Field_ServerDisabled" xml:space="preserve">
+    <value>Connexion à une Setzerei désactivée</value>
   </data>
 </root>

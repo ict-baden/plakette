@@ -69,6 +69,12 @@ public partial class App : Application
         {
             void OnActivated(object? sender, ActivatedEventArgs e)
             {
+                // Verweis aus dem Browser (application:openURLs: mit plakette:)
+                if (e is ProtocolActivatedEventArgs { Kind: ActivationKind.OpenUri } protocol)
+                {
+                    window.OpenLink(Services.Server.ServerLink.Parse(protocol.Uri.OriginalString));
+                    return;
+                }
                 if (ActivatedFile(e) is not { } path) return;
                 Trace.TraceInformation($"Plakette: Datei vom System übergeben: {path}");
                 window.OpenFromSystem(path);

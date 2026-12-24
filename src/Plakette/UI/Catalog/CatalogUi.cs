@@ -80,7 +80,7 @@ internal static class CatalogUi
     /// <summary>Hinweis mit Symbol (Warnung gelb, Info blau); leer = unsichtbar.</summary>
     public static (Border Box, TextBlock Text) Notice(bool warning)
     {
-        var icon = new TextBlock { Text = warning ? "" : "", Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Top };
+        var icon = new TextBlock { Text = warning ? "\ue7ba" : "\ue946", Margin = new Thickness(0, 1, 8, 0), VerticalAlignment = VerticalAlignment.Top };
         icon.Classes.Add("icon");
         icon.SetResource(TextBlock.ForegroundProperty, warning ? "SystemFillColorCautionBrush" : "AccentTextFillColorPrimaryBrush");
         var text = Text("", "caption");

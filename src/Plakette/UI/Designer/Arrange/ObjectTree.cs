@@ -227,7 +227,7 @@ internal sealed class ObjectTree
         var caption = new TextBlock { Text = row.Caption };
         caption.Classes.Add("listCaption");
         text.Children.Add(caption);
-        var error = new TextBlock { Text = "", FontSize = 12, Margin = new Thickness(4, 0, 0, 0), IsVisible = row.Error is not null, VerticalAlignment = VerticalAlignment.Center };
+        var error = new TextBlock { Text = "\ue783", FontSize = 12, Margin = new Thickness(4, 0, 0, 0), IsVisible = row.Error is not null, VerticalAlignment = VerticalAlignment.Center };
         error.Classes.Add("icon");
         error.SetResource(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
         var switches = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };

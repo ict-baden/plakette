@@ -719,18 +719,21 @@ internal sealed class LiveServer : IDisposable
         return _revision;
     }
 
+    /// <summary>Pfad des offenen Etiketts für die KI; null bei Dokumenten vom Server – deren Arbeitsdatei ist nur für diese App.</summary>
+    private string? LivePath => _state.CurrentServerDocument is null ? _state.DocumentPath : null;
+
     private JsonObject Status() => new()
     {
         ["instance"] = Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
         ["pid"] = Environment.ProcessId,
         ["version"] = AppInfo.Version,
         ["tab"] = _state.DocumentName,
-        ["path"] = _state.DocumentPath,
+        ["path"] = LivePath,
         ["tabs"] = _state.Tabs.Count,
         ["page"] = _window()?.CurrentSlug,
         ["mode"] = JsonNamingPolicy.CamelCase.ConvertName(_state.OperatorMode.ToString()),
         ["revision"] = Revision(),
-        ["unsavedChanges"] = _state.IsDirty,
+        ["unsavedChanges"] = _state.HasUnsaved,
         ["client"] = ClientName,
     };
 
@@ -738,7 +741,7 @@ internal sealed class LiveServer : IDisposable
     {
         ["document"] = LabelFile.Serialize(_state.Document),
         ["revision"] = Revision(),
-        ["path"] = _state.DocumentPath,
+        ["path"] = LivePath,
     };
 
     // ----- Ändern -----
@@ -969,7 +972,7 @@ internal sealed class LiveServer : IDisposable
         if (!await _state.OpenInNewTabAsync(full))
             throw new AutomationException(AutomationCodes.Io, string.Format(CultureInfo.CurrentCulture, LiveStrings.Live_Open_Failed, Path.GetFileName(full)));
         Window.ShowPage("designer");
-        return new JsonObject { ["opened"] = true, ["tab"] = _state.DocumentName, ["path"] = _state.DocumentPath, ["revision"] = Revision() };
+        return new JsonObject { ["opened"] = true, ["tab"] = _state.DocumentName, ["path"] = LivePath, ["revision"] = Revision() };
     }
 
     /// <summary>
@@ -995,6 +998,9 @@ internal sealed class LiveServer : IDisposable
             throw new AutomationException(AutomationCodes.PathDenied, string.Format(CultureInfo.CurrentCulture, AutomationStrings.Automation_Path_Extension, LabelFile.Extension, full));
         if (PathGuard.Denial(full) is { } denial)
             throw new AutomationException(PathGuard.IsRemote(full) ? AutomationCodes.PathRemote : AutomationCodes.PathDenied, denial);
+        // Speichern auf den Server ist Sache des Benutzers; die KI hat dort keinen Zugriff
+        if (_state.ServerDocuments.IsInternal(full) || Core.Library.ServerFiles.Contains(full))
+            throw new AutomationException(AutomationCodes.PathDenied, ServerStrings.Server_Save_Internal);
         if (!_state.SaveTo(full))
             throw new AutomationException(AutomationCodes.Io, string.Format(CultureInfo.CurrentCulture, LiveStrings.Live_Save_Failed, Path.GetFileName(full)));
         long bytes = new FileInfo(full).Length;

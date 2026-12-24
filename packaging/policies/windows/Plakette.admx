@@ -13,6 +13,7 @@
       <definition name="SUPPORTED_Plakette03" displayName="$(string.Supported03)" />
       <definition name="SUPPORTED_Plakette12" displayName="$(string.Supported12)" />
       <definition name="SUPPORTED_Plakette16" displayName="$(string.Supported16)" />
+      <definition name="SUPPORTED_Plakette18" displayName="$(string.Supported18)" />
     </definitions>
   </supportedOn>
   <categories>
@@ -410,6 +411,19 @@
       <elements>
         <text id="AiLiveTrusted" valueName="AiLiveTrusted" maxLength="2000" />
       </elements>
+    </policy>
+    <policy name="ServerUrl" class="Both" displayName="$(string.ServerUrl)" explainText="$(string.ServerUrl_Help)" key="Software\Policies\ICT-Baden\Plakette" presentation="$(presentation.ServerUrl)">
+      <parentCategory ref="Cat_Library" />
+      <supportedOn ref="SUPPORTED_Plakette18" />
+      <elements>
+        <text id="ServerUrl" valueName="ServerUrl" maxLength="500" />
+      </elements>
+    </policy>
+    <policy name="ServerDisabled" class="Both" displayName="$(string.ServerDisabled)" explainText="$(string.ServerDisabled_Help)" key="Software\Policies\ICT-Baden\Plakette" valueName="ServerDisabled">
+      <parentCategory ref="Cat_Library" />
+      <supportedOn ref="SUPPORTED_Plakette18" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
     </policy>
     <policy name="TestLabelBranding" class="Both" displayName="$(string.TestLabelBranding)" explainText="$(string.TestLabelBranding_Help)" key="Software\Policies\ICT-Baden\Plakette" valueName="TestLabelBranding">
       <parentCategory ref="Cat_Printing" />

@@ -595,6 +595,7 @@ internal sealed partial class FormRun
 
     private static void WriteFile(string path, byte[] data, bool append)
     {
+        Library.ServerFiles.RefuseWrite(path);
         if (Path.GetDirectoryName(path) is { Length: > 0 } folder) Directory.CreateDirectory(folder);
         using var stream = new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read);
         try
@@ -623,6 +624,7 @@ internal sealed partial class FormRun
                 ct.ThrowIfCancellationRequested();
                 string target = job.Quantity == 1 && !(context.PdfAppend && File.Exists(file)) ? file : NumberedFile(file, i + 1);
                 RequireNoLabelTarget(target, pdf: true);
+                Library.ServerFiles.RefuseWrite(target);
                 await using var stream = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None);
                 exporter.Export(opened.Document, stream, new Extensibility.ExportOptions { Data = job.Engine.Resolve(i), Dpi = opened.Document.Setup.Dpi }, ct);
                 state = SendState.Unclear;

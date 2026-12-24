@@ -111,7 +111,7 @@ public partial class SettingsPage
             foreach (var program in s.AiLiveTrusted)
             {
                 var row = new DockPanel();
-                var remove = OptionsBuilder.Button("", LiveStrings.Live_Settings_FolderRemove,
+                var remove = OptionsBuilder.Button("\ue74d", LiveStrings.Live_Settings_FolderRemove,
                     () => _state.UpdateSettings(x => x with { AiLiveTrusted = [.. x.AiLiveTrusted.Where(p => !p.Equals(program, StringComparison.OrdinalIgnoreCase))] }));
                 remove.IsEnabled = !locked;
                 DockPanel.SetDock(remove, Dock.Right);

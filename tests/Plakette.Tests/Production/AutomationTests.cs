@@ -88,6 +88,33 @@ public sealed class AutomationTests : IDisposable
     }
 
     [Fact]
+    public async Task Ein_nur_in_den_Einstellungen_des_Auftrags_gesperrter_Drucker_druckt_nicht()
+    {
+        // Die Sperre steht nur in JobRunnerOptions.Settings, nicht in den Beschränkungen des Programms
+        var blocked = Settings() with { BlockedPrinters = ["Lager*"] };
+        var group = blocked with { Printers = [.. blocked.Printers, new PrinterDefinition("g1", "Halle", PrinterKind.Group, "") { Members = ["p1"] }] };
+        var allowed = Settings() with { AllowedPrinters = ["Versand"] };
+        var jobs = new[] { new ProductionJob { Template = "artikel", Variables = [new("Artikel", "4711")] } };
+        foreach (var settings in new[] { blocked, allowed, group with { DefaultPrinterId = "g1" } })
+        {
+            var runner = new JobRunner(Runner().Options with { Settings = settings });
+            var outcome = Assert.Single(await runner.RunAsync(jobs, CancellationToken.None));
+            Assert.False(outcome.Success);
+            Assert.Contains("Lager", outcome.Message);
+            Assert.False(File.Exists(Output));
+        }
+        // Umgekehrt hebt ein Auftrag die Sperre des Programms nicht auf
+        using (PrintGate.UseSettings(() => blocked, local: true))
+        {
+            var runner = new JobRunner(Runner().Options with { Settings = Settings() with { AllowedPrinters = ["Lager"] } });
+            Assert.False(Assert.Single(await runner.RunAsync(jobs, CancellationToken.None)).Success);
+            Assert.False(File.Exists(Output));
+        }
+        Assert.True(Assert.Single(await Runner().RunAsync(jobs, CancellationToken.None)).Success);
+        Assert.True(File.Exists(Output));
+    }
+
+    [Fact]
     public async Task Vorlagen_nur_aus_dem_Vorlagenordner_unbekannte_Namen_je_nach_Strenge()
     {
         var jobs = new[]

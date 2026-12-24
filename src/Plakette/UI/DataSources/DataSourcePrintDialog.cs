@@ -201,7 +201,7 @@ internal sealed class DataSourcePrintDialog
                 ? string.Format(CultureInfo.CurrentCulture, DatabaseStrings.Database_Print_Uses, candidate.Database)
                 : DatabaseStrings.Database_Print_NotLinked, "caption", wrap: false);
             row.Children.Add(line);
-            ToolTip.SetTip(row, candidate.Path);
+            ToolTip.SetTip(row, _state.DisplayPath(candidate.Path));
             _templates.Items.Add(new ListBoxItem { Content = row, Tag = candidate });
         }
         if (Templates.Count == 0)
@@ -226,7 +226,7 @@ internal sealed class DataSourcePrintDialog
         var roots = DatabaseUi.Roots(document);
         if (roots.Count == 0) return null;
         var linked = roots.FirstOrDefault(d => _state.DataSources.Find(d.SavedSource) is { } e && e.Source.Id == source.Source.Id);
-        return new TemplateCandidate(path, Path.GetFileNameWithoutExtension(path), linked?.Name, roots.Select(r => r.Name).ToList());
+        return new TemplateCandidate(path, Path.GetFileNameWithoutExtension(_state.DisplayPath(path)), linked?.Name, roots.Select(r => r.Name).ToList());
     }
 
     private void SyncTemplate()

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Plakette.Core.Data;
 using Plakette.Core.Model;
 using Plakette.Tests.TestSupport;
 using Plakette.UI;
@@ -52,6 +53,42 @@ public sealed class RecoveryUiTests
         next.EnableRecovery(temp.File("Wiederherstellung"), startTimer: false);
         Assert.Null(next.StartupProblem);
         Assert.False(next.AnyDirty);
+    });
+
+    /// <summary>Ein Absturz gleich nach dem Druck: Die Nummer liegt schon neben der Sicherung, nicht erst mit dem nächsten Takt.</summary>
+    [Fact]
+    public void Gedruckte_Nummern_sind_sofort_gesichert() => UiSession.Run(async () =>
+    {
+        static string Print(AppState state)
+        {
+            var job = DataJob.Prepare(state.Document, 1, 1, new Dictionary<string, string>(), new Dictionary<string, long>(), new FixedClock(DateTimeOffset.Now),
+                new DataJobOptions { LabelFilePath = state.DocumentPath, Unsaved = state.ActiveTab.Counters }, reserve: true);
+            job.Complete();
+            return job.Engine.Resolve(0).Values["Nr"];
+        }
+        using var temp = new TempFolder();
+        AppState Start()
+        {
+            var state = AppState.OpenWith(temp.File("einstellungen.json"));
+            state.EnableRecovery(temp.File("Wiederherstellung"), startTimer: true);
+            return state;
+        }
+        using (var state = Start())
+        {
+            state.Document.Variables.Add(new CounterVariable { Name = "Nr", Start = 1, RememberLastValue = true });
+            state.Document.Items.Add(new TextItem { Content = "{Nr}" });
+            state.MarkEdited();
+            Assert.Equal(1, state.SaveRecovery());
+            Assert.Equal("1", await Task.Run(() => Print(state)));
+            Dispatcher.UIThread.RunJobs();
+        }
+        // Auch gleich nach dem Wiederherstellen
+        using (var state = Start())
+        {
+            Assert.Equal("2", await Task.Run(() => Print(state)));
+            Dispatcher.UIThread.RunJobs();
+        }
+        using (var state = Start()) Assert.Equal("3", Print(state));
     });
 
     [Fact]

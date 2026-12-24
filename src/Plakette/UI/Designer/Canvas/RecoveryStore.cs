@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: MIT
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Plakette.Core.Data;
 using Plakette.Core.Format;
 using Plakette.Core.Settings;
 
 namespace Plakette;
+
+/// <summary>Woher ein gesichertes Etikett stammt.</summary>
+/// <param name="Path">Die Datei des Etiketts.</param>
+/// <param name="Sha256">Vorlage vom Server: Prüfwert des Inhalts, auf dem die Änderungen beruhen; sonst null.</param>
+/// <param name="IsUnnamed">
+/// Das Etikett hat keinen eigenen Namen, es ist eine Fassung vom Server: Tabellen daneben liegen noch im Ordner von <paramref name="Path"/>.
+/// </param>
+internal sealed record RecoverySource(string Path, string? Sha256 = null, bool IsUnnamed = false);
 
 /// <summary>
 /// Die Dateien der Wiederherstellung (IC-387): je laufendem Plakette ein eigener Unterordner mit einer offen gehaltenen
@@ -81,6 +91,7 @@ internal sealed class RecoveryStore(string root) : IDisposable
             {
                 Open();
                 if (File.Exists(SourceFile(file))) File.Move(SourceFile(file), SourceFile(PathOf(KeyOf(file))), overwrite: true);
+                if (File.Exists(CountersFile(file))) File.Move(CountersFile(file), CountersFile(PathOf(KeyOf(file))), overwrite: true);
                 File.Move(file, PathOf(KeyOf(file)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -94,7 +105,7 @@ internal sealed class RecoveryStore(string root) : IDisposable
     public void Keep(IEnumerable<string> keys)
     {
         if (Folder is null) return;
-        var keep = keys.Select(PathOf).SelectMany(p => new[] { p, SourceFile(p) }).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var keep = keys.Select(PathOf).SelectMany(p => new[] { p, SourceFile(p), CountersFile(p) }).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var file in Files("*").Where(f => !keep.Contains(f)).ToList()) File.Delete(file);
     }
 
@@ -104,24 +115,59 @@ internal sealed class RecoveryStore(string root) : IDisposable
 
     private static string SourceFile(string file) => Path.ChangeExtension(file, ".json");
 
-    /// <summary>Merkt neben der Sicherung <paramref name="file"/> den Pfad des Etiketts; null = noch nie gespeichert.</summary>
-    public static void WriteSource(string file, string? path)
+    /// <summary>Merkt neben der Sicherung <paramref name="file"/>, woher das Etikett stammt; null = noch nie gespeichert.</summary>
+    public static void WriteSource(string file, RecoverySource? source)
     {
-        if (path is null) File.Delete(SourceFile(file));
-        else if (ReadSource(file) != path) AtomicFile.Write(SourceFile(file), JsonSerializer.SerializeToUtf8Bytes(new JsonObject { ["path"] = path }));
+        if (source is null) File.Delete(SourceFile(file));
+        else if (ReadSource(file) != source)
+        {
+            var json = new JsonObject { ["path"] = source.Path };
+            if (source.Sha256 is { } hash) json["sha256"] = hash;
+            if (source.IsUnnamed) json["unnamed"] = true;
+            AtomicFile.Write(SourceFile(file), JsonSerializer.SerializeToUtf8Bytes(json));
+        }
     }
 
-    /// <summary>Der gemerkte Pfad des Etiketts (<see cref="WriteSource"/>); null, wenn es keinen gibt.</summary>
-    public static string? ReadSource(string file)
+    /// <summary>Die gemerkte Herkunft des Etiketts (<see cref="WriteSource"/>); null, wenn es keine gibt.</summary>
+    public static RecoverySource? ReadSource(string file)
     {
         try
         {
-            return File.Exists(SourceFile(file)) && JsonNode.Parse(AtomicFile.ReadAllBytes(SourceFile(file)))?["path"]?.GetValue<string>() is { } path
-                && Path.IsPathFullyQualified(path) ? path : null;
+            if (!File.Exists(SourceFile(file)) || JsonNode.Parse(AtomicFile.ReadAllBytes(SourceFile(file))) is not { } json) return null;
+            return json["path"]?.GetValue<string>() is { } path && Path.IsPathFullyQualified(path)
+                ? new RecoverySource(path, json["sha256"]?.GetValue<string>(), json["unnamed"]?.GetValue<bool>() == true) : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
             return null;
+        }
+    }
+
+    // ================= Zählerstände =================
+
+    private static string CountersFile(string file) => Path.ChangeExtension(file, DynamicValues.Extension);
+
+    /// <summary>
+    /// Merkt neben der Sicherung <paramref name="file"/> die Stände der gemerkten Zähler eines nicht gespeicherten Etiketts: Was gedruckt
+    /// ist, bleibt vergeben. Leer = keine.
+    /// </summary>
+    public static void WriteCounters(string file, IReadOnlyDictionary<string, RememberedValue> values)
+    {
+        if (values.Count == 0) File.Delete(CountersFile(file));
+        else AtomicFile.Write(CountersFile(file), Encoding.UTF8.GetBytes(DynamicValues.Serialize(values)));
+    }
+
+    /// <summary>Die Stände aus <see cref="WriteCounters"/>; leer, wenn es keine gibt oder sie nicht lesbar sind (das Etikett kommt trotzdem wieder).</summary>
+    public static IReadOnlyDictionary<string, RememberedValue> ReadCounters(string file)
+    {
+        try
+        {
+            return DynamicValues.Parse(File.Exists(CountersFile(file)) ? Encoding.UTF8.GetString(AtomicFile.ReadAllBytes(CountersFile(file))) : "");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning($"Plakette: Zählerstände der Wiederherstellung nicht lesbar: {ex.GetType().Name}");
+            return new Dictionary<string, RememberedValue>();
         }
     }
 

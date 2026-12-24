@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Links „In Plakette öffnen“ der Setzerei (plakette:open?…). Ein eigener Eintrag ohne Platz im Menü: So kommen hier nur
+# Verweise an, nie Dateien, und plakette.desktop bekommt nur Dateien.
+[Desktop Entry]
+Type=Application
+Name=Plakette
+Comment=Open labels from a Setzerei
+Comment[de]=Etiketten von einer Setzerei öffnen
+Comment[es]=Abrir etiquetas de una Setzerei
+Comment[fr]=Ouvrir des étiquettes d’une Setzerei
+Comment[zh_CN]=从 Setzerei 打开标签
+Exec=plakette --link %u
+Icon=plakette
+Terminal=false
+NoDisplay=true
+MimeType=x-scheme-handler/plakette;
+StartupWMClass=Plakette

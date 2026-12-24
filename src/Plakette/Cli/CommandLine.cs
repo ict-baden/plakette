@@ -73,6 +73,8 @@ internal static class CommandLine
         using var printGate = Core.Printing.PrintGate.UseSettings(() => printSettings.Value, local: true);
         try
         {
+            // Ein Verweis mit weiteren Angaben: nichts davon ausführen
+            if (Services.Server.ServerLink.IsCall(args)) throw new UsageException(ServerStrings.Server_Link_Arguments);
             var command = args.Length == 0 ? "--hilfe" : args[0].Trim();
             if (IsHelpWord(command))
             {

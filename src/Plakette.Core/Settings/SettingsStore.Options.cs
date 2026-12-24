@@ -97,6 +97,7 @@ public static partial class SettingsStore
         AiMaxQuantity = Math.Clamp(s.AiMaxQuantity, MinAiMaxQuantity, MaxAiMaxQuantity),
         AiFolders = NormalizeAiFolders(s.AiFolders),
         AiLiveTrusted = NormalizeAiLiveTrusted(s.AiLiveTrusted),
+        ServerUrl = NormalizeServerUrl(s.ServerUrl),
         // Einfache Ansicht: unbekannte Werte gelten als vollständige Ansicht
         ViewMode = Enum.IsDefined(s.ViewMode) ? s.ViewMode : ViewMode.Full,
     };
@@ -138,6 +139,22 @@ public static partial class SettingsStore
         return Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0
             ? uri.AbsoluteUri
             : "";
+    }
+
+    /// <summary>Höchstlänge der Adresse des Servers.</summary>
+    public const int MaxServerUrlLength = 500;
+
+    /// <summary>
+    /// Adresse eines Servers der Setzerei mit Schrägstrich am Ende: https, http nur zu diesem Rechner (<c>localhost</c>,
+    /// <c>127.0.0.1</c>, <c>[::1]</c>), ohne Benutzerangaben; Angaben hinter dem Pfad fallen weg. Alles andere ergibt "".
+    /// </summary>
+    public static string NormalizeServerUrl(string? url)
+    {
+        var text = url?.Trim() ?? "";
+        if (text.Length is 0 or > MaxServerUrlLength || !Uri.TryCreate(text, UriKind.Absolute, out var uri)) return "";
+        if (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)) return "";
+        if (uri.UserInfo.Length > 0 || uri.Host.Length == 0) return "";
+        return uri.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/";
     }
 
     private static Dictionary<string, string> NormalizeLinks(IReadOnlyDictionary<string, string>? links)

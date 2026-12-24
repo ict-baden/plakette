@@ -199,7 +199,7 @@ public static class TemplateHistory
         string? full = null;
         if (path is { Length: > 0 })
         {
-            try { full = Path.GetFullPath(path); }
+            try { full = Library.ServerFiles.DisplayPath(Path.GetFullPath(path)); }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { full = path; }
         }
         if (currentHash is { Length: > 0 }) hashes.Add(currentHash);

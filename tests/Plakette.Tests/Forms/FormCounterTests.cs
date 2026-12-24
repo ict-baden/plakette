@@ -541,7 +541,7 @@ public sealed class FormCounterTests : IDisposable
     }
 
     /// <summary>Ein Drucker, bei dem jemand während des Sendens weitertippt.</summary>
-    private sealed class Typing(Func<Task> during) : IFormPrinting
+    private sealed class Typing(Func<Task>? during) : IFormPrinting
     {
         public Func<Task>? During { get; set; } = during;
         public List<string> Sent { get; } = [];
@@ -553,6 +553,35 @@ public sealed class FormCounterTests : IDisposable
             if (During is { } type) await type();
         }
         public Task<byte[]?> QueryAsync(PrinterDefinition printer, byte[] request, TimeSpan timeout, CancellationToken ct) => Task.FromResult<byte[]?>(null);
+    }
+
+    /// <summary>Entsteht eine Kopie der Datei, während das Formular druckt, sind die Nummern dieses Drucks auch für sie vergeben, spätere nicht.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Eine_Kopie_waehrend_des_Drucks_kennt_seine_Nummern(bool saved)
+    {
+        var counters = new UnsavedCounters();
+        var copy = _temp.File("Kopie.plakette");
+        FormSession? open = null;
+        var printer = new Typing(null);
+        var (session, host, _) = await Station((_, _) => { }, saved, s => s with { Printing = printer, UnsavedCounters = counters });
+        open = session;
+        await Print(session, "l1");
+        printer.During = () =>
+        {
+            printer.During = null;
+            counters.Copied(copy, open.Document, saved ? Path : null);
+            Assert.Equal("101", DynamicValues.Read(copy)["Serie"].Value);
+            return Task.CompletedTask;
+        };
+        await session.SetValueAsync(BuiltInForms.QuantityVariable, "3", CancellationToken.None);
+        await Print(session, "l2");
+        NoMessages(host);
+        Assert.Equal("104", DynamicValues.Read(copy)["Serie"].Value);
+        await Print(session, "l3");
+        Assert.Equal("104", DynamicValues.Read(copy)["Serie"].Value);
+        Assert.Equal("107", session.Values.Get("Serie"));
     }
 
     /// <summary>Ein Drucker, der nicht erreichbar ist.</summary>

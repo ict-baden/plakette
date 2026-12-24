@@ -36,10 +36,11 @@ public partial class DesignerPage
 
     private void InitializeLibrary()
     {
+        InitializeServerBar();
         _commandCard = PageRoot.Children.OfType<Border>().FirstOrDefault(b => Grid.GetRow(b) == 1);
         _lockText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Tag = "lockText" };
         _lockText.Classes.Add("body");
-        var icon = new TextBlock { Text = "", FontSize = 18, Margin = new Thickness(4, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+        var icon = new TextBlock { Text = "\ue72e", FontSize = 18, Margin = new Thickness(4, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
         icon.Classes.Add("icon");
         _lockButtons = new WrapPanel { ItemSpacing = 6, LineSpacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
@@ -54,7 +55,7 @@ public partial class DesignerPage
         Grid.SetRow(_lockBanner, 1);
         PageRoot.Children.Add(_lockBanner);
 
-        _libraryMenu = new DropDownButton { Content = new TextBlock { Text = "", Classes = { "icon" }, FontSize = 15 }, Flyout = new MenuFlyout() };
+        _libraryMenu = new DropDownButton { Content = new TextBlock { Text = "\ue72e", Classes = { "icon" }, FontSize = 15 }, Flyout = new MenuFlyout() };
         _libraryMenu.Classes.Add("tool");
         ToolTip.SetTip(_libraryMenu, LibraryStrings.Library_Designer_Menu);
         Avalonia.Automation.AutomationProperties.SetName(_libraryMenu, LibraryStrings.Library_Designer_Menu);
@@ -100,11 +101,20 @@ public partial class DesignerPage
     {
         var reason = _state.EditLock;
         bool locked = reason != EditLockReason.None;
-        if (_commandCard is not null) _commandCard.IsVisible = !locked;
-        _lockBanner.IsVisible = locked;
+        // Die Leiste für Dokumente vom Server nennt den Grund selbst und hat ihre eigenen Knöpfe
+        bool byServer = _state.CurrentServerDocument is not null && reason is not (EditLockReason.None or EditLockReason.Operator or EditLockReason.Protected);
+        // Während einer Anfrage nur kurz ausgrauen, damit die Seite nicht springt
+        bool busy = reason == EditLockReason.ServerBusy;
+        if (_commandCard is not null)
+        {
+            _commandCard.IsVisible = !locked || busy;
+            _commandCard.IsEnabled = !busy;
+        }
+        UpdateServerBar(reason);
+        _lockBanner.IsVisible = locked && !byServer;
         BodyGrid.IsEnabled = !locked;
         _lockButtons.Children.Clear();
-        if (!locked) return;
+        if (!locked || byServer) return;
         var item = _state.CurrentLibraryItem;
         _lockText.Text = reason switch
         {
@@ -115,14 +125,14 @@ public partial class DesignerPage
             _ => string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Lock_Operator, Modes.Name(_state.OperatorMode)),
         };
         if (reason == EditLockReason.Protected)
-            _lockButtons.Children.Add(BannerButton("", LibraryStrings.Library_Unlock_Button, () => Ui.Run(_state, () => LibraryDialogs.UnlockAsync(this, _state), LibraryStrings.Library_Unlock_Button)));
+            _lockButtons.Children.Add(BannerButton("\ue8d7", LibraryStrings.Library_Unlock_Button, () => Ui.Run(_state, () => LibraryDialogs.UnlockAsync(this, _state), LibraryStrings.Library_Unlock_Button)));
         if (reason == EditLockReason.NotCheckedOut && OperatorRules.CanSave(_state.OperatorMode))
-            _lockButtons.Children.Add(BannerButton("", LibraryStrings.Library_Ui_CheckOut, _state.CheckOutCurrent));
+            _lockButtons.Children.Add(BannerButton("\ue72e", LibraryStrings.Library_Ui_CheckOut, _state.CheckOutCurrent));
         if (reason is EditLockReason.NotCheckedOut or EditLockReason.CheckedOutByOther)
-            _lockButtons.Children.Add(BannerButton("", LibraryStrings.Library_Ui_Refresh, _state.RefreshLibraryItem));
-        _lockButtons.Children.Add(BannerButton("", Strings.App_Nav_Print, () => _state.RequestPage("drucken")));
-        if (_state.DocumentPath is not null)
-            _lockButtons.Children.Add(BannerButton("", LibraryStrings.Library_Ui_Shortcut, CreatePrintShortcut));
+            _lockButtons.Children.Add(BannerButton("\ue72c", LibraryStrings.Library_Ui_Refresh, _state.RefreshLibraryItem));
+        _lockButtons.Children.Add(BannerButton("\ue768", Strings.App_Nav_Print, () => _state.RequestPage("drucken")));
+        if (_state.DocumentPath is not null && _state.CurrentServerDocument is null)
+            _lockButtons.Children.Add(BannerButton("\ue71b", LibraryStrings.Library_Ui_Shortcut, CreatePrintShortcut));
     }
 
     /// <summary>Baut das Menü „Schutz und Bibliothek“ für den aktuellen Zustand.</summary>
@@ -149,8 +159,9 @@ public partial class DesignerPage
                 menu.Items.Add(MenuItem(LibraryStrings.Library_Ui_Discard, _state.DiscardCheckOutCurrent));
             }
         }
+        FillServerMenu(menu);
         menu.Items.Add(new Separator());
-        if (_state.DocumentPath is not null) menu.Items.Add(MenuItem(LibraryStrings.Library_Ui_Shortcut, CreatePrintShortcut));
+        if (_state.DocumentPath is not null && _state.CurrentServerDocument is null) menu.Items.Add(MenuItem(LibraryStrings.Library_Ui_Shortcut, CreatePrintShortcut));
         menu.Items.Add(MenuItem(LibraryStrings.Library_Designer_OpenLibrary, () => _state.RequestPage("bibliothek")));
     }
 
@@ -169,6 +180,11 @@ public partial class DesignerPage
         if (_state.DocumentPath is not { } path)
         {
             _state.Report(NoticeKind.Warning, LibraryStrings.Library_Shortcut_SaveFirst);
+            return;
+        }
+        if (_state.CurrentServerDocument is not null)
+        {
+            _state.Report(NoticeKind.Warning, ServerStrings.Server_NoShortcut);
             return;
         }
         try

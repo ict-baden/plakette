@@ -4,6 +4,34 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [1.8.0] – 2026-12-25
+
+Plakette can now connect to a label server called *Setzerei*. **That server is not available yet, and you do not need it:** everything Plakette did before it still does without a server, and as long as nobody enters an address, it contacts none. If you do not plan to use a server, this version is about the corrections under *Fixed*.
+
+### Added
+
+- **Optional connection to a label server (Setzerei).** Under *Settings › Library and operation › Setzerei* you enter the address of your server and confirm a code in the browser; Plakette never sees your password. The guide says what goes to the server and what stays on your computer: [Working with a Setzerei](docs/server.md). Once connected:
+  - **Shared templates on the page *Library*:** browse and search the folders of the server, open, check out and check in, compare and bring back versions, move templates through their approval. *Save on the server…* puts an open label there as a new template, on request with its pictures and tables.
+  - **Editing without losing work:** *Saved* means saved on the server. Without a connection your changes stay on this computer and are transferred as soon as the server answers again, also after a restart. If somebody else changed the label, nothing is overwritten: you compare and decide.
+  - **Printing on the printers of the server:** the page *Print* lists them in a group of their own, next to your own printers. If the answer to a job is lost, asking again does not print it twice.
+  - ***Open in Plakette* in the browser:** a link on the page of the server opens the template in Plakette. A link only opens, never prints, and only from the server you set up.
+- **For administrators:** the policies `server.url` (sets the address for everyone) and `server.disabled` (Plakette offers no connection and makes none), also in the ADMX templates. The installers register the link type `plakette:` for *Open in Plakette*.
+
+### Changed
+
+- With *Only one Plakette at a time*, another open window takes over within a few seconds when the window that receives files is closed. Before, the next file you double-clicked opened a further window instead.
+- Two running Plaketten no longer overwrite each other's saved passwords and other secret values.
+
+### Fixed
+
+- **Counters after a crash:** a counter with *Remember the last value* goes on after the numbers already printed when the recovered label had never been saved or opens as *Untitled*. Before, it began again with the start value, so numbers could come out twice.
+- **Blocked printers:** hotfolders, job files and the print API no longer print on a printer that was blocked in the settings while `watch` or `serve` was already running. Before, the block took effect only after a restart.
+- **Page *Print*:** when the file with the next number of a counter cannot be read, the reason stays at the counter. Before, it vanished at once and only *nothing was printed* was left.
+- **Page *Library*:** choosing another library in the list no longer fails with an error message.
+- **Small windows:** the navigation scrolls instead of running into *Simple view* and *About*, the page *Print* puts quantity and buttons below each other instead of cutting them off, and the label check in the designer folds up to leave room for the label.
+- **Missing symbols** on buttons and cards are back, among others on the page *Library*, in the settings and in the catalog.
+- When the platform library of Plakette is missing, the message names the system and the library instead of *unknown system*.
+
 ## [1.7.0] – 2026-12-24
 
 ### Added

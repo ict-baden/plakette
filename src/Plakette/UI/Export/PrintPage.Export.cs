@@ -53,6 +53,7 @@ public partial class PrintPage
     private async Task SavePdfCoreAsync(string path, ExportRequest request)
     {
         if (Prepare() is not { } prepared) return;
+        string? counts = FileCountsNote;
         using var busy = StartBusy(ExportStrings.Export_Print_Saving);
         var token = busy.Token;
         bool done = false;
@@ -72,7 +73,7 @@ public partial class PrintPage
                 }
                 return (IReadOnlyList<ExportLabel>)list;
             }, token);
-            var result = await ExportFiles.WriteAsync(State, request.Exporter, job.Document, path, ExportFiles.Options(request, labels), token);
+            var result = await ExportFiles.WriteAsync(State, request.Exporter, job.Document, path, ExportFiles.Options(request, labels), token, counts);
             done = result is not null;
             Finish(prepared, done ? SendState.Sent : SendState.NotSent);
         }
@@ -171,6 +172,7 @@ public partial class PrintPage
         string text = lines
             ? PrintValues.ToLines(texts)
             : PrintValues.ToJson(texts, starts, State.DocumentPath is null ? null : Path.GetFileName(State.DocumentPath));
+        Core.Library.ServerFiles.RefuseWrite(path);
         await File.WriteAllTextAsync(path, text, new UTF8Encoding(false));
         State.Report(NoticeKind.Success, string.Format(CultureInfo.CurrentCulture, ExportStrings.Export_Print_ValuesSaved, path));
     }

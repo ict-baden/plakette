@@ -93,22 +93,22 @@ public partial class HistoryPage : UserControl, IPage
     private void Build()
     {
         Host.Children.Add(Card(_status, _verify, Buttons(
-            OptionsButton("", ProductionStrings.Production_Ui_Verify, () => Verify()),
-            OptionsButton("", ProductionStrings.Production_Ui_Export, () => Ui.Run(_state, ExportAsync, ProductionStrings.Production_Ui_Export)),
-            OptionsButton("", ProductionStrings.Production_Ui_OpenFolder, OpenFolder))));
+            OptionsButton("\ue73e", ProductionStrings.Production_Ui_Verify, () => Verify()),
+            OptionsButton("\ue74e", ProductionStrings.Production_Ui_Export, () => Ui.Run(_state, ExportAsync, ProductionStrings.Production_Ui_Export)),
+            OptionsButton("\ue838", ProductionStrings.Production_Ui_OpenFolder, OpenFolder))));
 
         Host.Children.Add(Section(ProductionStrings.Production_Ui_SectionTemplate));
         Host.Children.Add(Card(_template));
 
         Host.Children.Add(Section(ProductionStrings.Production_Ui_SectionAutomation));
-        Host.Children.Add(Card(_automation, Buttons(OptionsButton("", ProductionStrings.Production_Ui_Configure, () => _state.RequestPage("einstellungen")))));
+        Host.Children.Add(Card(_automation, Buttons(OptionsButton("\ue713", ProductionStrings.Production_Ui_Configure, () => _state.RequestPage("einstellungen")))));
 
         Host.Children.Add(Section(ProductionStrings.Production_Ui_SectionLog));
         var filters = new WrapPanel { Orientation = Orientation.Horizontal, ItemSpacing = 12, LineSpacing = 8, Margin = new Thickness(0, 0, 0, 8) };
         Avalonia.Automation.AutomationProperties.SetName(_filter, ProductionStrings.Production_Ui_Filter);
         filters.Children.Add(_filter);
         filters.Children.Add(_printsOnly);
-        filters.Children.Add(OptionsButton("", ProductionStrings.Production_Ui_Refresh, Refresh));
+        filters.Children.Add(OptionsButton("\ue72c", ProductionStrings.Production_Ui_Refresh, Refresh));
         Host.Children.Add(filters);
         Host.Children.Add(_days);
     }
@@ -172,7 +172,7 @@ public partial class HistoryPage : UserControl, IPage
             _template.Children.Add(Line(ex.Message, caution: true));
             return;
         }
-        _template.Children.Add(Line(string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Ui_TemplateVersion, Path.GetFileName(path), TemplateHash.Short(hash)), bold: true));
+        _template.Children.Add(Line(string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Ui_TemplateVersion, _state.DocumentName, TemplateHash.Short(hash)), bold: true));
         Approval? approval = null;
         try { approval = monitor.Approvals.Find(hash); }
         catch (ProductionException ex) { _template.Children.Add(Line(ex.Message, caution: true)); }
@@ -182,9 +182,9 @@ public partial class HistoryPage : UserControl, IPage
                 approval.ApprovedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture), approval.Comment)));
         else _template.Children.Add(Line(ProductionStrings.Production_Ui_NotApproved, caution: monitor.Settings.ApprovalLock));
 
-        var approve = OptionsButton("", ProductionStrings.Production_Ui_Approve, () => Running = ApproveAsync());
+        var approve = OptionsButton("\ue73e", ProductionStrings.Production_Ui_Approve, () => Running = ApproveAsync());
         approve.IsEnabled = !_state.IsDirty && approval is null;
-        var revoke = OptionsButton("", ProductionStrings.Production_Ui_Revoke, () => Running = RevokeAsync(hash));
+        var revoke = OptionsButton("\ue711", ProductionStrings.Production_Ui_Revoke, () => Running = RevokeAsync(hash));
         revoke.IsEnabled = approval is not null;
         _template.Children.Add(Buttons(approve, revoke));
 
@@ -294,7 +294,7 @@ public partial class HistoryPage : UserControl, IPage
         grid.Children.Add(describe);
         if (Reprint.IsPossible(entry))
         {
-            var reprint = OptionsButton("", ProductionStrings.Production_Ui_Reprint, () => Running = ReprintAsync(entry));
+            var reprint = OptionsButton("\ue768", ProductionStrings.Production_Ui_Reprint, () => Running = ReprintAsync(entry));
             reprint.VerticalAlignment = VerticalAlignment.Top;
             reprint.Margin = new Thickness(8, 0, 0, 0);
             Grid.SetColumn(reprint, 3);
@@ -347,6 +347,7 @@ public partial class HistoryPage : UserControl, IPage
         var format = Path.GetExtension(path).ToLowerInvariant() switch { ".csv" => ReportFormat.Csv, ".json" => ReportFormat.Json, _ => ReportFormat.Html };
         var verification = monitor.Log.Verify();
         var entries = monitor.Log.Read();
+        Core.Library.ServerFiles.RefuseWrite(path);
         File.WriteAllText(path, ProductionReport.Write(entries, verification, format, monitor.Clock.Now), new UTF8Encoding(format == ReportFormat.Csv));
         string message = string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Cli_Exported, entries.Count, path);
         monitor.RecordExport(path, message, ProductionSource.App);
@@ -378,7 +379,7 @@ public partial class HistoryPage : UserControl, IPage
                 _state.Report(NoticeKind.Warning, ProductionStrings.Production_Ui_Dirty);
                 return;
             }
-            if (await ProductionDialogs.ApproveAsync(this, Path.GetFileName(path), hash, monitor.User) is not { } answer) return;
+            if (await ProductionDialogs.ApproveAsync(this, _state.DocumentName, hash, monitor.User) is not { } answer) return;
             var approval = monitor.Approve(path, saved, answer.Confirmation, answer.Meaning);
             _state.Report(NoticeKind.Success, string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Cli_Approved, approval.Name, TemplateHash.Short(approval.Hash),
                 approval.ApprovedBy, approval.ApprovedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)));
@@ -393,7 +394,7 @@ public partial class HistoryPage : UserControl, IPage
     private async Task RevokeAsync(string hash)
     {
         if (ProductionMonitor.Current is not { } monitor || _state.DocumentPath is not { } path) return;
-        if (await ProductionDialogs.RevokeAsync(this, Path.GetFileName(path), hash, monitor.User) is not { } answer) return;
+        if (await ProductionDialogs.RevokeAsync(this, _state.DocumentName, hash, monitor.User) is not { } answer) return;
         try
         {
             if (monitor.Revoke(hash, answer.Confirmation, answer.Reason) is { } revoked)

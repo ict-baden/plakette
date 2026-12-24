@@ -77,6 +77,10 @@
       <string id="LibraryFolders_Help">Carpetas de las bibliotecas de plantillas (locales o UNC) separadas por comas; la primera es la biblioteca predeterminada (library.folders).</string>
       <string id="LibraryRequireCheckOut">Editar plantillas solo después de extraerlas</string>
       <string id="LibraryRequireCheckOut_Help">Habilitado: las plantillas de una biblioteca se abren en solo lectura hasta que se extraen (library.requireCheckOut).</string>
+      <string id="ServerUrl">Setzerei: dirección del servidor</string>
+      <string id="ServerUrl_Help">Dirección del servidor de impresión de etiquetas Setzerei como en el navegador, p. ej. https://etiquetas.example (server.url). Solo https; los usuarios no pueden cambiarla. Cada persona inicia sesión con su propia cuenta; una directiva nunca establece el inicio de sesión. Si no tiene un servidor de este tipo, deje la opción sin configurar: Plakette está completo sin él.</string>
+      <string id="ServerDisabled">Setzerei: sin conexión con un servidor</string>
+      <string id="ServerDisabled_Help">Habilitado: Plakette no ofrece la conexión con una Setzerei y nunca contacta con ninguna (server.disabled).</string>
       <string id="FormActionsStartPrograms">Formularios: iniciar programas</string>
       <string id="FormActionsStartPrograms_Help">Acciones de formulario que inician programas o abren documentos: preguntar al operador, permitir o nunca.</string>
       <string id="FormActionsWriteFiles">Formularios: escribir archivos</string>
@@ -111,6 +115,7 @@
       <string id="Supported03">Plakette 1.0 o posterior</string>
       <string id="Supported12">Plakette 1.2 o posterior</string>
       <string id="Supported16">Plakette 1.6 o posterior</string>
+      <string id="Supported18">Plakette 1.8 o posterior</string>
       <string id="Cat_Ai">Asistentes de IA</string>
       <string id="AiEnabled">Asistentes de IA (MCP)</string>
       <string id="AiEnabled_Help">Habilitada o sin configurar: los asistentes de IA como Claude Code pueden manejar Plakette mediante su servidor MCP (Plakette.exe mcp), dentro de las demás directivas de IA (ai.enabled, activada por defecto). Deshabilitada: cada herramienta de IA responde «desactivado por la organización» y la aplicación no acepta conexiones en directo. Estos interruptores son barreras de protección, no un límite de seguridad: un asistente que puede ejecutar programas también puede llamar a la línea de comandos.</string>
@@ -152,6 +157,7 @@
       <presentation id="CompanyStockCatalog"><textBox refId="CompanyStockCatalog"><label>Ruta</label></textBox></presentation>
       <presentation id="OperatorMode"><dropdownList refId="OperatorMode" defaultItem="0">Modo de operador</dropdownList></presentation>
       <presentation id="LibraryFolders"><textBox refId="LibraryFolders"><label>Valor</label></textBox></presentation>
+      <presentation id="ServerUrl"><textBox refId="ServerUrl"><label>Dirección</label></textBox></presentation>
       <presentation id="DataSourcesFile"><textBox refId="DataSourcesFile"><label>Valor</label></textBox></presentation>
       <presentation id="FormActionsStartPrograms"><dropdownList refId="FormActionsStartPrograms" defaultItem="0">Formularios: iniciar programas</dropdownList></presentation>
       <presentation id="FormActionsWriteFiles"><dropdownList refId="FormActionsWriteFiles" defaultItem="0">Formularios: escribir archivos</dropdownList></presentation>

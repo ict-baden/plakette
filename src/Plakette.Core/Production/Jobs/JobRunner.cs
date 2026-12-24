@@ -30,7 +30,7 @@ public sealed record JobRunnerOptions
     /// <summary>Drucker (Kennung oder Name), wenn der Auftrag keinen nennt; null = Standarddrucker der Einstellungen.</summary>
     public string? DefaultPrinter { get; init; }
 
-    /// <summary>Die Einstellungen (Drucker, Standarddrucker, abgeschaltete Funktionen, globale Variablen).</summary>
+    /// <summary>Die Einstellungen (Drucker, gesperrte Drucker, Standarddrucker, abgeschaltete Funktionen, globale Variablen).</summary>
     public PlaketteSettings Settings { get; init; } = new();
 
     /// <summary>Ordner für Druck in Datei (<see cref="ProductionJob.PrintToFile"/>) und die Vorschau; null = Druck in Datei gesperrt.</summary>
@@ -144,7 +144,7 @@ public sealed class JobRunner(JobRunnerOptions options)
                     lastError = await FlushAsync(session, pending, outcomes, SendToken(ct)).ConfigureAwait(false) ?? lastError;
                     session = null;
                 }
-                session ??= new PrintSession(prepared.Printer, Options.Clock, Options.Platform);
+                session ??= new PrintSession(prepared.Printer, Options.Clock, Options.Platform, Options.Settings);
                 if (session.Add(prepared.Print, ct) is { } error)
                 {
                     prepared.Data.Abort();

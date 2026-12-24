@@ -32,8 +32,11 @@ internal static class SimpleView
     /// <summary>Gilt die einfache Ansicht?</summary>
     public static bool IsSimple(PlaketteSettings settings) => settings?.ViewMode == ViewMode.Simple;
 
-    /// <summary>Zeigt die Navigation die Seite in der Ansicht?</summary>
-    public static bool ShowsPage(string slug, bool simple) => !simple || !HiddenPages.Contains(slug);
+    /// <summary>
+    /// Zeigt die Navigation die Seite in der Ansicht? Mit einer eingerichteten Setzerei (<paramref name="server"/>) bleibt die Bibliothek
+    /// auch in der einfachen Ansicht, als schlichte Liste der gemeinsamen Vorlagen.
+    /// </summary>
+    public static bool ShowsPage(string slug, bool simple, bool server = false) => !simple || !HiddenPages.Contains(slug) || server && slug == "bibliothek";
 
     /// <summary>Zeigt der Werkzeugkasten das Werkzeug in der Ansicht?</summary>
     public static bool ShowsTool(ItemKind kind, bool simple) => !simple || Tools.Contains(kind);

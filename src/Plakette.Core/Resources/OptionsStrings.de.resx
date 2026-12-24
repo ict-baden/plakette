@@ -565,7 +565,7 @@ Das Testetikett prüft die Verbindung. Der Standarddrucker gilt, wenn kein ander
   <data name="Options_Help_privacy_Body" xml:space="preserve">
     <value>Plakette arbeitet offline und sendet von sich aus nichts: keine Telemetrie, keine Nutzungsstatistik, kein Lizenzserver, kein Konto.
 
-• Verbindungen gehen nur zu dem, was Sie eingerichtet haben oder starten: Drucker (Drucken, Zustand, Druckersuche, wenn Sie sie starten), Datenbankserver Ihrer Etiketten, Ziele von Formularaktionen, Links, die Sie öffnen, und die Versionsabfrage, wenn Sie sie einschalten.
+• Verbindungen gehen nur zu dem, was Sie eingerichtet haben oder starten: Drucker (Drucken, Zustand, Druckersuche, wenn Sie sie starten), Datenbankserver Ihrer Etiketten, Ziele von Formularaktionen, eine Setzerei (Etikettenserver), wenn Sie sich mit einer verbinden, Links, die Sie öffnen, und die Versionsabfrage, wenn Sie sie einschalten.
 • Die Versionsabfrage sendet eine HTTPS-Anfrage ohne Daten über Sie oder den Rechner; sie lädt und installiert nie etwas.
 • Einstellungen, zuletzt verwendete Dateien und Fensterpositionen bleiben in Ihrem Benutzerordner; Vorschaubilder zuletzt verwendeter Etiketten liegen lokal.
 • Geheime Werte schützt das System (Windows DPAPI, macOS-Schlüsselbund, Linux Secret Service); sie erscheinen nie in Etiketten, Protokollen oder Meldungen. Ohne Schlüsselbund unter Linux liegen sie in einer Datei, die nur Ihr Konto lesen kann, und Plakette sagt das.</value>
@@ -1169,5 +1169,11 @@ Die Seite Info zeigt Version, Lizenzen und geladene Module. Technischer Support 
   </data>
   <data name="Options_Start_WelcomeTextSimple" xml:space="preserve">
     <value>Legen Sie ein neues Etikett an oder öffnen Sie ein gespeichertes. F1 öffnet die Hilfe.</value>
+  </data>
+  <data name="Options_Field_ServerUrl" xml:space="preserve">
+    <value>Server der Setzerei</value>
+  </data>
+  <data name="Options_Field_ServerDisabled" xml:space="preserve">
+    <value>Verbindung zu einer Setzerei abgeschaltet</value>
   </data>
 </root>

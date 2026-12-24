@@ -191,6 +191,7 @@ public static class StockCatalogFile
         var bytes = new UTF8Encoding(false).GetBytes(Serialize(document));
         try
         {
+            Library.ServerFiles.RefuseWrite(path);
             if (Path.GetDirectoryName(Path.GetFullPath(path)) is { Length: > 0 } folder) Directory.CreateDirectory(folder);
             AtomicFile.Write(path, bytes, ownerOnly: false);
         }

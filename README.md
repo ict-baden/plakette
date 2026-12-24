@@ -8,7 +8,7 @@
   <img alt="Linux x64 and arm64" src="https://img.shields.io/badge/Linux-x64%20%7C%20arm64-E95420?logo=linux&logoColor=white">
   <img alt="macOS 13 or later, Apple Silicon and Intel" src="https://img.shields.io/badge/macOS-13%2B-111111?logo=apple&logoColor=white">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white">
-  <img alt="No telemetry – data goes only to the printers, data sources and form targets you set up" src="https://img.shields.io/badge/Data-stays%20local-2E7D32">
+  <img alt="No telemetry – data goes only to the printers, data sources, form targets and label server you set up" src="https://img.shields.io/badge/Data-stays%20local-2E7D32">
   <img alt="User interface in English, German, Spanish, French and Chinese" src="https://img.shields.io/badge/UI-en%20%7C%20de%20%7C%20es%20%7C%20fr%20%7C%20zh--Hans-6B7280">
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/Licence-MIT-blue"></a>
   <a href="https://github.com/ict-baden/plakette/actions/workflows/build.yml"><img alt="Build" src="https://github.com/ict-baden/plakette/actions/workflows/build.yml/badge.svg"></a>
@@ -113,7 +113,7 @@
   </tr>
   <tr>
     <td valign="top"><b>Forms and print station</b><br>Operator screens with fields, lists, database search and a label preview; a print station that shows only the released templates. <code>--form-only</code> starts just the form, without the main window – with a desktop shortcut from the page <i>Forms</i></td>
-    <td valign="top"><b>Template library</b><br>Labels with versions, check-in and check-out, approval and a recycle bin – in a folder on this computer or on a network drive</td>
+    <td valign="top"><b>Template library</b><br>Labels with versions, check-in and check-out, approval and a recycle bin – in a folder on this computer or on a network drive, no server needed. Plakette can also connect to a label server, <i>Setzerei</i>; that server is not available yet. <a href="docs/usage.md#library">Library →</a> · <a href="docs/server.md">Label server →</a></td>
   </tr>
   <tr>
     <td valign="top"><b>Production and automation</b><br>A hash-chained print log with reprints and reasons, approvals, read-only operator mode, hotfolders, job files and a local print API for other programs</td>
@@ -135,19 +135,19 @@
   </tr>
 </table>
 
-**① Download** – the current version is **Plakette 1.7.0**, the release marked [**Latest**](https://github.com/ict-baden/plakette/releases/latest) under *Releases* on the right of the repository page. Its file names carry the version; only `Plakette.exe` keeps its name, so [`releases/latest/download/Plakette.exe`](https://github.com/ict-baden/plakette/releases/latest/download/Plakette.exe) always delivers the current version:
+**① Download** – the current version is **Plakette 1.8.0**, the release marked [**Latest**](https://github.com/ict-baden/plakette/releases/latest) under *Releases* on the right of the repository page. Its file names carry the version; only `Plakette.exe` keeps its name, so [`releases/latest/download/Plakette.exe`](https://github.com/ict-baden/plakette/releases/latest/download/Plakette.exe) always delivers the current version:
 
 | File | What it is |
 |---|---|
-| [`Plakette-1.7.0-x64.msi`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/Plakette-1.7.0-x64.msi) | Installer for all users, Start menu entry, file type `.plakette`; .NET included. Silent: `msiexec /i Plakette-1.7.0-x64.msi /qn`. |
-| [`Plakette.exe`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/Plakette.exe) | A single file that runs without installation; .NET included. |
-| [`Plakette-1.7.0-win-x64-framework.zip`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/Plakette-1.7.0-win-x64-framework.zip) | Small variant; needs the .NET 10 Runtime. |
-| [`plakette_1.7.0_amd64.deb`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/plakette_1.7.0_amd64.deb) | Linux package for Debian and Ubuntu (x64): `sudo apt install ./plakette_1.7.0_amd64.deb`. |
-| [`Plakette-1.7.0-linux-x64.tar.gz`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/Plakette-1.7.0-linux-x64.tar.gz), [`Plakette-1.7.0-linux-arm64.tar.gz`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/Plakette-1.7.0-linux-arm64.tar.gz) | Linux, any distribution with glibc 2.34 or later (Ubuntu 22.04, Debian 12 and newer): unpack and run `plakette/install.sh` (per user, no root). |
-| [`Plakette-1.7.0-macos-arm64.zip`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/Plakette-1.7.0-macos-arm64.zip), [`Plakette-1.7.0-macos-x64.zip`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/Plakette-1.7.0-macos-x64.zip) | `Plakette.app` for Apple Silicon or Intel Macs. If it is not notarised, allow it once under *System Settings › Privacy & Security › Open Anyway* ([how](docs/installation.md#macos)). |
-| [`Plakette-1.7.0-policies.zip`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/Plakette-1.7.0-policies.zip) | Policy templates for administrators (ADMX/ADML, `defaults.json`, `policies.json`). |
+| [`Plakette-1.8.0-x64.msi`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/Plakette-1.8.0-x64.msi) | Installer for all users, Start menu entry, file type `.plakette`; .NET included. Silent: `msiexec /i Plakette-1.8.0-x64.msi /qn`. |
+| [`Plakette.exe`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/Plakette.exe) | A single file that runs without installation; .NET included. |
+| [`Plakette-1.8.0-win-x64-framework.zip`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/Plakette-1.8.0-win-x64-framework.zip) | Small variant; needs the .NET 10 Runtime. |
+| [`plakette_1.8.0_amd64.deb`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/plakette_1.8.0_amd64.deb) | Linux package for Debian and Ubuntu (x64): `sudo apt install ./plakette_1.8.0_amd64.deb`. |
+| [`Plakette-1.8.0-linux-x64.tar.gz`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/Plakette-1.8.0-linux-x64.tar.gz), [`Plakette-1.8.0-linux-arm64.tar.gz`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/Plakette-1.8.0-linux-arm64.tar.gz) | Linux, any distribution with glibc 2.34 or later (Ubuntu 22.04, Debian 12 and newer): unpack and run `plakette/install.sh` (per user, no root). |
+| [`Plakette-1.8.0-macos-arm64.zip`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/Plakette-1.8.0-macos-arm64.zip), [`Plakette-1.8.0-macos-x64.zip`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/Plakette-1.8.0-macos-x64.zip) | `Plakette.app` for Apple Silicon or Intel Macs. If it is not notarised, allow it once under *System Settings › Privacy & Security › Open Anyway* ([how](docs/installation.md#macos)). |
+| [`Plakette-1.8.0-policies.zip`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/Plakette-1.8.0-policies.zip) | Policy templates for administrators (ADMX/ADML, `defaults.json`, `policies.json`). |
 
-Checksums of all files: [`SHA256SUMS.txt`](https://github.com/ict-baden/plakette/releases/download/v1.7.0/SHA256SUMS.txt); the files also carry a GitHub build attestation (`gh attestation verify <file> -R ict-baden/plakette`). The release notes say whether the Windows files are code-signed – without a signature, SmartScreen shows *Windows protected your PC* on the first start; *More info* › *Run anyway* starts it after you have checked the checksum ([how](docs/installation.md#checking-a-download)). What changed: [CHANGELOG](CHANGELOG.md).
+Checksums of all files: [`SHA256SUMS.txt`](https://github.com/ict-baden/plakette/releases/download/v1.8.0/SHA256SUMS.txt); the files also carry a GitHub build attestation (`gh attestation verify <file> -R ict-baden/plakette`). The release notes say whether the Windows files are code-signed – without a signature, SmartScreen shows *Windows protected your PC* on the first start; *More info* › *Run anyway* starts it after you have checked the checksum ([how](docs/installation.md#checking-a-download)). What changed: [CHANGELOG](CHANGELOG.md).
 
 <details>
 <summary><b>Newest build from <code>main</code></b> (pre-release <i>latest</i>, for trying out changes, not for distribution)</summary>
@@ -263,7 +263,7 @@ Invalid content – a wrong check digit, a letter in an EAN, a lowercase letter 
   </tr>
   <tr>
     <td valign="top"><a href="docs/how-it-works.md"><b>How it works</b></a><br><sub>From the label to the printer: units, layout, preview, label data, printer data, the ways to print</sub></td>
-    <td valign="top"><a href="docs/data-and-privacy.md"><b>Data &amp; privacy</b></a><br><sub>What is stored where, which connections Plakette makes (only to the printers, data sources and form targets you set up, and the optional version check), removing everything</sub></td>
+    <td valign="top"><a href="docs/data-and-privacy.md"><b>Data &amp; privacy</b></a><br><sub>What is stored where, which connections Plakette makes (only to the printers, data sources and form targets you set up, a label server if you enter one, and the optional version check), removing everything</sub></td>
   </tr>
   <tr>
     <td valign="top"><a href="docs/limitations.md"><b>Limitations</b></a><br><sub>What Plakette does not do yet or does differently from the printer, and how it reads what the printer manuals leave open</sub></td>
@@ -272,6 +272,10 @@ Invalid content – a wrong check digit, a letter in an EAN, a lowercase letter 
   <tr>
     <td valign="top"><a href="docs/development.md"><b>Development</b></a><br><sub>Building with .NET 10, tests and golden files, screenshots, language files, architecture (<a href="docs/architecture-platforms.md">platforms</a>, <a href="docs/platform-linux.md">CUPS on Linux and macOS</a>), CI and releases</sub></td>
     <td valign="top"><a href="CONTRIBUTING.md"><b>Contributing</b></a><br><sub>Rules for changes, the clean-room principle and the DCO sign-off</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="docs/server.md"><b>Working with a Setzerei</b></a><br><sub>For the optional label server, which is not available yet: what goes where, connect, shared templates, working offline, printing through the server, links from the browser; address, network and policies for administrators</sub></td>
+    <td valign="top"></td>
   </tr>
 </table>
 

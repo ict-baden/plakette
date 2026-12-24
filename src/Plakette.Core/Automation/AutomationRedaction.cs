@@ -65,7 +65,7 @@ public static partial class AutomationRedaction
     /// <summary>
     /// Einstellungen für die KI (z. B. <c>plakette_status</c>): ohne Druck-API, ohne Namen der geheimen Werte, ohne Proxy-Benutzer
     /// und Freigabe-Schlüssel, ohne SNMP-Community (bei SNMPv1/v2c das gemeinsame Geheimnis für den Zugriff auf Drucker), ohne
-    /// Hilfslinien und Fensterlage.
+    /// Hilfslinien, Fensterlage und die Adresse des Servers Setzerei.
     /// </summary>
     public static JsonObject Settings(PlaketteSettings settings)
     {
@@ -74,7 +74,7 @@ public static partial class AutomationRedaction
         foreach (var name in new[] { nameof(PlaketteSettings.SecretNames), nameof(PlaketteSettings.ProxyUser), nameof(PlaketteSettings.ApproverKeys),
                      nameof(PlaketteSettings.SnmpCommunity),
                      nameof(PlaketteSettings.Guides), nameof(PlaketteSettings.MainWindow), nameof(PlaketteSettings.Panels), nameof(PlaketteSettings.RecentFiles),
-                     nameof(PlaketteSettings.RecentFolders) })
+                     nameof(PlaketteSettings.RecentFolders), nameof(PlaketteSettings.ServerUrl) })
             node.Remove(name);
         if (node[nameof(PlaketteSettings.Production)] is JsonObject production)
             foreach (var key in production.Select(p => p.Key).Where(k => k.Equals("Api", StringComparison.OrdinalIgnoreCase)).ToList())

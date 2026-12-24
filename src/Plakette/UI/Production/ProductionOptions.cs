@@ -41,7 +41,7 @@ internal static class ProductionOptions
         Toggle(b, "ReadOnly", ProductionStrings.Production_Options_ReadOnly, ProductionStrings.Production_Options_ReadOnlyDesc,
             p => p.ReadOnly, (p, v) => p with { ReadOnly = v });
         LogFolder(state, b);
-        b.Card("", ProductionStrings.Production_Options_ApprovalList, ProductionStrings.Production_Options_ApprovalListDesc,
+        b.Card("\ue8fd", ProductionStrings.Production_Options_ApprovalList, ProductionStrings.Production_Options_ApprovalListDesc,
             b.Text("Production.ApprovalListPath", s => s.Production.ApprovalListPath, (s, v) => With(s, p => p with { ApprovalListPath = v.Trim() }),
                 ProductionStrings.Production_Options_Default, 320), Lock);
         Hotfolders(state, b);
@@ -51,19 +51,19 @@ internal static class ProductionOptions
     private static PlaketteSettings With(PlaketteSettings s, Func<ProductionSettings, ProductionSettings> change) => s with { Production = change(s.Production) };
 
     private static void Toggle(OptionsBuilder b, string name, string header, string description, Func<ProductionSettings, bool> get, Func<ProductionSettings, bool, ProductionSettings> set) =>
-        b.Card("", header, description, b.Toggle("Production." + name, s => get(s.Production), (s, v) => With(s, p => set(p, v))), Lock);
+        b.Card("\ue713", header, description, b.Toggle("Production." + name, s => get(s.Production), (s, v) => With(s, p => set(p, v))), Lock);
 
     private static void LogFolder(AppState state, OptionsBuilder b)
     {
-        var choose = OptionsBuilder.Button("", PageStrings.Page_Settings_FolderChoose, () => Ui.Run(state, async () =>
+        var choose = OptionsBuilder.Button("\ue838", PageStrings.Page_Settings_FolderChoose, () => Ui.Run(state, async () =>
         {
             if (await state.PickFolderAsync() is { } folder) state.UpdateSettings(s => With(s, p => p with { LogFolder = folder }));
         }, Strings.App_Command_ChooseFolder));
-        var reset = OptionsBuilder.Button("", OptionsStrings.Options_Folder_Reset, () => state.UpdateSettings(s => With(s, p => p with { LogFolder = "" })));
+        var reset = OptionsBuilder.Button("\ue72c", OptionsStrings.Options_Folder_Reset, () => state.UpdateSettings(s => With(s, p => p with { LogFolder = "" })));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         buttons.Children.Add(reset);
         buttons.Children.Add(choose);
-        var card = b.Card("", ProductionStrings.Production_Options_LogFolder, null, buttons, Lock);
+        var card = b.Card("\ue838", ProductionStrings.Production_Options_LogFolder, null, buttons, Lock);
         b.OnLoad(s =>
         {
             card.Description = s.Production.LogFolder.Length == 0
@@ -87,7 +87,7 @@ internal static class ProductionOptions
     private static void Hotfolders(AppState state, OptionsBuilder b)
     {
         var list = new StackPanel { Spacing = 8, MinWidth = 520 };
-        var add = OptionsBuilder.Button("", ProductionStrings.Production_Options_HotfolderAdd, () => state.UpdateSettings(s => With(s, p => p with
+        var add = OptionsBuilder.Button("\ue710", ProductionStrings.Production_Options_HotfolderAdd, () => state.UpdateSettings(s => With(s, p => p with
         {
             Hotfolders = [.. p.Hotfolders, new HotfolderDefinition { Name = string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Options_HotfolderName, p.Hotfolders.Count + 1) }],
         })));
@@ -138,9 +138,9 @@ internal static class ProductionOptions
         {
             if (printer.SelectedItem is ComboBoxItem { Tag: string id }) Change(x => x with { Printer = id });
         };
-        var remove = OptionsBuilder.Button("", ProductionStrings.Production_Options_HotfolderRemove, () => state.UpdateSettings(s => With(s, p =>
+        var remove = OptionsBuilder.Button("\ue74d", ProductionStrings.Production_Options_HotfolderRemove, () => state.UpdateSettings(s => With(s, p =>
             index < p.Hotfolders.Count ? p with { Hotfolders = p.Hotfolders.Where((_, i) => i != index).ToArray() } : p)));
-        var choose = OptionsBuilder.Button("", PageStrings.Page_Settings_FolderChoose, () => Ui.Run(state, async () =>
+        var choose = OptionsBuilder.Button("\ue838", PageStrings.Page_Settings_FolderChoose, () => Ui.Run(state, async () =>
         {
             if (await state.PickFolderAsync() is { } folder) Change(x => x with { Folder = folder });
         }, Strings.App_Command_ChooseFolder));
@@ -207,31 +207,31 @@ internal static class ProductionOptions
     private static void Api(AppState state, OptionsBuilder b)
     {
         static PlaketteSettings Api(PlaketteSettings s, Func<PrintApiSettings, PrintApiSettings> change) => With(s, p => p with { Api = change(p.Api) });
-        b.Card("", ProductionStrings.Production_Options_ApiEnabled, ProductionStrings.Production_Options_ApiEnabledDesc,
+        b.Card("\ue71b", ProductionStrings.Production_Options_ApiEnabled, ProductionStrings.Production_Options_ApiEnabledDesc,
             b.Toggle("Production.Api.Enabled", s => s.Production.Api.Enabled, (s, v) => Api(s, a => a with { Enabled = v })), Lock);
-        b.Card("", ProductionStrings.Production_Options_ApiBinding, ProductionStrings.Production_Options_ApiBindingDesc,
+        b.Card("\ue7f4", ProductionStrings.Production_Options_ApiBinding, ProductionStrings.Production_Options_ApiBindingDesc,
             b.Choice("Production.Api.Binding", [(ApiBinding.Localhost, ProductionStrings.Production_Api_BindingLocal), (ApiBinding.Lan, ProductionStrings.Production_Api_BindingLan)],
                 s => s.Production.Api.Binding, (s, v) => Api(s, a => a with { Binding = v }), 260), Lock);
-        b.Card("", ProductionStrings.Production_Options_ApiPort, null,
+        b.Card("\ue713", ProductionStrings.Production_Options_ApiPort, null,
             b.Number("Production.Api.Port", 1024, 65535, 1, "0", null, s => s.Production.Api.Port, (s, v) => Api(s, a => a with { Port = (int)Math.Round(v) })), Lock);
-        b.Card("", ProductionStrings.Production_Options_ApiTemplates, ProductionStrings.Production_Options_ApiTemplatesDesc,
+        b.Card("\ue838", ProductionStrings.Production_Options_ApiTemplates, ProductionStrings.Production_Options_ApiTemplatesDesc,
             b.Text("Production.Api.TemplateFolder", s => s.Production.Api.TemplateFolder, (s, v) => Api(s, a => a with { TemplateFolder = v.Trim() }),
                 ProductionStrings.Production_Options_ApiTemplatesRequired, 320), Lock);
         // SEC-012: HTTPS mit Zertifikat; unverschlüsselt im LAN nur ausdrücklich
-        b.Card("", ProductionStrings.Production_Options_ApiCertificate, ProductionStrings.Production_Options_ApiCertificateDesc,
+        b.Card("\ue8d7", ProductionStrings.Production_Options_ApiCertificate, ProductionStrings.Production_Options_ApiCertificateDesc,
             b.Text("Production.Api.CertificateFile", s => s.Production.Api.CertificateFile, (s, v) => Api(s, a => a with { CertificateFile = v.Trim() }), "", 320), Lock);
-        b.Card("", ProductionStrings.Production_Options_ApiInsecure, ProductionStrings.Production_Options_ApiInsecureDesc,
+        b.Card("\ue7ba", ProductionStrings.Production_Options_ApiInsecure, ProductionStrings.Production_Options_ApiInsecureDesc,
             b.Toggle("Production.Api.AllowUnencryptedLan", s => s.Production.Api.AllowUnencryptedLan, (s, v) => Api(s, a => a with { AllowUnencryptedLan = v })), Lock);
-        b.Card("", ProductionStrings.Production_Options_ApiClients, ProductionStrings.Production_Options_ApiClientsDesc,
+        b.Card("\ue7ef", ProductionStrings.Production_Options_ApiClients, ProductionStrings.Production_Options_ApiClientsDesc,
             b.Text("Production.Api.AllowedClients", s => s.Production.Api.AllowedClients, (s, v) => Api(s, a => a with { AllowedClients = v.Trim() }), "", 320), Lock);
 
         var shown = new TextBox { IsReadOnly = true, Width = 360, IsVisible = false, Tag = "Production.Api.Token" };
-        var copy = OptionsBuilder.Button("", ProductionStrings.Production_Options_ApiCopy, () => Ui.Run(state, async () =>
+        var copy = OptionsBuilder.Button("\ue8c8", ProductionStrings.Production_Options_ApiCopy, () => Ui.Run(state, async () =>
         {
             if (TopLevel.GetTopLevel(shown)?.Clipboard is { } clipboard && shown.Text is { Length: > 0 } text) await clipboard.SetTextAsync(text);
         }, ProductionStrings.Production_Options_ApiCopy));
         copy.IsVisible = false;
-        var create = OptionsBuilder.Button("", ProductionStrings.Production_Options_ApiNewToken, () =>
+        var create = OptionsBuilder.Button("\ue8d7", ProductionStrings.Production_Options_ApiNewToken, () =>
         {
             string token = ApiToken.Create();
             state.UpdateSettings(s => Api(s, a => a with { TokenHash = ApiToken.Hash(token) }));

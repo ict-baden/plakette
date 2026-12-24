@@ -47,6 +47,20 @@ public sealed class PlatformTests
     }
 
     [Fact]
+    public void Fehlt_die_Bibliothek_eines_bekannten_Systems_nennt_die_Meldung_beides()
+    {
+        var system = OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsLinux() ? "Linux" : "macOS";
+
+        var platform = PlakettePlatform.Discover("Plakette.Platform.Fehlt");
+
+        Assert.Equal(system, platform.Name);
+        Assert.False(platform.Printers.IsSupported);
+        Assert.Contains($"„Plakette.Platform.Fehlt“ für {system}", platform.Printers.UnsupportedReason);
+        // Ein wirklich unbekanntes System heißt weiter so
+        Assert.Equal("unbekanntes System", PlakettePlatform.Discover(null).Name);
+    }
+
+    [Fact]
     public void Linux_und_macOS_fragen_CUPS_ohne_Ausnahme()
     {
         // Mit den echten Befehlen: Auf einem System ohne CUPS (z. B. Windows) nicht unterstützt mit Grund, sonst eine Liste

@@ -47,7 +47,7 @@ public sealed class MachineFileTrustTests
         Assert.NotNull(MachineFileTrust.UnixProblem(mode644, currentUserCanWrite: true, isRoot: false));
     }
 
-    [Fact]
+    [NotRootFact]
     public void Vom_Benutzer_angelegte_Richtlinie_wird_uebergangen_und_gemeldet()
     {
         using var temp = new TempFolder();

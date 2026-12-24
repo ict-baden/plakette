@@ -18,12 +18,13 @@ internal sealed class InputCard
 {
     private readonly TextBlock _error;
     private readonly StackPanel _text;
+    private readonly object? _own;
     private object? _initial;
 
     private InputCard(Variable variable, Control editor, string header, string? description, string glyph, object? initial)
     {
         Variable = variable;
-        _initial = initial;
+        _initial = _own = initial;
         Editor = editor;
         Header = header;
 
@@ -83,6 +84,22 @@ internal sealed class InputCard
 
     /// <summary>Hat jemand den Wert gegenüber dem Standardwert beim Anlegen der Karte bzw. der gezeigten nächsten Nummer geändert?</summary>
     public bool IsModified => TextBox is { } box ? (box.Text ?? "") != (string?)_initial : !Equals(StartBox?.Value, _initial);
+
+    /// <summary>
+    /// Setzt die Vorgabe von außen (der Server merkt sich letzte Werte); null = wieder die der Vorlage. Was jemand eingegeben hat, bleibt.
+    /// Karten, die eine nächste Nummer zeigen (<see cref="ShowsNext"/>), bekommen auch die des Servers über <see cref="ShowNext"/>.
+    /// </summary>
+    public void SetDefault(string? value)
+    {
+        if (ShowsNext) return;
+        object? next = value is null ? _own : TextBox is not null ? value
+            : long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? (decimal?)number : _own;
+        bool modified = IsModified;
+        _initial = next;
+        if (modified) return;
+        if (TextBox is { } box) box.Text = (string?)next ?? "";
+        else if (StartBox is { } start) start.Value = (decimal?)next;
+    }
 
     /// <summary>
     /// Karte eines Zählers, der seinen letzten Wert merkt: Sie zeigt die nächste Nummer (<see cref="ShowNext"/>), und nur eine andere, die
@@ -174,6 +191,7 @@ internal sealed class InputCard
             {
                 if (choices.SelectedItem is string chosen) box.Text = chosen;
             };
+            box.TextChanged += (_, _) => choices.SelectedItem = prompt.Choices.FirstOrDefault(c => c == box.Text);
             AutomationProperties.SetName(choices, prompt.Name);
             if (prompt.ChoicesOnly)
             {

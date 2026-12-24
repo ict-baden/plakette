@@ -76,6 +76,10 @@
       <string id="LibraryFolders_Help">Ordner der Vorlagenbibliotheken (lokal oder UNC), durch Komma getrennt; die erste ist die Standardbibliothek (library.folders).</string>
       <string id="LibraryRequireCheckOut">Vorlagen erst nach dem Auschecken bearbeiten</string>
       <string id="LibraryRequireCheckOut_Help">Aktiviert: Vorlagen einer Bibliothek öffnen schreibgeschützt, bis sie ausgecheckt sind (library.requireCheckOut).</string>
+      <string id="ServerUrl">Setzerei: Adresse des Servers</string>
+      <string id="ServerUrl_Help">Adresse des Label-Print-Servers Setzerei wie im Browser, z. B. https://etiketten.example (server.url). Nur https; Benutzer können sie nicht ändern. Jeder meldet sich mit seinem eigenen Konto an, eine Richtlinie legt die Anmeldung nie fest. Ohne einen solchen Server bleibt die Einstellung „Nicht konfiguriert“: Plakette ist auch ohne ihn vollständig.</string>
+      <string id="ServerDisabled">Setzerei: keine Verbindung zu einem Server</string>
+      <string id="ServerDisabled_Help">Aktiviert: Plakette bietet keine Verbindung zu einer Setzerei an und fragt nie eine (server.disabled).</string>
       <string id="FormActionsStartPrograms">Formulare: Programme starten</string>
       <string id="FormActionsStartPrograms_Help">Formularaktionen, die Programme starten oder Dokumente öffnen: Bediener fragen, erlauben oder nie.</string>
       <string id="FormActionsWriteFiles">Formulare: Dateien schreiben</string>
@@ -110,6 +114,7 @@
       <string id="Supported03">Plakette 1.0 oder neuer</string>
       <string id="Supported12">Plakette 1.2 oder neuer</string>
       <string id="Supported16">Plakette 1.6 oder neuer</string>
+      <string id="Supported18">Plakette 1.8 oder neuer</string>
       <string id="Cat_Ai">KI-Assistenten</string>
       <string id="AiEnabled">KI-Assistenten (MCP)</string>
       <string id="AiEnabled_Help">Aktiviert oder nicht konfiguriert: KI-Assistenten wie Claude Code dürfen Plakette über den MCP-Server (Plakette.exe mcp) bedienen, im Rahmen der übrigen KI-Richtlinien (ai.enabled, standardmäßig ein). Deaktiviert: Jedes KI-Werkzeug antwortet „von der Organisation abgeschaltet“, und die App nimmt keine Live-Verbindung an. Die Schalter sind Leitplanken, keine Sicherheitsgrenze: Ein Assistent, der Programme starten darf, kann auch die Befehlszeile aufrufen.</string>
@@ -151,6 +156,7 @@
       <presentation id="CompanyStockCatalog"><textBox refId="CompanyStockCatalog"><label>Pfad</label></textBox></presentation>
       <presentation id="OperatorMode"><dropdownList refId="OperatorMode" defaultItem="0">Betriebsart</dropdownList></presentation>
       <presentation id="LibraryFolders"><textBox refId="LibraryFolders"><label>Wert</label></textBox></presentation>
+      <presentation id="ServerUrl"><textBox refId="ServerUrl"><label>Adresse</label></textBox></presentation>
       <presentation id="DataSourcesFile"><textBox refId="DataSourcesFile"><label>Wert</label></textBox></presentation>
       <presentation id="FormActionsStartPrograms"><dropdownList refId="FormActionsStartPrograms" defaultItem="0">Formulare: Programme starten</dropdownList></presentation>
       <presentation id="FormActionsWriteFiles"><dropdownList refId="FormActionsWriteFiles" defaultItem="0">Formulare: Dateien schreiben</dropdownList></presentation>

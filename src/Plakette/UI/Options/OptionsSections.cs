@@ -47,6 +47,8 @@ internal sealed partial class OptionsSections
         BuildSecrets();
         // B14: Bibliothek und Betrieb (UI/Library/LibraryOptions.cs)
         Library.LibraryOptions.Build(_b, _state);
+        // Verbindung zur Setzerei (UI/Server/ServerOptions.cs)
+        Server.ServerOptions.Build(_b, _state);
         BuildAdministration();
     }
 
@@ -75,7 +77,7 @@ internal sealed partial class OptionsSections
                 (AccentPreference.Plakette, OptionsStrings.Options_Accent_Plakette)],
                 s => s.Accent, (s, v) => s with { Accent = v }), nameof(PlaketteSettings.Accent));
         // Einfache Ansicht (wie der Schalter unten links; wirkt sofort)
-        _b.Card("", OptionsStrings.Options_Field_ViewMode, OptionsStrings.Options_Desc_ViewMode,
+        _b.Card("\ue7f4", OptionsStrings.Options_Field_ViewMode, OptionsStrings.Options_Desc_ViewMode,
             _b.Choice(nameof(PlaketteSettings.ViewMode), [(ViewMode.Full, OptionsStrings.Options_View_FullTitle),
                 (ViewMode.Simple, OptionsStrings.Options_View_SimpleTitle)],
                 s => s.ViewMode, (s, v) => s with { ViewMode = v }), nameof(PlaketteSettings.ViewMode));
@@ -362,7 +364,7 @@ internal sealed partial class OptionsSections
         _b.Card("", OptionsStrings.Options_Field_AllowStoreInPrinter, OptionsStrings.Options_Desc_AllowStoreInPrinter,
             _b.Toggle(nameof(PlaketteSettings.AllowStoreInPrinter), s => s.AllowStoreInPrinter, (s, v) => s with { AllowStoreInPrinter = v }),
             nameof(PlaketteSettings.AllowStoreInPrinter));
-        _b.Card("", OptionsStrings.Options_Field_TestLabelBranding, OptionsStrings.Options_Desc_TestLabelBranding,
+        _b.Card("\ue8b9", OptionsStrings.Options_Field_TestLabelBranding, OptionsStrings.Options_Desc_TestLabelBranding,
             _b.Toggle(nameof(PlaketteSettings.TestLabelBranding), s => s.TestLabelBranding, (s, v) => s with { TestLabelBranding = v }),
             nameof(PlaketteSettings.TestLabelBranding));
     }
@@ -387,7 +389,7 @@ internal sealed partial class OptionsSections
                 _state.RequestPage("start");
             }), nameof(PlaketteSettings.FirstRunDone));
         // Einfache Ansicht: die Abfrage beim Start wieder anzeigen (an) bzw. nicht mehr (aus = „Nicht mehr anzeigen“)
-        _b.Card("", OptionsStrings.Options_Field_HideViewModePrompt, OptionsStrings.Options_Desc_HideViewModePrompt,
+        _b.Card("\ue946", OptionsStrings.Options_Field_HideViewModePrompt, OptionsStrings.Options_Desc_HideViewModePrompt,
             _b.Toggle(nameof(PlaketteSettings.HideViewModePrompt), s => !s.HideViewModePrompt, (s, v) => s with { HideViewModePrompt = !v }),
             nameof(PlaketteSettings.HideViewModePrompt));
     }

@@ -23,17 +23,17 @@ internal static class StartCards
     {
         host.Children.Add(new SettingCard
         {
-            Glyph = "",
+            Glyph = "\ue838",
             Header = LibraryStrings.Library_Start_Open,
             Description = LibraryStrings.Library_Start_OpenText,
-            Content = OptionsBuilder.Button("", LibraryStrings.Library_Start_OpenButton, () => state.RequestPage("bibliothek")),
+            Content = OptionsBuilder.Button("\ue838", LibraryStrings.Library_Start_OpenButton, () => state.RequestPage("bibliothek")),
         });
         host.Children.Add(new SettingCard
         {
-            Glyph = "",
+            Glyph = "\ue8e5",
             Header = LibraryStrings.Library_Start_Migrate,
             Description = LibraryStrings.Library_Start_MigrateText,
-            Content = OptionsBuilder.Button("", LibraryStrings.Library_Start_MigrateButton, () => Ui.Run(state, () => MigrationDialog.ShowAsync(page, state), LibraryStrings.Library_Start_Migrate)),
+            Content = OptionsBuilder.Button("\ue8e5", LibraryStrings.Library_Start_MigrateButton, () => Ui.Run(state, () => MigrationDialog.ShowAsync(page, state), LibraryStrings.Library_Start_Migrate)),
         });
     }
 }
@@ -67,7 +67,7 @@ internal static class MigrationDialog
         summary.Text = extensions.Count == 0 ? LibraryStrings.Library_Cli_NoImporters
             : string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_Importers, string.Join(", ", extensions));
 
-        var pick = OptionsBuilder.Button("", LibraryStrings.Library_Migrate_Pick, () => Ui.Run(state, async () =>
+        var pick = OptionsBuilder.Button("\ue838", LibraryStrings.Library_Migrate_Pick, () => Ui.Run(state, async () =>
         {
             if (await pickFolder() is { } folder) source.Text = folder;
         }, LibraryStrings.Library_Migrate_Pick));

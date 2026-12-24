@@ -150,6 +150,8 @@ internal sealed partial record StartOptions(AppMode Mode, string? FilePath = nul
     public static StartOptions Parse(string[] args)
     {
         if (args.Length == 0) return new(AppMode.Normal);
+        // Verweis aus dem Browser (plakette:open?…) vor allem anderen: Er ist fremde Eingabe und nie eine Datei oder Option
+        if (Services.Server.ServerLink.IsCall(args)) return ParseLink(args);
         var first = args[0].Trim();
         if (args.Length == 1 && first.Equals("--demo", StringComparison.OrdinalIgnoreCase)) return new(AppMode.Demo);
         // Ältere macOS-Versionen hängen beim Start aus dem Finder eine Prozess-Kennung an

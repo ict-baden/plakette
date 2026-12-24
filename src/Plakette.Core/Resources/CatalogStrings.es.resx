@@ -8,6 +8,12 @@
   <!-- Spanisch (es): maschinell vorübersetzt (Claude, 2026-11-28), Fachbegriffe nach docs/glossary.csv.
        NOCH NICHT GEGENGELESEN – vor dem ersten öffentlichen Release liest ein Muttersprachler jede Zeile gegen.
        Schlüssel und Platzhalter wie in der englischen Datei; LocalizationTests prüft beides. -->
+  <data name="Catalog_Check_HideList" xml:space="preserve">
+    <value>Ocultar los avisos</value>
+  </data>
+  <data name="Catalog_Check_ShowList" xml:space="preserve">
+    <value>Mostrar los avisos</value>
+  </data>
   <data name="Catalog_Unit_Cm" xml:space="preserve">
     <value>cm</value>
   </data>

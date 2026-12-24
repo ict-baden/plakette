@@ -9,7 +9,8 @@ namespace Plakette.Core.Platform;
 /// Die Plattform, mit der Plakette gerade läuft. Die App setzt sie beim Start mit <see cref="Use"/> (empfohlen, ohne
 /// Reflexion). Ist keine gesetzt, sucht <see cref="Current"/> beim ersten Zugriff die zum laufenden System passende
 /// Assembly (Plakette.Platform.Windows, .Linux oder .MacOS) und nimmt den Typ aus ihrem
-/// <see cref="PlakettePlatformAttribute"/>. Fehlt sie, gilt <see cref="UnsupportedPlatform"/>.
+/// <see cref="PlakettePlatformAttribute"/>. Fehlt sie, gilt <see cref="UnsupportedPlatform"/>, der System und fehlende
+/// Bibliothek nennt.
 /// </summary>
 public static class PlakettePlatform
 {
@@ -25,7 +26,7 @@ public static class PlakettePlatform
             if (current is not null) return current;
             lock (Gate)
             {
-                s_current ??= Discover() ?? new UnsupportedPlatform();
+                s_current ??= Discover(AssemblyNameForThisOs());
                 return s_current;
             }
         }
@@ -44,11 +45,17 @@ public static class PlakettePlatform
         : OperatingSystem.IsMacOS() ? "Plakette.Platform.MacOS"
         : null;
 
+    /// <summary>Die Anbindung aus <paramref name="library"/>; fehlt sie, eine ohne Warteschlangen, die sagt, was fehlt.</summary>
+    internal static IPlatform Discover(string? library) =>
+        library is null || OsName() is not { } system ? new UnsupportedPlatform() : Load(library) ?? UnsupportedPlatform.WithoutLibrary(system, library);
+
+    /// <summary>Name des laufenden Systems, wie ihn auch die Anbindungen tragen; null bei einem unbekannten.</summary>
+    private static string? OsName() =>
+        OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsLinux() ? "Linux" : OperatingSystem.IsMacOS() ? "macOS" : null;
+
     [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Plattform-Typ ist per Attribut referenziert und wird von der App ohnehin über Use gesetzt.")]
-    private static IPlatform? Discover()
+    private static IPlatform? Load(string name)
     {
-        string? name = AssemblyNameForThisOs();
-        if (name is null) return null;
         try
         {
             var assembly = Assembly.Load(new AssemblyName(name));

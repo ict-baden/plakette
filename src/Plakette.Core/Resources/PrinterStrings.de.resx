@@ -20,6 +20,9 @@
   <data name="Printers_None" xml:space="preserve">
     <value>Kein Drucker</value>
   </data>
+  <data name="Printers_Platform_LibraryMissing" xml:space="preserve">
+    <value>Drucken über System-Warteschlangen geht nicht: Zu diesem Programm gehört die Bibliothek „{1}“ für {0}, sie fehlt oder lässt sich nicht laden. Installieren Sie Plakette für {0} neu.</value>
+  </data>
   <data name="Printers_Platform_Unsupported" xml:space="preserve">
     <value>Drucken über System-Warteschlangen ist unter {0} nicht verfügbar.</value>
   </data>

@@ -7,6 +7,7 @@ using Plakette.Core.Platform;
 using Plakette.Core.Printing;
 using Plakette.Core.Printing.Languages;
 using Plakette.Core.Resources;
+using Plakette.Core.Settings;
 using Plakette.Core.Zpl;
 
 namespace Plakette.Core.Production;
@@ -25,16 +26,18 @@ public static class RawPrinting
     /// <paramref name="language"/> und <paramref name="labelLanguage"/> (Spezifikation 0.3 §4.2): Sprache der Daten und Bindung
     /// ihres Etiketts (<see cref="PrintRoute.Language"/>, <see cref="PrintRoute.LabelLanguage"/>) – die Daten gehen nur an einen
     /// Drucker bzw. ein Gruppenmitglied dieser Sprache, die Statusabfrage nimmt ihr Protokoll; null = unbekannt.
+    /// <paramref name="settings"/>: geltende Einstellungen (Druckersperren, Funktionsschalter, Mitglieder von Gruppen,
+    /// Statusabfrage); null = die des Programms (<see cref="PrintGate.CurrentSettings"/>).
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> wurde abgebrochen.</exception>
     public static Task<PrintResult> SendAsync(byte[] data, int labels, PrinterDefinition printer, Func<IPlatform> platform, CancellationToken ct,
-        bool? checkStatus = null, PrinterLanguage? language = null, PrinterLanguage? labelLanguage = null)
+        bool? checkStatus = null, PrinterLanguage? language = null, PrinterLanguage? labelLanguage = null, PlaketteSettings? settings = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(printer);
         ArgumentNullException.ThrowIfNull(platform);
         return PrintGate.SendAsync(printer, data, labels,
-            new PrintRoute { Platform = platform, CheckStatus = checkStatus, Language = language, LabelLanguage = labelLanguage }, ct);
+            new PrintRoute { Platform = platform, CheckStatus = checkStatus, Language = language, LabelLanguage = labelLanguage, Settings = settings }, ct);
     }
 
     internal static PrintResult Failed(string printerName, string reason) =>
@@ -231,7 +234,14 @@ public static class Reprint
 /// Sitzungsdruck (Kapitel 14 DR-011): mehrere Aufträge für denselben Drucker sammeln und in einer Sendung schicken
 /// (Hotfolder, Druck-API). Jeder Auftrag wird wie im Druckdienst geprüft und erzeugt und einzeln protokolliert.
 /// </summary>
-public sealed class PrintSession(PrinterDefinition printer, IClock clock, Func<IPlatform> platform)
+/// <param name="printer">Der Drucker der Sitzung.</param>
+/// <param name="clock">Die Uhr der Aufträge.</param>
+/// <param name="platform">Plattform für System-Warteschlangen.</param>
+/// <param name="settings">
+/// Einstellungen, deren Sperren zusätzlich zu denen des Programms (<see cref="PrintGate.CurrentSettings"/>) gelten: gesperrte
+/// Drucker, abgeschaltete Funktionen und Druckwege; null = nur die des Programms.
+/// </param>
+public sealed class PrintSession(PrinterDefinition printer, IClock clock, Func<IPlatform> platform, PlaketteSettings? settings = null)
 {
     private readonly List<(PrintJob Job, byte[] Data, IReadOnlyList<Devices.Profiles.PrintWarning> Warnings)> _jobs = [];
     private readonly HashSet<PrinterLanguage> _bound = [];
@@ -269,8 +279,9 @@ public sealed class PrintSession(PrinterDefinition printer, IClock clock, Func<I
         string name = string.IsNullOrWhiteSpace(Printer.Name) ? Printer.Address ?? "" : Printer.Name;
         // SEC-006: abgeschaltete Funktionen und Store gelten auch hier; die Rückfragen entfallen, weil Druck-API und Hotfolder
         // Vorlagen nur aus dem vom Administrator eingestellten Vorlagenordner nehmen (PrintConfirmations.TrustedSource)
-        if (job.Document is not null && PrintGate.Forbidden(job.Document, job.Settings) is { } forbidden) return Format(PrintStrings.Print_Service_Failed, name, forbidden);
-        if (PrintGate.Blocked(Printer, new PrintRoute { Platform = platform }) is { } blocked) return Format(PrintStrings.Print_Service_Failed, name, blocked);
+        if (job.Document is not null && (PrintGate.Forbidden(job.Document, job.Settings, settings) ?? PrintGate.Forbidden(job.Document, job.Settings)) is { } forbidden)
+            return Format(PrintStrings.Print_Service_Failed, name, forbidden);
+        if (PrintGate.Blocked(Printer, new PrintRoute { Platform = platform, Settings = settings }) is { } blocked) return Format(PrintStrings.Print_Service_Failed, name, blocked);
         if (monitor?.Check(job, Printer) is { } refused) return Format(PrintStrings.Print_Service_Failed, name, refused);
         // Spezifikation 0.3 §4.2: nie zwei Sprachen in einer Sendung (der Aufrufer beginnt dafür eine neue Sitzung, Fits)
         if (Language is { } collected && job.Document is { } document && PrinterLanguages.Resolve(document, Printer) is var other && other != collected)
@@ -322,7 +333,7 @@ public sealed class PrintSession(PrinterDefinition printer, IClock clock, Func<I
         try
         {
             // Spezifikation 0.3 §4.2: Statusabfrage und Gruppenmitglieder nach der Sprache der Daten, nicht der des Druckers
-            result = await RawPrinting.SendAsync(all, Labels, Printer, platform, ct, null, Language, _bound.Count == 1 ? _bound.First() : null).ConfigureAwait(false);
+            result = await RawPrinting.SendAsync(all, Labels, Printer, platform, ct, null, Language, _bound.Count == 1 ? _bound.First() : null, settings).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

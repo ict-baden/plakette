@@ -58,7 +58,7 @@ internal sealed class DocumentTabs : DockPanel
     private Border Tab(DocumentTab tab)
     {
         bool active = ReferenceEquals(tab, _state.ActiveTab);
-        string name = _state.TabName(tab) + (_state.TabDirty(tab) ? " *" : "");
+        string name = _state.TabName(tab) + (_state.TabUnsaved(tab) ? " *" : "");
         var text = new TextBlock { Text = name, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 180, TextTrimming = TextTrimming.CharacterEllipsis };
         if (active) text.FontWeight = FontWeight.SemiBold;
         var close = new Button { Content = new TextBlock { Text = "", Classes = { "icon" }, FontSize = 9 }, Padding = new Thickness(4), MinWidth = 0,
@@ -87,7 +87,7 @@ internal sealed class DocumentTabs : DockPanel
             border.SetResource(Border.BorderBrushProperty, "AccentFillColorDefaultBrush");
         }
         Avalonia.Automation.AutomationProperties.SetName(border, name);
-        ToolTip.SetTip(border, (ReferenceEquals(tab, _state.ActiveTab) ? _state.DocumentPath : tab.Path) ?? _state.TabName(tab));
+        ToolTip.SetTip(border, (ReferenceEquals(tab, _state.ActiveTab) ? _state.DocumentPath : tab.Path) is { } path ? _state.DisplayPath(path) : _state.TabName(tab));
         border.PointerPressed += (_, e) =>
         {
             var point = e.GetCurrentPoint(border).Properties;

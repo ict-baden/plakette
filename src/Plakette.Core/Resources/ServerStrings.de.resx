@@ -1,0 +1,757 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Server_Bar_More" xml:space="preserve">
+    <value>Mehr</value>
+  </data>
+  <data name="Server_CheckIn_Button" xml:space="preserve">
+    <value>Einchecken</value>
+  </data>
+  <data name="Server_CheckIn_Comment" xml:space="preserve">
+    <value>Kommentar (was ist anders?)</value>
+  </data>
+  <data name="Server_CheckIn_CommentRequired" xml:space="preserve">
+    <value>Kommentar (Pflicht): Was ist anders?</value>
+  </data>
+  <data name="Server_CheckIn_Info" xml:space="preserve">
+    <value>„{0}“ wird auf dem Server als neue Fassung gespeichert. Danach können andere die Datei auschecken.</value>
+  </data>
+  <data name="Server_CheckIn_Menu" xml:space="preserve">
+    <value>Einchecken…</value>
+  </data>
+  <data name="Server_CheckIn_Title" xml:space="preserve">
+    <value>Etikett einchecken</value>
+  </data>
+  <data name="Server_CheckOut_Button" xml:space="preserve">
+    <value>Auschecken und bearbeiten</value>
+  </data>
+  <data name="Server_CheckedIn" xml:space="preserve">
+    <value>„{0}“ als Fassung {1} eingecheckt.</value>
+  </data>
+  <data name="Server_CheckedInUnchanged" xml:space="preserve">
+    <value>„{0}“ ist nicht mehr ausgecheckt. Es war nichts geändert, darum bleibt es bei Fassung {1}.</value>
+  </data>
+  <data name="Server_CheckedOut" xml:space="preserve">
+    <value>„{0}“ ausgecheckt. Bis Sie einchecken, kann niemand sonst es ändern.</value>
+  </data>
+  <data name="Server_Conflict_Behind" xml:space="preserve">
+    <value>Der Server hat von „{0}“ einen älteren Stand als dieser Computer, vielleicht nach dem Einspielen einer Sicherung.</value>
+  </data>
+  <data name="Server_Conflict_CheckOutAgain" xml:space="preserve">
+    <value>Wieder auschecken und übertragen</value>
+  </data>
+  <data name="Server_Conflict_Compare" xml:space="preserve">
+    <value>Vergleichen…</value>
+  </data>
+  <data name="Server_Conflict_CompareTitle" xml:space="preserve">
+    <value>Auf dem Server und hier</value>
+  </data>
+  <data name="Server_Conflict_Gone" xml:space="preserve">
+    <value>„{0}“ gibt es auf dem Server nicht mehr, oder Sie haben keinen Zugriff mehr darauf.</value>
+  </data>
+  <data name="Server_Conflict_LoadServer" xml:space="preserve">
+    <value>Stand vom Server laden</value>
+  </data>
+  <data name="Server_Conflict_LoadText" xml:space="preserve">
+    <value>„{0}“ vom Server laden? Ihre Änderungen auf diesem Computer gehen dabei verloren.</value>
+  </data>
+  <data name="Server_Conflict_LockLost" xml:space="preserve">
+    <value>„{0}“ ist nicht mehr für Sie ausgecheckt. Darum lassen sich Ihre Änderungen nicht übertragen.</value>
+  </data>
+  <data name="Server_Conflict_NewRevision" xml:space="preserve">
+    <value>Von „{0}“ gibt es auf dem Server inzwischen eine neuere Fassung.</value>
+  </data>
+  <data name="Server_Conflict_Safe" xml:space="preserve">
+    <value>Ihre Änderungen sind auf diesem Computer gesichert.</value>
+  </data>
+  <data name="Server_Conflict_SaveAs" xml:space="preserve">
+    <value>Als neue Datei speichern…</value>
+  </data>
+  <data name="Server_Conflict_SavedElsewhere" xml:space="preserve">
+    <value>Sie haben „{0}“ von einem anderen Computer aus mit anderen Änderungen gespeichert.</value>
+  </data>
+  <data name="Server_Conflict_Unknown" xml:space="preserve">
+    <value>Die Angaben zur Kopie von „{0}“ auf diesem Computer waren beschädigt. Offen ist, ob der Server diesen Stand hat.</value>
+  </data>
+  <data name="Server_Connect_Address" xml:space="preserve">
+    <value>Adresse des Servers</value>
+  </data>
+  <data name="Server_Connect_Again" xml:space="preserve">
+    <value>Noch einmal versuchen</value>
+  </data>
+  <data name="Server_Connect_Button" xml:space="preserve">
+    <value>Verbinden</value>
+  </data>
+  <data name="Server_Connect_Checking" xml:space="preserve">
+    <value>Server wird geprüft …</value>
+  </data>
+  <data name="Server_Connect_Info" xml:space="preserve">
+    <value>Die Setzerei ist ein Etikettenserver für mehrere Arbeitsplätze mit Plakette: Vorlagen mit Fassungen und Freigabe, Drucker und Warteschlangen an einer Stelle. Verbinden Sie sich nur, wenn Ihre Verwaltung Ihnen eine Adresse genannt hat.
+
+Sie brauchen keinen Server: Gestalten, Drucken und eine Vorlagenbibliothek in einem Ordner gehen ohne ihn. Beim Erscheinen dieser Version von Plakette war der Server noch nicht erhältlich.
+
+Sind Sie verbunden, geht an diesen Server, was Sie dort speichern, und beim Drucken auf seinen Druckern auch Ihre Eingaben. An eine andere Adresse sendet diese Verbindung nichts.</value>
+  </data>
+  <data name="Server_Connect_Offer" xml:space="preserve">
+    <value>Mit einer Setzerei verbinden…</value>
+  </data>
+  <data name="Server_Connect_Title" xml:space="preserve">
+    <value>Mit einer Setzerei verbinden</value>
+  </data>
+  <data name="Server_Discard_Button" xml:space="preserve">
+    <value>Änderungen verwerfen</value>
+  </data>
+  <data name="Server_Discard_Text" xml:space="preserve">
+    <value>Ihre Änderungen an „{0}“ verwerfen? Sie werden hier und auf dem Server gelöscht, und andere können die Datei wieder auschecken.</value>
+  </data>
+  <data name="Server_Discarded" xml:space="preserve">
+    <value>Änderungen an „{0}“ verworfen.</value>
+  </data>
+  <data name="Server_Error_Address" xml:space="preserve">
+    <value>Das ist keine gültige Adresse. Beispiel: https://etiketten.example.com</value>
+  </data>
+  <data name="Server_Error_Certificate" xml:space="preserve">
+    <value>{0} hat kein Zertifikat, dem dieser Computer vertraut. Es wurde nichts gesendet. Fragen Sie die Verwaltung des Servers.</value>
+  </data>
+  <data name="Server_Error_ClientTooOld" xml:space="preserve">
+    <value>Dieses Plakette ist zu alt für den Server {0}. Bitte aktualisieren Sie Plakette.</value>
+  </data>
+  <data name="Server_Error_ClientTooOldVersion" xml:space="preserve">
+    <value>Dieses Plakette ist zu alt für den Server {0}. Er braucht mindestens Version {1}.</value>
+  </data>
+  <data name="Server_Error_LocalFile" xml:space="preserve">
+    <value>Die Datei auf diesem Computer lässt sich nicht lesen oder schreiben: {0}</value>
+  </data>
+  <data name="Server_Error_NotConfigured" xml:space="preserve">
+    <value>Es ist keine Setzerei eingerichtet.</value>
+  </data>
+  <data name="Server_Error_NotSetzerei" xml:space="preserve">
+    <value>Unter {0} antwortet keine Setzerei. Prüfen Sie die Adresse.</value>
+  </data>
+  <data name="Server_Error_Offline" xml:space="preserve">
+    <value>Der Server {0} ist gerade nicht zu erreichen.</value>
+  </data>
+  <data name="Server_Error_OtherServer" xml:space="preserve">
+    <value>Dieses Etikett gehört zum Server {0}; eingerichtet ist ein anderer.</value>
+  </data>
+  <data name="Server_Error_OtherUser" xml:space="preserve">
+    <value>Diese Änderungen gehören {0}. Zum Übertragen muss sich diese Person anmelden.</value>
+  </data>
+  <data name="Server_Error_ServerTooOld" xml:space="preserve">
+    <value>Der Server {0} ist zu alt für dieses Plakette. Bitten Sie seine Verwaltung um eine Aktualisierung.</value>
+  </data>
+  <data name="Server_Error_SignIn" xml:space="preserve">
+    <value>Sie sind bei {0} nicht angemeldet, oder die Anmeldung ist zu Ende.</value>
+  </data>
+  <data name="Server_Error_SignInAddress" xml:space="preserve">
+    <value>{0} nennt für die Anmeldung im Browser keine brauchbare Adresse. Die Verwaltung muss in der Setzerei die Adresse des Servers prüfen (Einstellungen, „Adresse“); sie muss mit https:// beginnen.</value>
+  </data>
+  <data name="Server_Error_Unavailable" xml:space="preserve">
+    <value>Der Server {0} ist gerade nicht verfügbar (Fehler {1}).</value>
+  </data>
+  <data name="Server_Error_Unencrypted" xml:space="preserve">
+    <value>Die Verbindung muss verschlüsselt sein. Verwenden Sie eine Adresse, die mit https:// beginnt.</value>
+  </data>
+  <data name="Server_Library_Approval" xml:space="preserve">
+    <value>Freigabe</value>
+  </data>
+  <data name="Server_Library_ApprovalNone" xml:space="preserve">
+    <value>Noch ist keine Fassung freigegeben.</value>
+  </data>
+  <data name="Server_Library_ApprovalPublished" xml:space="preserve">
+    <value>Freigegeben ist Fassung {0}.</value>
+  </data>
+  <data name="Server_Library_ApprovalStep" xml:space="preserve">
+    <value>Fassung {0}: {1} (seit {2})</value>
+  </data>
+  <data name="Server_Library_Browser" xml:space="preserve">
+    <value>Im Browser öffnen</value>
+  </data>
+  <data name="Server_Library_CommentRequired" xml:space="preserve">
+    <value>Kommentar (Pflicht)</value>
+  </data>
+  <data name="Server_Library_CompareTitle" xml:space="preserve">
+    <value>{0}: Fassung {1} und Fassung {2}</value>
+  </data>
+  <data name="Server_Library_Connecting" xml:space="preserve">
+    <value>Verbindung zu {0} …</value>
+  </data>
+  <data name="Server_Library_Count" xml:space="preserve">
+    <value>Vorlagen: {0} · {1}</value>
+  </data>
+  <data name="Server_Library_DeleteText" xml:space="preserve">
+    <value>„{0}“ mit allen Fassungen in den Papierkorb des Servers legen? Wiederherstellen lässt sich die Datei dort im Browser.</value>
+  </data>
+  <data name="Server_Library_Deleted" xml:space="preserve">
+    <value>„{0}“ liegt im Papierkorb des Servers.</value>
+  </data>
+  <data name="Server_Library_Empty" xml:space="preserve">
+    <value>Hier liegen keine Vorlagen.</value>
+  </data>
+  <data name="Server_Library_Folder" xml:space="preserve">
+    <value>Ordner</value>
+  </data>
+  <data name="Server_Library_FolderCreated" xml:space="preserve">
+    <value>Ordner „{0}“ angelegt.</value>
+  </data>
+  <data name="Server_Library_FolderReadOnly" xml:space="preserve">
+    <value>In diesem Ordner dürfen Sie nichts ablegen.</value>
+  </data>
+  <data name="Server_Library_LastKnown" xml:space="preserve">
+    <value>{0} Sie sehen den zuletzt bekannten Stand.</value>
+  </data>
+  <data name="Server_Library_Line" xml:space="preserve">
+    <value>{0} · Fassung {1}</value>
+  </data>
+  <data name="Server_Library_List" xml:space="preserve">
+    <value>Vorlagen auf dem Server</value>
+  </data>
+  <data name="Server_Library_Loading" xml:space="preserve">
+    <value>Wird geladen …</value>
+  </data>
+  <data name="Server_Library_LockMine" xml:space="preserve">
+    <value>Von Ihnen ausgecheckt</value>
+  </data>
+  <data name="Server_Library_LockOther" xml:space="preserve">
+    <value>Ausgecheckt von {0}</value>
+  </data>
+  <data name="Server_Library_LockSince" xml:space="preserve">
+    <value>{0}, seit {1}</value>
+  </data>
+  <data name="Server_Library_More" xml:space="preserve">
+    <value>Es gibt mehr als {0} Vorlagen. Suchen Sie nach einem Namen, oder wählen Sie einen Ordner.</value>
+  </data>
+  <data name="Server_Library_Move" xml:space="preserve">
+    <value>Verschieben…</value>
+  </data>
+  <data name="Server_Library_MoveButton" xml:space="preserve">
+    <value>Verschieben</value>
+  </data>
+  <data name="Server_Library_MoveText" xml:space="preserve">
+    <value>In welchen Ordner soll „{0}“?</value>
+  </data>
+  <data name="Server_Library_Moved" xml:space="preserve">
+    <value>„{0}“ liegt jetzt unter „{1}“.</value>
+  </data>
+  <data name="Server_Library_NewName" xml:space="preserve">
+    <value>Neuer Name</value>
+  </data>
+  <data name="Server_Library_NoWrite" xml:space="preserve">
+    <value>Auf diesem Server dürfen Sie nichts ablegen.</value>
+  </data>
+  <data name="Server_Library_NothingFound" xml:space="preserve">
+    <value>Keine Vorlage passt zu „{0}“.</value>
+  </data>
+  <data name="Server_Library_PickCompare" xml:space="preserve">
+    <value>Wählen Sie zwei Fassungen, oder eine ältere zum Vergleich mit der neuesten.</value>
+  </data>
+  <data name="Server_Library_PickOlder" xml:space="preserve">
+    <value>Wählen Sie eine ältere Fassung aus der Liste.</value>
+  </data>
+  <data name="Server_Library_PickOne" xml:space="preserve">
+    <value>Wählen Sie eine Fassung aus der Liste.</value>
+  </data>
+  <data name="Server_Library_Rename" xml:space="preserve">
+    <value>Umbenennen…</value>
+  </data>
+  <data name="Server_Library_Renamed" xml:space="preserve">
+    <value>„{0}“ heißt jetzt „{1}“.</value>
+  </data>
+  <data name="Server_Library_RestoreComment" xml:space="preserve">
+    <value>Fassung {0} zurückgeholt</value>
+  </data>
+  <data name="Server_Library_RestoreInfo" xml:space="preserve">
+    <value>Der Inhalt von Fassung {1} wird die neueste Fassung von „{0}“. Nichts geht verloren: Alle Fassungen bleiben.</value>
+  </data>
+  <data name="Server_Library_Restored" xml:space="preserve">
+    <value>Fassung {1} von „{0}“ zurückgeholt; sie ist jetzt Fassung {2}.</value>
+  </data>
+  <data name="Server_Library_Retired" xml:space="preserve">
+    <value>Stillgelegt</value>
+  </data>
+  <data name="Server_Library_RevisionLatest" xml:space="preserve">
+    <value>neueste</value>
+  </data>
+  <data name="Server_Library_RevisionOpened" xml:space="preserve">
+    <value>Fassung {0} von „{1}“ ist als neues, unbenanntes Etikett geöffnet.</value>
+  </data>
+  <data name="Server_Library_RevisionPublished" xml:space="preserve">
+    <value>freigegeben</value>
+  </data>
+  <data name="Server_Library_RevisionRestore" xml:space="preserve">
+    <value>Zurückholen…</value>
+  </data>
+  <data name="Server_Library_RevisionView" xml:space="preserve">
+    <value>Ansehen</value>
+  </data>
+  <data name="Server_Library_Revisions" xml:space="preserve">
+    <value>Fassungen</value>
+  </data>
+  <data name="Server_Library_Root" xml:space="preserve">
+    <value>Oberste Ebene</value>
+  </data>
+  <data name="Server_Library_SameFolder" xml:space="preserve">
+    <value>Die Datei liegt schon in diesem Ordner.</value>
+  </data>
+  <data name="Server_Library_SearchHint" xml:space="preserve">
+    <value>Vorlagen suchen …</value>
+  </data>
+  <data name="Server_Library_SignatureBrowser" xml:space="preserve">
+    <value>Dieser Schritt verlangt eine Unterschrift. Unterschreiben Sie im Browser.</value>
+  </data>
+  <data name="Server_Library_SignedOut" xml:space="preserve">
+    <value>Melden Sie sich bei {0} an, um die gemeinsamen Vorlagen zu sehen.</value>
+  </data>
+  <data name="Server_Library_Source" xml:space="preserve">
+    <value>Setzerei ({0})</value>
+  </data>
+  <data name="Server_Library_Subtitle" xml:space="preserve">
+    <value>Vorlagen mit Versionen, Freigabe und Papierkorb – auf dem Server {0}</value>
+  </data>
+  <data name="Server_Library_TransitionBrowser" xml:space="preserve">
+    <value>{0} (im Browser unterschreiben)</value>
+  </data>
+  <data name="Server_Library_TransitionDone" xml:space="preserve">
+    <value>„{0}“: {1} erledigt.</value>
+  </data>
+  <data name="Server_Library_TransitionInfo" xml:space="preserve">
+    <value>{2}: „{0}“, Fassung {1}.</value>
+  </data>
+  <data name="Server_Link_Arguments" xml:space="preserve">
+    <value>Ein Verweis auf ein Etikett steht allein. Wegen der weiteren Angaben wurde nichts geöffnet.</value>
+  </data>
+  <data name="Server_Link_Connect" xml:space="preserve">
+    <value>Zur Verbindung…</value>
+  </data>
+  <data name="Server_Link_Invalid" xml:space="preserve">
+    <value>Dieser Verweis führt nicht zu einem Etikett in einer Setzerei. Es wurde nichts geöffnet.</value>
+  </data>
+  <data name="Server_Link_Opening" xml:space="preserve">
+    <value>Das Etikett wird von {0} geöffnet…</value>
+  </data>
+  <data name="Server_Link_OtherServer" xml:space="preserve">
+    <value>Der Verweis führt zum Server {0}, dieses Plakette arbeitet aber mit {1}. Es wurde nichts geöffnet.</value>
+  </data>
+  <data name="Server_Link_SignIn" xml:space="preserve">
+    <value>Ein Verweis möchte ein Etikett von {0} öffnen. Dafür müssen Sie sich anmelden; Ihr Browser öffnet die Seite des Servers.</value>
+  </data>
+  <data name="Server_Link_Title" xml:space="preserve">
+    <value>Etikett von einer Setzerei öffnen</value>
+  </data>
+  <data name="Server_Link_Unknown" xml:space="preserve">
+    <value>Ein Verweis möchte ein Etikett auf diesem Server öffnen:
+
+{0}
+
+Plakette ist noch mit keinem Server verbunden. Jede Webseite kann so einen Verweis enthalten: Fahren Sie nur fort, wenn Sie diese Adresse kennen, zum Beispiel von Ihrer Administration.</value>
+  </data>
+  <data name="Server_LoadNewer" xml:space="preserve">
+    <value>Neuere Fassung laden</value>
+  </data>
+  <data name="Server_LocalOnly_Keep" xml:space="preserve">
+    <value>Auf diesem Computer lassen</value>
+  </data>
+  <data name="Server_LocalOnly_Text" xml:space="preserve">
+    <value>Ihre Änderungen an „{0}“ liegen nur auf diesem Computer; der Server hat sie noch nicht. Lassen Sie sie hier, können Sie sie später übertragen.</value>
+  </data>
+  <data name="Server_LocalOnly_Title" xml:space="preserve">
+    <value>Noch nicht auf dem Server</value>
+  </data>
+  <data name="Server_Lock_Busy" xml:space="preserve">
+    <value>Bitte warten – der Server arbeitet …</value>
+  </data>
+  <data name="Server_Lock_ByOther" xml:space="preserve">
+    <value>„{0}“, Fassung {3}, ist seit {2} von {1} ausgecheckt. Sie können es ansehen und drucken, aber nicht ändern.</value>
+  </data>
+  <data name="Server_Lock_NotCheckedOut" xml:space="preserve">
+    <value>„{0}“, Fassung {1}, liegt auf dem Server. Zum Ändern auschecken.</value>
+  </data>
+  <data name="Server_Lock_Other" xml:space="preserve">
+    <value>„{0}“ gehört zum Server {1} und wurde von {2} geöffnet. Diese Kopie können Sie nur ansehen oder als neue Datei speichern.</value>
+  </data>
+  <data name="Server_Newer" xml:space="preserve">
+    <value>Es gibt eine neuere Fassung: {0}.</value>
+  </data>
+  <data name="Server_NoShortcut" xml:space="preserve">
+    <value>Eine Verknüpfung zu einem Etikett auf dem Server ist nicht möglich. Speichern Sie es zuerst als Datei.</value>
+  </data>
+  <data name="Server_Open_Aside" xml:space="preserve">
+    <value>„{0}“ ist geöffnet und steht im Designer in einem eigenen Reiter.</value>
+  </data>
+  <data name="Server_Open_BadPath" xml:space="preserve">
+    <value>„{0}“ hat einen Pfad, der auf diesem Computer nicht geht.</value>
+  </data>
+  <data name="Server_Open_Copy" xml:space="preserve">
+    <value>Kopie von diesem Computer öffnen</value>
+  </data>
+  <data name="Server_Open_CopyShown" xml:space="preserve">
+    <value>Sie sehen die Kopie von „{0}“ auf diesem Computer. Ob es auf dem Server eine neuere Fassung gibt, zeigt sich, sobald er antwortet.</value>
+  </data>
+  <data name="Server_Open_Forgotten" xml:space="preserve">
+    <value>Die Kopie dieses Etiketts ist nicht mehr auf diesem Computer. Öffnen Sie es neu vom Server.</value>
+  </data>
+  <data name="Server_Open_Loading" xml:space="preserve">
+    <value>„{0}“ wird vom Server geladen …</value>
+  </data>
+  <data name="Server_Open_LoadingAny" xml:space="preserve">
+    <value>Das Etikett wird vom Server geladen …</value>
+  </data>
+  <data name="Server_Open_MissingReferences" xml:space="preserve">
+    <value>Nicht geladen, weil auf dem Server nicht vorhanden, zu groß oder außerhalb der Ablage: {0}</value>
+  </data>
+  <data name="Server_Open_NotTemplate" xml:space="preserve">
+    <value>„{0}“ ist kein Etikett von Plakette.</value>
+  </data>
+  <data name="Server_Open_Offline" xml:space="preserve">
+    <value>„{0}“ von diesem Computer geöffnet, weil {1} nicht zu erreichen ist. Vielleicht ist es nicht die neueste Fassung.</value>
+  </data>
+  <data name="Server_Open_TooLarge" xml:space="preserve">
+    <value>„{0}“ ist zu groß.</value>
+  </data>
+  <data name="Server_Options_Check" xml:space="preserve">
+    <value>Verbindung prüfen</value>
+  </data>
+  <data name="Server_Options_Desc" xml:space="preserve">
+    <value>Eine Setzerei ist freiwillig: ein Etikettenserver mit gemeinsamen Vorlagen. Plakette ist auch ohne ihn vollständig und spricht ihn erst an, wenn Sie seine Adresse eingetragen haben.</value>
+  </data>
+  <data name="Server_Options_Disabled" xml:space="preserve">
+    <value>Ihre Organisation hat die Verbindung zu einer Setzerei abgeschaltet.</value>
+  </data>
+  <data name="Server_Options_Remove" xml:space="preserve">
+    <value>Server entfernen</value>
+  </data>
+  <data name="Server_Options_RemoveText" xml:space="preserve">
+    <value>{0} aus Plakette entfernen? Sie werden abgemeldet. Auf dem Server ändert sich nichts.</value>
+  </data>
+  <data name="Server_Options_Title" xml:space="preserve">
+    <value>Setzerei</value>
+  </data>
+  <data name="Server_Pending_Done" xml:space="preserve">
+    <value>Alles ist übertragen.</value>
+  </data>
+  <data name="Server_Pending_Notice" xml:space="preserve">
+    <value>Etiketten nur auf diesem Computer, noch nicht auf dem Server: {0}. Sie stehen in den Einstellungen unter „Setzerei“.</value>
+  </data>
+  <data name="Server_Pending_Open" xml:space="preserve">
+    <value>Öffnen</value>
+  </data>
+  <data name="Server_Pending_Stays" xml:space="preserve">
+    <value>Noch nicht übertragene Etiketten: {0}. Sie bleiben auf diesem Computer.</value>
+  </data>
+  <data name="Server_Pending_Title" xml:space="preserve">
+    <value>Nur auf diesem Computer</value>
+  </data>
+  <data name="Server_Print_Aborted" xml:space="preserve">
+    <value>Nichts gedruckt: Der Auftrag wurde vor dem Senden abgebrochen.</value>
+  </data>
+  <data name="Server_Print_Ask" xml:space="preserve">
+    <value>Nachfragen</value>
+  </data>
+  <data name="Server_Print_AskTip" xml:space="preserve">
+    <value>Sendet denselben Auftrag mit demselben Schlüssel noch einmal. Hat der Server ihn schon, druckt er ihn nicht noch einmal.</value>
+  </data>
+  <data name="Server_Print_CancelJob" xml:space="preserve">
+    <value>Auftrag abbrechen</value>
+  </data>
+  <data name="Server_Print_Canceled" xml:space="preserve">
+    <value>Abgebrochen: „{0}“ auf {1} wird nicht gedruckt.</value>
+  </data>
+  <data name="Server_Print_CheckInFirst" xml:space="preserve">
+    <value>Der Server druckt seine Fassung. Ihre Änderungen an „{0}“ stehen noch nicht darin. Checken Sie sie zuerst ein.</value>
+  </data>
+  <data name="Server_Print_Choose" xml:space="preserve">
+    <value>Drucker wählen</value>
+  </data>
+  <data name="Server_Print_ConfirmCount" xml:space="preserve">
+    <value>Der Server druckt {0} Etiketten auf {1}. Fortfahren?</value>
+  </data>
+  <data name="Server_Print_ElsewhereAnew" xml:space="preserve">
+    <value>Derselbe Auftrag vom {2} ist noch offen: „{0}“ auf {1}. Er ging an die Adresse {4}; vielleicht ist er schon gedruckt. Sehen Sie am Drucker nach. Trotzdem neu drucken?</value>
+  </data>
+  <data name="Server_Print_Failed" xml:space="preserve">
+    <value>Nicht gedruckt: „{0}“ auf {1}.</value>
+  </data>
+  <data name="Server_Print_FileCounts" xml:space="preserve">
+    <value>Dateien zählen mit dem Stand dieses Computers weiter, nicht mit dem der Setzerei.</value>
+  </data>
+  <data name="Server_Print_FirstLabel" xml:space="preserve">
+    <value>Erstes Etikett wählen</value>
+  </data>
+  <data name="Server_Print_FirstLabelOnly" xml:space="preserve">
+    <value>Die Setzerei druckt nur das erste Etikett einer Datei („{0}“). Für die übrigen einen Drucker dieses Computers wählen.</value>
+  </data>
+  <data name="Server_Print_Following" xml:space="preserve">
+    <value>Der Server hat den Auftrag. Warten auf das Ergebnis …</value>
+  </data>
+  <data name="Server_Print_Forget" xml:space="preserve">
+    <value>Vergessen</value>
+  </data>
+  <data name="Server_Print_ForgetText" xml:space="preserve">
+    <value>Den Auftrag „{0}“ auf {1} vom {2} vergessen? Vielleicht ist er gedruckt. Plakette kann danach nicht mehr nach ihm fragen.</value>
+  </data>
+  <data name="Server_Print_Group" xml:space="preserve">
+    <value>Drucker der Setzerei</value>
+  </data>
+  <data name="Server_Print_Held" xml:space="preserve">
+    <value>Angenommen, aber angehalten: „{0}“ für {1}. Gedruckt wird, sobald jemand den Auftrag auf dem Server freigibt.</value>
+  </data>
+  <data name="Server_Print_Hide" xml:space="preserve">
+    <value>Ausblenden</value>
+  </data>
+  <data name="Server_Print_Hint" xml:space="preserve">
+    <value>Zähler, Datum und Datenquellen bestimmt der Server beim Drucken. Die Vorschau kann darin abweichen.</value>
+  </data>
+  <data name="Server_Print_JobsTitle" xml:space="preserve">
+    <value>Aufträge an die Setzerei</value>
+  </data>
+  <data name="Server_Print_KnownBefore" xml:space="preserve">
+    <value>Der Server hatte „{0}“ auf {1} schon angenommen, nennt aber nicht, was daraus wurde. Es wurde nichts noch einmal gesendet. Sehen Sie am Drucker oder in der Warteschlange der Setzerei nach.</value>
+  </data>
+  <data name="Server_Print_Loading" xml:space="preserve">
+    <value>Drucker werden geladen …</value>
+  </data>
+  <data name="Server_Print_NewerFirst" xml:space="preserve">
+    <value>Von „{0}“ gibt es auf dem Server eine neuere Fassung: {1}. Laden Sie sie zuerst.</value>
+  </data>
+  <data name="Server_Print_NoFit" xml:space="preserve">
+    <value>In {0} liegt anderes Material als für dieses Etikett. Trotzdem drucken?</value>
+  </data>
+  <data name="Server_Print_NoPrinters" xml:space="preserve">
+    <value>Sie dürfen auf keinem Drucker dieser Setzerei drucken. Fragen Sie deren Verwaltung.</value>
+  </data>
+  <data name="Server_Print_NotFromServer" xml:space="preserve">
+    <value>Drucker der Setzerei drucken Vorlagen vom Server. Dieses Etikett liegt auf diesem Computer. Öffnen Sie eine Vorlage vom Server.</value>
+  </data>
+  <data name="Server_Print_NotRemembered" xml:space="preserve">
+    <value>Nichts gesendet: Plakette kann den Auftrag auf diesem Computer nicht vermerken. {0}</value>
+  </data>
+  <data name="Server_Print_Notice" xml:space="preserve">
+    <value>Aufträge an die Setzerei, deren Ergebnis noch offen ist: {0}. Sie stehen auf der Seite „Drucken“.</value>
+  </data>
+  <data name="Server_Print_Open" xml:space="preserve">
+    <value>Keine Antwort: Vielleicht hat der Server „{0}“ auf {1} angenommen. Drucken Sie es nicht neu, sondern wählen Sie „Nachfragen“. Gedruckt wird dann höchstens einmal.</value>
+  </data>
+  <data name="Server_Print_OpenElsewhere" xml:space="preserve">
+    <value>{2}: „{0}“ auf {1}, gesendet an {4}. Offen, ob gedruckt wurde. Sehen Sie am Drucker oder in der Warteschlange der Setzerei nach.</value>
+  </data>
+  <data name="Server_Print_OpenJob" xml:space="preserve">
+    <value>{2}: „{0}“ auf {1}. Offen, ob der Server den Auftrag hat.</value>
+  </data>
+  <data name="Server_Print_OpenOld" xml:space="preserve">
+    <value>{2}: „{0}“ auf {1}. Offen, ob gedruckt wurde, und zum Nachfragen ist es zu spät. Sehen Sie am Drucker oder in der Warteschlange der Setzerei nach.</value>
+  </data>
+  <data name="Server_Print_Options" xml:space="preserve">
+    <value>Menge nach Seiten, Sätze, übersprungene Etiketten, Druckereinstellungen, ein anderes Etikett der Datei, Druck in Datei und Abrufen gibt es beim Drucken über die Setzerei nicht.</value>
+  </data>
+  <data name="Server_Print_OptionsReset" xml:space="preserve">
+    <value>Optionen zurücksetzen</value>
+  </data>
+  <data name="Server_Print_OtherUser" xml:space="preserve">
+    <value>Dieser Auftrag gehört zu einer anderen Anmeldung. Es wurde nichts gesendet, denn der Server hielte ihn für einen neuen Auftrag.</value>
+  </data>
+  <data name="Server_Print_OtherWindow" xml:space="preserve">
+    <value>Ein anderes Fenster sendet diesen Auftrag gerade.</value>
+  </data>
+  <data name="Server_Print_PrintAnew" xml:space="preserve">
+    <value>Derselbe Auftrag vom {2} ist noch offen: „{0}“ auf {1}. Vielleicht ist er schon gedruckt, und zum Nachfragen ist es zu spät. Trotzdem neu drucken?</value>
+  </data>
+  <data name="Server_Print_Printed" xml:space="preserve">
+    <value>Gedruckt: „{0}“ auf {1}. Etiketten: {3}.</value>
+  </data>
+  <data name="Server_Print_PrinterDetail" xml:space="preserve">
+    <value>Setzerei · {0} dpi</value>
+  </data>
+  <data name="Server_Print_PrinterHeld" xml:space="preserve">
+    <value>angehalten</value>
+  </data>
+  <data name="Server_Print_PrinterNoFit" xml:space="preserve">
+    <value>anderes Material eingelegt</value>
+  </data>
+  <data name="Server_Print_Repeated" xml:space="preserve">
+    <value>Der Server hatte den Auftrag schon. Es wurde nichts doppelt gedruckt.</value>
+  </data>
+  <data name="Server_Print_Sent" xml:space="preserve">
+    <value>Gesendet: „{0}“ an {1}. Etiketten: {3}. Der Drucker hat die Daten angenommen; ob er gedruckt hat, meldet er nicht.</value>
+  </data>
+  <data name="Server_Print_Settled" xml:space="preserve">
+    <value>Ein anderes Fenster hat diesen Auftrag schon erledigt. Es wurde nichts gesendet.</value>
+  </data>
+  <data name="Server_Print_SignIn" xml:space="preserve">
+    <value>Melden Sie sich bei der Setzerei an, um auf ihren Druckern zu drucken.</value>
+  </data>
+  <data name="Server_Print_StateUnknown" xml:space="preserve">
+    <value>Der Server hat „{0}“ für {1} angenommen; der Stand ist gerade nicht zu erfahren.</value>
+  </data>
+  <data name="Server_Print_Unavailable" xml:space="preserve">
+    <value>Drucker nicht verfügbar</value>
+  </data>
+  <data name="Server_Print_Unclear" xml:space="preserve">
+    <value>Unklar: „{0}“ auf {1} ist vielleicht ganz, teilweise oder gar nicht gedruckt. Sehen Sie am Drucker nach, bevor Sie es neu drucken.</value>
+  </data>
+  <data name="Server_Print_Waiting" xml:space="preserve">
+    <value>Angenommen: „{0}“ für {1} steht in der Warteschlange der Setzerei und wird von dort gedruckt.</value>
+  </data>
+  <data name="Server_Save_Done" xml:space="preserve">
+    <value>„{0}“ auf dem Server gespeichert. Andere sehen es, sobald Sie einchecken.</value>
+  </data>
+  <data name="Server_Save_Internal" xml:space="preserve">
+    <value>Diese Datei gehört zu einem Etikett auf der Setzerei. Dort speichert nur Plakette selbst, nach dem Auschecken.</value>
+  </data>
+  <data name="Server_Save_LocalOnly" xml:space="preserve">
+    <value>„{0}“ ist nur auf diesem Computer gespeichert, nicht auf dem Server. {1}</value>
+  </data>
+  <data name="Server_Save_NotCheckedOut" xml:space="preserve">
+    <value>„{0}“ ist nicht für Sie ausgecheckt. Checken Sie es aus, oder speichern Sie es als neue Datei.</value>
+  </data>
+  <data name="Server_Save_OtherWindow" xml:space="preserve">
+    <value>„{0}“ wurde in einem anderen Fenster geändert. Es wurde nichts überschrieben. Speichern Sie Ihren Stand als neue Datei, oder laden Sie das Etikett neu.</value>
+  </data>
+  <data name="Server_SignIn_Button" xml:space="preserve">
+    <value>Anmelden</value>
+  </data>
+  <data name="Server_SignIn_Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Server_SignIn_Denied" xml:space="preserve">
+    <value>Die Anmeldung wurde im Browser abgelehnt.</value>
+  </data>
+  <data name="Server_SignIn_Done" xml:space="preserve">
+    <value>Als {0} bei {1} angemeldet.</value>
+  </data>
+  <data name="Server_SignIn_Expired" xml:space="preserve">
+    <value>Der Code ist abgelaufen. Versuchen Sie es noch einmal, dann kommt ein neuer.</value>
+  </data>
+  <data name="Server_SignIn_Info" xml:space="preserve">
+    <value>Ihr Browser öffnet die Seite des Servers. Bestätigen Sie dort, dass dieser Code zu sehen ist:</value>
+  </data>
+  <data name="Server_SignIn_OpenBrowser" xml:space="preserve">
+    <value>Browser noch einmal öffnen</value>
+  </data>
+  <data name="Server_SignIn_OpenOther" xml:space="preserve">
+    <value>{0} öffnen</value>
+  </data>
+  <data name="Server_SignIn_OtherHost" xml:space="preserve">
+    <value>{0} schickt Sie zur Anmeldung an eine andere Adresse: {1}. Dort geben Sie Ihr Kennwort ein. Öffnen Sie die Seite nur, wenn Sie die Adresse kennen, und bestätigen Sie dort, dass dieser Code zu sehen ist:</value>
+  </data>
+  <data name="Server_SignIn_Starting" xml:space="preserve">
+    <value>Verbindung zu {0} …</value>
+  </data>
+  <data name="Server_SignIn_Waiting" xml:space="preserve">
+    <value>Warten auf Ihre Bestätigung im Browser …</value>
+  </data>
+  <data name="Server_SignOut_Button" xml:space="preserve">
+    <value>Abmelden</value>
+  </data>
+  <data name="Server_SignOut_Running" xml:space="preserve">
+    <value>Wird abgemeldet …</value>
+  </data>
+  <data name="Server_SignOut_Text" xml:space="preserve">
+    <value>Vom Server abmelden? Etiketten, die Sie ausgecheckt haben, bleiben ausgecheckt.</value>
+  </data>
+  <data name="Server_State_Connected" xml:space="preserve">
+    <value>Angemeldet als {0}. Setzerei {1}, verbunden.</value>
+  </data>
+  <data name="Server_State_SignedIn" xml:space="preserve">
+    <value>Angemeldet als {0}.</value>
+  </data>
+  <data name="Server_State_SignedOut" xml:space="preserve">
+    <value>Nicht angemeldet.</value>
+  </data>
+  <data name="Server_State_Unknown" xml:space="preserve">
+    <value>Noch nicht verbunden.</value>
+  </data>
+  <data name="Server_Sync_Cancelled" xml:space="preserve">
+    <value>Das Übertragen wurde abgebrochen.</value>
+  </data>
+  <data name="Server_Sync_LocalOnly" xml:space="preserve">
+    <value>„{0}“ ist nur auf diesem Computer gespeichert.</value>
+  </data>
+  <data name="Server_Sync_Mine" xml:space="preserve">
+    <value>Sie haben „{0}“ ausgecheckt (Grundlage: Fassung {1}). Ihr Stand liegt auf dem Server; andere sehen ihn, sobald Sie einchecken.</value>
+  </data>
+  <data name="Server_Sync_Retry" xml:space="preserve">
+    <value>Erneut übertragen</value>
+  </data>
+  <data name="Server_Sync_Transferring" xml:space="preserve">
+    <value>„{0}“ wird übertragen …</value>
+  </data>
+  <data name="Server_Sync_Unsaved" xml:space="preserve">
+    <value>Sie haben „{0}“ ausgecheckt (Grundlage: Fassung {1}) und noch nicht gespeicherte Änderungen.</value>
+  </data>
+  <data name="Server_Upload_BadName" xml:space="preserve">
+    <value>„{0}“ geht nicht als Dateiname.</value>
+  </data>
+  <data name="Server_Upload_Button" xml:space="preserve">
+    <value>Speichern</value>
+  </data>
+  <data name="Server_Upload_Done" xml:space="preserve">
+    <value>„{0}“ liegt jetzt auf dem Server. Zum Ändern auschecken.</value>
+  </data>
+  <data name="Server_Upload_LinkByValue" xml:space="preserve">
+    <value>{0} – hängt von Werten ab; legen Sie diese Dateien selbst auf den Server</value>
+  </data>
+  <data name="Server_Upload_LinkMissing" xml:space="preserve">
+    <value>{0} – nicht gefunden, fehlt dann auf dem Server</value>
+  </data>
+  <data name="Server_Upload_LinkNotImage" xml:space="preserve">
+    <value>{0} – ist kein Bild, das Plakette lesen kann, und geht nicht mit</value>
+  </data>
+  <data name="Server_Upload_LinkOnServer" xml:space="preserve">
+    <value>{0} – liegt schon auf dem Server</value>
+  </data>
+  <data name="Server_Upload_LinkRemote" xml:space="preserve">
+    <value>{0} – liegt auf einem anderen Rechner</value>
+  </data>
+  <data name="Server_Upload_Links" xml:space="preserve">
+    <value>Bilder und Tabellen</value>
+  </data>
+  <data name="Server_Upload_LinksInfo" xml:space="preserve">
+    <value>Die Vorlage verwendet diese Dateien. Haken Sie an, was mit hochgeladen wird; alles andere fehlt auf dem Server, bis es jemand dort ablegt. Dateien außerhalb des Ordners der Vorlage gehen nur mit, wenn Sie sie anhaken.</value>
+  </data>
+  <data name="Server_Upload_Menu" xml:space="preserve">
+    <value>Auf dem Server speichern…</value>
+  </data>
+  <data name="Server_Upload_Missing" xml:space="preserve">
+    <value>Auf dem Server fehlen: {0}.</value>
+  </data>
+  <data name="Server_Upload_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Server_Upload_Renamed" xml:space="preserve">
+    <value>Unter neuem Namen abgelegt, weil der alte vergeben war: {0}.</value>
+  </data>
+  <data name="Server_Upload_Taken" xml:space="preserve">
+    <value>„{0}“ gibt es auf dem Server schon. Es wurde nichts überschrieben. Wählen Sie einen anderen Namen.</value>
+  </data>
+  <data name="Server_Upload_Title" xml:space="preserve">
+    <value>Auf dem Server speichern</value>
+  </data>
+  <data name="Server_Upload_Working" xml:space="preserve">
+    <value>Wird auf dem Server gespeichert …</value>
+  </data>
+  <data name="Server_Watch_Newer" xml:space="preserve">
+    <value>Auf dem Server gibt es eine neuere Fassung von „{0}“: {1}. Das offene Etikett bleibt, wie es ist, bis Sie sie laden.</value>
+  </data>
+  <data name="Server_Window_Differs" xml:space="preserve">
+    <value>„{0}“ wurde in einem anderen Fenster geändert. Hier sehen Sie noch Ihren Stand.</value>
+  </data>
+  <data name="Server_Window_Load" xml:space="preserve">
+    <value>Neu laden</value>
+  </data>
+  <data name="Server_Window_LoadText" xml:space="preserve">
+    <value>„{0}“ so laden, wie das andere Fenster es gespeichert hat? Was Sie hier geändert haben, geht dabei verloren.</value>
+  </data>
+  <data name="Server_Window_Reloaded" xml:space="preserve">
+    <value>„{0}“ wurde in einem anderen Fenster geändert und hier neu geladen.</value>
+  </data>
+  <data name="Server_Work_Cancelled" xml:space="preserve">
+    <value>Abgebrochen. „{0}“ zeigt jetzt, was auf dem Server gilt; war er schneller, ist der Vorgang dort schon ausgeführt.</value>
+  </data>
+  <data name="Server_Work_CancelledUnknown" xml:space="preserve">
+    <value>Abgebrochen, aber der Server antwortet nicht. Ob er den Vorgang an „{0}“ schon ausgeführt hat, zeigt sich, sobald er wieder erreichbar ist.</value>
+  </data>
+</root>

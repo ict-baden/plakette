@@ -30,6 +30,8 @@ Uso:
       estación de impresión: elegir plantilla, escanear, imprimir (F9) y reimprimir (F10)
   {1} --read-only …
       modo de solo lectura para esta ejecución: imprimir y vista previa, sin guardar nada
+  {1} --link &lt;plakette:open?…&gt;
+      abrir una plantilla de la Setzerei desde un enlace del navegador
   {1} print &lt;archivo.plakette&gt; [destino] [opciones]
       imprimir una etiqueta; destino (como máximo uno; si no, la impresora predeterminada de la configuración):
         --printer &lt;nombre&gt;        una impresora configurada en Plakette (nombre o ID)

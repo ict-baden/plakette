@@ -77,6 +77,10 @@
       <string id="LibraryFolders_Help">Dossiers des bibliothèques de modèles (locaux ou UNC), séparés par des virgules ; le premier est la bibliothèque par défaut (library.folders).</string>
       <string id="LibraryRequireCheckOut">Modifier les modèles uniquement après extraction</string>
       <string id="LibraryRequireCheckOut_Help">Activé : les modèles d’une bibliothèque s’ouvrent en lecture seule jusqu’à leur extraction (library.requireCheckOut).</string>
+      <string id="ServerUrl">Setzerei : adresse du serveur</string>
+      <string id="ServerUrl_Help">Adresse du serveur d’impression d’étiquettes Setzerei comme dans le navigateur, p. ex. https://etiquettes.example (server.url). Uniquement https ; les utilisateurs ne peuvent pas la modifier. Chacun se connecte avec son propre compte ; une stratégie ne définit jamais la connexion. Sans serveur de ce type, laissez ce paramètre non configuré : Plakette est complet sans lui.</string>
+      <string id="ServerDisabled">Setzerei : aucune connexion à un serveur</string>
+      <string id="ServerDisabled_Help">Activé : Plakette ne propose pas la connexion à une Setzerei et n’en contacte jamais (server.disabled).</string>
       <string id="FormActionsStartPrograms">Formulaires : lancer des programmes</string>
       <string id="FormActionsStartPrograms_Help">Actions de formulaire qui lancent des programmes ou ouvrent des documents : demander, autoriser ou jamais.</string>
       <string id="FormActionsWriteFiles">Formulaires : écrire des fichiers</string>
@@ -111,6 +115,7 @@
       <string id="Supported03">Plakette 1.0 ou ultérieur</string>
       <string id="Supported12">Plakette 1.2 ou ultérieur</string>
       <string id="Supported16">Plakette 1.6 ou ultérieur</string>
+      <string id="Supported18">Plakette 1.8 ou ultérieur</string>
       <string id="Cat_Ai">Assistants IA</string>
       <string id="AiEnabled">Assistants IA (MCP)</string>
       <string id="AiEnabled_Help">Activée ou non configurée : les assistants IA comme Claude Code peuvent piloter Plakette par son serveur MCP (Plakette.exe mcp), dans le cadre des autres stratégies IA (ai.enabled, activée par défaut). Désactivée : chaque outil IA répond « désactivé par l’organisation » et l’application n’accepte aucune connexion en direct. Ces commutateurs sont des garde-fous, pas une frontière de sécurité : un assistant qui peut lancer des programmes peut aussi appeler la ligne de commande.</string>
@@ -152,6 +157,7 @@
       <presentation id="CompanyStockCatalog"><textBox refId="CompanyStockCatalog"><label>Chemin</label></textBox></presentation>
       <presentation id="OperatorMode"><dropdownList refId="OperatorMode" defaultItem="0">Mode opérateur</dropdownList></presentation>
       <presentation id="LibraryFolders"><textBox refId="LibraryFolders"><label>Valeur</label></textBox></presentation>
+      <presentation id="ServerUrl"><textBox refId="ServerUrl"><label>Adresse</label></textBox></presentation>
       <presentation id="DataSourcesFile"><textBox refId="DataSourcesFile"><label>Valeur</label></textBox></presentation>
       <presentation id="FormActionsStartPrograms"><dropdownList refId="FormActionsStartPrograms" defaultItem="0">Formulaires : lancer des programmes</dropdownList></presentation>
       <presentation id="FormActionsWriteFiles"><dropdownList refId="FormActionsWriteFiles" defaultItem="0">Formulaires : écrire des fichiers</dropdownList></presentation>

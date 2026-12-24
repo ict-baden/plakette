@@ -51,6 +51,14 @@ The xUnit project `tests/Plakette.Tests` has about 7,000 test cases per target f
 
 The tests run in German (`tests/Plakette.Tests/TestCulture.cs` sets the culture and `PLAKETTE_LANGUAGE=de` for child processes); tests for other languages set their culture themselves. **No test talks to a real printer**: network printing runs against a local `TcpListener`, the spooler only against a queue name that does not exist, CUPS through a test command runner, and the UI tests use a fake platform or the demo queues of the screenshots.
 
+The connection to a Setzerei is tested against a server that the tests bring along (`TestSupport/FakeSetzerei.cs`). The classes `*LiveTests` also run the same way against a real one, which is not available yet; without the variables they skip themselves:
+
+| Variable | Value |
+|---|---|
+| `PLAKETTE_SETZEREI_URL` | address of a **test** server; the tests create and delete templates and print |
+| `PLAKETTE_SETZEREI_ACCOUNTS` | file with the accounts: `{"accounts": {"<name>": {"password": "…"}}}` |
+| `PLAKETTE_SETZEREI_CONTROL` | optional program that stops (`stop [seconds]`) and starts (`start`) the server and writes the data received by its simulated printers (`labels <word>`); needed for the tests with outages and for counting labels |
+
 Tests that read files of the repository (source scans such as `LanguageCatalogTests`, the installer, `Program.cs`) find it by walking up from the test output to `Plakette.sln` (`McpTestHost.RepositoryRoot()`), never through `[CallerFilePath]`: the CI builds deterministically (`ContinuousIntegrationBuild`) and maps the source paths to `/_/`, where no source folder exists. `[CallerFilePath]` is only used to *write* golden files locally with `PLAKETTE_GOLDEN_UPDATE=1`; reference files are read from the copy next to the test DLL. Time limits are tested without depending on the speed of the machine – for example, an import time limit of zero is already expired (`MaliciousFileTests.Zeitlimit`), it does not race a timer. The CI runs the Windows tests elevated on Windows Server, where the token owner is the Administrators group; the live connection therefore checks the owner of its pipe against the user's SID itself (`LiveClient.IsOwnedByCurrentUser`) instead of using `PipeOptions.CurrentUserOnly`.
 
 | Tests | Check |

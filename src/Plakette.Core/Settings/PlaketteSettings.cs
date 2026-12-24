@@ -460,6 +460,17 @@ public sealed record PlaketteSettings
     /// Client selbst – eine Leitplanke, keine Sicherheitsgrenze. Ein KI-Assistent kann die Liste nie selbst ändern.
     /// </summary>
     public IReadOnlyList<string> AiLiveTrusted { get; init; } = [];
+
+    // ===== Server Setzerei (hinten angefügt; ohne Eintrag gibt es keine Verbindung und keine Anfrage ins Netz) =====
+
+    /// <summary>
+    /// Adresse des Servers Setzerei (Richtlinie <c>server.url</c>), z. B. <c>https://etiketten.example/</c>; "" = keiner. Nur
+    /// https, unverschlüsselt nur zu diesem Rechner. Die Anmeldung steht nie hier, sondern bei den geheimen Werten.
+    /// </summary>
+    public string ServerUrl { get; init; } = "";
+
+    /// <summary>Keine Verbindung zu einer Setzerei (Richtlinie <c>server.disabled</c>): Plakette bietet sie nicht an und fragt keinen Server.</summary>
+    public bool ServerDisabled { get; init; }
 }
 
 /// <summary>Ansicht der Oberfläche: alle Funktionen oder nur das Wichtigste.</summary>

@@ -46,6 +46,7 @@ public partial class DesignerPage
         ExportMenu.Items.Clear();
         // 1.5: Speichern unter mit allen Dateitypen (auch Strg+Umschalt+S)
         ExportMenu.Items.Add(ExportEntry(Strings.App_Command_SaveAs + " …", () => Ui.Run(_state, SaveAsAsync, Strings.App_Command_SaveAs), Shortcuts.Gesture("Shift+S")));
+        if (SavesToServer) ExportMenu.Items.Add(ExportEntry(ServerStrings.Server_Upload_Menu, () => Ui.Run(_state, SaveToServerAsync, ServerStrings.Server_Upload_Title)));
         ExportMenu.Items.Add(new Separator());
         foreach (var exporter in ExportFiles.Exporters)
         {
@@ -57,11 +58,18 @@ public partial class DesignerPage
         ExportMenu.Items.Add(ExportEntry(ExportStrings.Export_Ui_CopyImage, () => Ui.Run(_state, CopyLabelImageAsync, ExportStrings.Export_Ui_CopyImage)));
     }
 
+    /// <summary>Gibt es „Auf dem Server speichern“? Nur mit eingerichteter Setzerei und wenn gespeichert werden darf.</summary>
+    private bool SavesToServer => _state.Server.IsConfigured && Core.Library.OperatorRules.CanSave(_state.OperatorMode);
+
+    /// <summary>„Auf dem Server speichern …“: das Etikett als neue Datei in einen Ordner der Setzerei.</summary>
+    internal async Task SaveToServerAsync() => await Server.ServerLibraryDialogs.SaveAsync(this, _state);
+
     /// <summary>Befehle der Befehlspalette (B3) für den Export.</summary>
     internal IEnumerable<PaletteCommand> ExportPaletteCommands()
     {
         yield return new PaletteCommand(Strings.App_Command_SaveAs + " …", (OperatingSystem.IsMacOS() ? "⌘" : CanvasStrings.Canvas_Key_Ctrl + "+") + "Shift+S",
             () => Ui.Run(_state, SaveAsAsync, Strings.App_Command_SaveAs));
+        if (SavesToServer) yield return new PaletteCommand(ServerStrings.Server_Upload_Menu, "", () => Ui.Run(_state, SaveToServerAsync, ServerStrings.Server_Upload_Title));
         yield return new PaletteCommand(ExportStrings.Export_Ui_Dialog, (OperatingSystem.IsMacOS() ? "⌘" : CanvasStrings.Canvas_Key_Ctrl + "+") + "E",
             () => Ui.Run(_state, () => ExportWithDialogAsync(null), ExportStrings.Export_Ui_Title));
         foreach (var exporter in ExportFiles.Exporters)
@@ -154,6 +162,7 @@ public partial class DesignerPage
     internal async Task<DataModelExport> ExportDataModelToAsync(string path, bool independentOnly)
     {
         var export = DataModelExchange.Export(_session.CurrentLabel, independentOnly);
+        Core.Library.ServerFiles.RefuseWrite(path);
         await File.WriteAllTextAsync(path, export.Json, new UTF8Encoding(false));
         var skipped = export.Report.Where(r => !r.Exported).ToList();
         string text = string.Format(CultureInfo.CurrentCulture, ExportStrings.Export_Ui_DataExported, export.ExportedCount, path);
@@ -182,6 +191,7 @@ public partial class DesignerPage
     /// <summary>Schreibt die CSV-Liste nach <paramref name="path"/>.</summary>
     internal async Task ExportVariablesCsvToAsync(string path)
     {
+        Core.Library.ServerFiles.RefuseWrite(path);
         await File.WriteAllBytesAsync(path, DataModelExchange.ExportCsv(_session.CurrentLabel));
         _state.Report(NoticeKind.Success, string.Format(CultureInfo.CurrentCulture, ExportStrings.Export_Ui_CsvExported, _session.CurrentLabel.Variables.Count, path));
     }

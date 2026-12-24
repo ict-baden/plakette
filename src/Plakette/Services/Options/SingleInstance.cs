@@ -9,17 +9,20 @@ namespace Plakette.Services.Options;
 
 /// <summary>Was ein zweiter Start an das laufende Plakette übergibt.</summary>
 /// <param name="File">Zu öffnende Datei (voller Pfad) oder null (nur nach vorn holen).</param>
-internal sealed record InstanceMessage(string? File);
+/// <param name="Link">Verweis auf eine Vorlage der Setzerei (<see cref="Server.ServerLink"/>), "" = ein unbrauchbarer; null = keiner.</param>
+internal sealed record InstanceMessage(string? File, string? Link = null);
 
 /// <summary>
 /// Einzelinstanz (Kapitel 14 IC-384, Einstellung <see cref="Core.Settings.PlaketteSettings.SingleInstance"/>): Das erste
 /// Plakette öffnet eine benannte Pipe nur für den eigenen Benutzer (<see cref="PipeOptions.CurrentUserOnly"/>, je
 /// Benutzer und Einstellungsordner ein Name – mehrere Benutzer auf einem Terminalserver stören sich nicht). Ein zweiter
-/// Start schickt seine Datei dorthin und endet. Antwortet niemand, startet er normal.
+/// Start schickt seine Datei dorthin und endet. Antwortet niemand, startet er normal. Verweise aus dem Browser gehen diesen Weg
+/// auch ohne die Einstellung.
 /// </summary>
 internal sealed class SingleInstance : IDisposable
 {
     private const int MaxMessageBytes = 64 * 1024;
+    private static readonly TimeSpan Retry = TimeSpan.FromSeconds(5);
     private readonly string _name;
     private readonly CancellationTokenSource _stop = new();
     private Task? _loop;
@@ -61,6 +64,7 @@ internal sealed class SingleInstance : IDisposable
 
     private async Task LoopAsync(Action<InstanceMessage> received)
     {
+        bool warned = false;
         while (!_stop.IsCancellationRequested)
         {
             try
@@ -81,6 +85,7 @@ internal sealed class SingleInstance : IDisposable
                 try { message = JsonSerializer.Deserialize<InstanceMessage>(buffer.ToArray()); }
                 catch (JsonException) { }
                 if (message is not null) received(message);
+                continue;
             }
             catch (OperationCanceledException)
             {
@@ -88,14 +93,17 @@ internal sealed class SingleInstance : IDisposable
             }
             catch (IOException ex)
             {
-                // Name schon vergeben (zweites Plakette mit eigenem Fenster) oder Verbindung abgebrochen: nicht weiter lauschen
-                Trace.TraceWarning($"Plakette: Einzelinstanz nicht verfügbar ({ex.GetType().Name})");
-                return;
+                // Name schon vergeben (ein anderes Fenster lauscht) oder Verbindung abgebrochen: später noch einmal – schließt das
+                // andere Fenster, übernimmt dieses
+                if (!warned) Trace.TraceWarning($"Plakette: Einzelinstanz gerade nicht verfügbar ({ex.GetType().Name})");
+                warned = true;
             }
             catch (UnauthorizedAccessException)
             {
                 return;
             }
+            try { await Task.Delay(Retry, _stop.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return; }
         }
     }
 

@@ -1,0 +1,760 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<root>
+  <!-- Chinesisch, vereinfacht (zh-Hans): maschinell vorübersetzt (Claude, 2026-12-24), Fachbegriffe nach docs/glossary.csv.
+       NOCH NICHT GEGENGELESEN – vor dem ersten öffentlichen Release liest ein Muttersprachler jede Zeile gegen.
+       Schlüssel und Platzhalter wie in der englischen Datei; LocalizationTests prüft beides. -->
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Server_Bar_More" xml:space="preserve">
+    <value>更多</value>
+  </data>
+  <data name="Server_CheckIn_Button" xml:space="preserve">
+    <value>签入</value>
+  </data>
+  <data name="Server_CheckIn_Comment" xml:space="preserve">
+    <value>备注（更改了什么？）</value>
+  </data>
+  <data name="Server_CheckIn_CommentRequired" xml:space="preserve">
+    <value>备注（必填）：更改了什么？</value>
+  </data>
+  <data name="Server_CheckIn_Info" xml:space="preserve">
+    <value>“{0}”将作为新版本保存到服务器。之后其他人可以签出该文件。</value>
+  </data>
+  <data name="Server_CheckIn_Menu" xml:space="preserve">
+    <value>签入…</value>
+  </data>
+  <data name="Server_CheckIn_Title" xml:space="preserve">
+    <value>签入标签</value>
+  </data>
+  <data name="Server_CheckOut_Button" xml:space="preserve">
+    <value>签出并编辑</value>
+  </data>
+  <data name="Server_CheckedIn" xml:space="preserve">
+    <value>“{0}”已作为版本 {1} 签入。</value>
+  </data>
+  <data name="Server_CheckedInUnchanged" xml:space="preserve">
+    <value>“{0}”已不再签出。内容没有更改，因此仍为版本 {1}。</value>
+  </data>
+  <data name="Server_CheckedOut" xml:space="preserve">
+    <value>“{0}”已签出。在您签入之前，其他人无法更改。</value>
+  </data>
+  <data name="Server_Conflict_Behind" xml:space="preserve">
+    <value>服务器上的“{0}”比此计算机上的旧，可能是因为恢复了备份。</value>
+  </data>
+  <data name="Server_Conflict_CheckOutAgain" xml:space="preserve">
+    <value>重新签出并传输</value>
+  </data>
+  <data name="Server_Conflict_Compare" xml:space="preserve">
+    <value>比较…</value>
+  </data>
+  <data name="Server_Conflict_CompareTitle" xml:space="preserve">
+    <value>服务器版本与本地版本</value>
+  </data>
+  <data name="Server_Conflict_Gone" xml:space="preserve">
+    <value>服务器上已不存在“{0}”，或者您不再有访问权限。</value>
+  </data>
+  <data name="Server_Conflict_LoadServer" xml:space="preserve">
+    <value>加载服务器版本</value>
+  </data>
+  <data name="Server_Conflict_LoadText" xml:space="preserve">
+    <value>是否从服务器加载“{0}”？您在此计算机上的更改将丢失。</value>
+  </data>
+  <data name="Server_Conflict_LockLost" xml:space="preserve">
+    <value>“{0}”不再由您签出，因此无法传输您的更改。</value>
+  </data>
+  <data name="Server_Conflict_NewRevision" xml:space="preserve">
+    <value>服务器上已有“{0}”的更新版本。</value>
+  </data>
+  <data name="Server_Conflict_Safe" xml:space="preserve">
+    <value>您的更改已安全保存在此计算机上。</value>
+  </data>
+  <data name="Server_Conflict_SaveAs" xml:space="preserve">
+    <value>另存为新文件…</value>
+  </data>
+  <data name="Server_Conflict_SavedElsewhere" xml:space="preserve">
+    <value>您已从另一台计算机保存了对“{0}”的不同更改。</value>
+  </data>
+  <data name="Server_Conflict_Unknown" xml:space="preserve">
+    <value>此计算机上“{0}”副本的信息已损坏。无法确定服务器是否有此状态。</value>
+  </data>
+  <data name="Server_Connect_Address" xml:space="preserve">
+    <value>服务器地址</value>
+  </data>
+  <data name="Server_Connect_Again" xml:space="preserve">
+    <value>重试</value>
+  </data>
+  <data name="Server_Connect_Button" xml:space="preserve">
+    <value>连接</value>
+  </data>
+  <data name="Server_Connect_Checking" xml:space="preserve">
+    <value>正在检查服务器…</value>
+  </data>
+  <data name="Server_Connect_Info" xml:space="preserve">
+    <value>Setzerei 是供多台安装了 Plakette 的计算机共用的标签服务器：集中管理带版本和审批的模板、打印机和队列。只有在管理员给了您地址时才需要连接。
+
+您不需要服务器：设计、打印以及文件夹中的模板库都无需服务器。此版本的 Plakette 发布时，该服务器尚未推出。
+
+连接后，您保存到服务器上的内容会发送到该服务器；在其打印机上打印时，您输入的值也会发送过去。此连接不会向其他任何地址发送内容。</value>
+  </data>
+  <data name="Server_Connect_Offer" xml:space="preserve">
+    <value>连接到 Setzerei…</value>
+  </data>
+  <data name="Server_Connect_Title" xml:space="preserve">
+    <value>连接到 Setzerei</value>
+  </data>
+  <data name="Server_Discard_Button" xml:space="preserve">
+    <value>放弃更改</value>
+  </data>
+  <data name="Server_Discard_Text" xml:space="preserve">
+    <value>是否放弃对“{0}”的更改？更改将从此处和服务器上删除，其他人可以重新签出该文件。</value>
+  </data>
+  <data name="Server_Discarded" xml:space="preserve">
+    <value>已放弃对“{0}”的更改。</value>
+  </data>
+  <data name="Server_Error_Address" xml:space="preserve">
+    <value>该服务器地址无效。示例：https://labels.example.com</value>
+  </data>
+  <data name="Server_Error_Certificate" xml:space="preserve">
+    <value>{0} 没有此计算机信任的证书。未发送任何内容。请咨询服务器管理员。</value>
+  </data>
+  <data name="Server_Error_ClientTooOld" xml:space="preserve">
+    <value>此 Plakette 版本对服务器 {0} 来说太旧。请更新 Plakette。</value>
+  </data>
+  <data name="Server_Error_ClientTooOldVersion" xml:space="preserve">
+    <value>此 Plakette 版本对服务器 {0} 来说太旧。至少需要版本 {1}。</value>
+  </data>
+  <data name="Server_Error_LocalFile" xml:space="preserve">
+    <value>无法读取或写入此计算机上的文件：{0}</value>
+  </data>
+  <data name="Server_Error_NotConfigured" xml:space="preserve">
+    <value>尚未设置 Setzerei。</value>
+  </data>
+  <data name="Server_Error_NotSetzerei" xml:space="preserve">
+    <value>{0} 上没有 Setzerei。请检查地址。</value>
+  </data>
+  <data name="Server_Error_Offline" xml:space="preserve">
+    <value>目前无法连接到服务器 {0}。</value>
+  </data>
+  <data name="Server_Error_OtherServer" xml:space="preserve">
+    <value>此标签属于服务器 {0}，与此处设置的服务器不同。</value>
+  </data>
+  <data name="Server_Error_OtherUser" xml:space="preserve">
+    <value>这些更改属于 {0}。请以该用户身份登录后再传输。</value>
+  </data>
+  <data name="Server_Error_ServerTooOld" xml:space="preserve">
+    <value>服务器 {0} 对此 Plakette 版本来说太旧。请让管理员更新服务器。</value>
+  </data>
+  <data name="Server_Error_SignIn" xml:space="preserve">
+    <value>您尚未登录 {0}，或登录已结束。</value>
+  </data>
+  <data name="Server_Error_SignInAddress" xml:space="preserve">
+    <value>{0} 未提供可用于浏览器登录的地址。管理员需要在 Setzerei 中检查服务器地址（设置，“地址”）；地址必须以 https:// 开头。</value>
+  </data>
+  <data name="Server_Error_Unavailable" xml:space="preserve">
+    <value>服务器 {0} 目前不可用（错误 {1}）。</value>
+  </data>
+  <data name="Server_Error_Unencrypted" xml:space="preserve">
+    <value>连接必须加密。请使用以 https:// 开头的地址。</value>
+  </data>
+  <data name="Server_Library_Approval" xml:space="preserve">
+    <value>审批</value>
+  </data>
+  <data name="Server_Library_ApprovalNone" xml:space="preserve">
+    <value>尚无已审批通过的版本。</value>
+  </data>
+  <data name="Server_Library_ApprovalPublished" xml:space="preserve">
+    <value>已审批通过的是版本 {0}。</value>
+  </data>
+  <data name="Server_Library_ApprovalStep" xml:space="preserve">
+    <value>版本 {0}：{1}（自 {2} 起）</value>
+  </data>
+  <data name="Server_Library_Browser" xml:space="preserve">
+    <value>在浏览器中打开</value>
+  </data>
+  <data name="Server_Library_CommentRequired" xml:space="preserve">
+    <value>注释（必填）</value>
+  </data>
+  <data name="Server_Library_CompareTitle" xml:space="preserve">
+    <value>{0}：版本 {1} 与版本 {2}</value>
+  </data>
+  <data name="Server_Library_Connecting" xml:space="preserve">
+    <value>正在连接 {0}…</value>
+  </data>
+  <data name="Server_Library_Count" xml:space="preserve">
+    <value>模板：{0} · {1}</value>
+  </data>
+  <data name="Server_Library_DeleteText" xml:space="preserve">
+    <value>是否将“{0}”及其所有版本移至服务器的回收站？可在浏览器中将其还原。</value>
+  </data>
+  <data name="Server_Library_Deleted" xml:space="preserve">
+    <value>“{0}”已移至服务器的回收站。</value>
+  </data>
+  <data name="Server_Library_Empty" xml:space="preserve">
+    <value>此处没有模板。</value>
+  </data>
+  <data name="Server_Library_Folder" xml:space="preserve">
+    <value>文件夹</value>
+  </data>
+  <data name="Server_Library_FolderCreated" xml:space="preserve">
+    <value>已创建文件夹“{0}”。</value>
+  </data>
+  <data name="Server_Library_FolderReadOnly" xml:space="preserve">
+    <value>您无权在此文件夹中存储内容。</value>
+  </data>
+  <data name="Server_Library_LastKnown" xml:space="preserve">
+    <value>{0}此处显示的是上次已知的状态。</value>
+  </data>
+  <data name="Server_Library_Line" xml:space="preserve">
+    <value>{0} · 版本 {1}</value>
+  </data>
+  <data name="Server_Library_List" xml:space="preserve">
+    <value>服务器上的模板</value>
+  </data>
+  <data name="Server_Library_Loading" xml:space="preserve">
+    <value>正在加载…</value>
+  </data>
+  <data name="Server_Library_LockMine" xml:space="preserve">
+    <value>由您签出</value>
+  </data>
+  <data name="Server_Library_LockOther" xml:space="preserve">
+    <value>由 {0} 签出</value>
+  </data>
+  <data name="Server_Library_LockSince" xml:space="preserve">
+    <value>{0}，自 {1} 起</value>
+  </data>
+  <data name="Server_Library_More" xml:space="preserve">
+    <value>模板超过 {0} 个。请搜索名称或选择文件夹。</value>
+  </data>
+  <data name="Server_Library_Move" xml:space="preserve">
+    <value>移动…</value>
+  </data>
+  <data name="Server_Library_MoveButton" xml:space="preserve">
+    <value>移动</value>
+  </data>
+  <data name="Server_Library_MoveText" xml:space="preserve">
+    <value>要将“{0}”移动到哪个文件夹？</value>
+  </data>
+  <data name="Server_Library_Moved" xml:space="preserve">
+    <value>“{0}”现位于“{1}”。</value>
+  </data>
+  <data name="Server_Library_NewName" xml:space="preserve">
+    <value>新名称</value>
+  </data>
+  <data name="Server_Library_NoWrite" xml:space="preserve">
+    <value>您无权在此服务器上存储内容。</value>
+  </data>
+  <data name="Server_Library_NothingFound" xml:space="preserve">
+    <value>没有与“{0}”匹配的模板。</value>
+  </data>
+  <data name="Server_Library_PickCompare" xml:space="preserve">
+    <value>请选择两个版本，或选择一个旧版本与最新版本比较。</value>
+  </data>
+  <data name="Server_Library_PickOlder" xml:space="preserve">
+    <value>请从列表中选择一个旧版本。</value>
+  </data>
+  <data name="Server_Library_PickOne" xml:space="preserve">
+    <value>请从列表中选择一个版本。</value>
+  </data>
+  <data name="Server_Library_Rename" xml:space="preserve">
+    <value>重命名…</value>
+  </data>
+  <data name="Server_Library_Renamed" xml:space="preserve">
+    <value>“{0}”现已更名为“{1}”。</value>
+  </data>
+  <data name="Server_Library_RestoreComment" xml:space="preserve">
+    <value>已恢复版本 {0}</value>
+  </data>
+  <data name="Server_Library_RestoreInfo" xml:space="preserve">
+    <value>版本 {1} 的内容将成为“{0}”的最新版本。不会丢失任何内容：所有版本都会保留。</value>
+  </data>
+  <data name="Server_Library_Restored" xml:space="preserve">
+    <value>“{0}”的版本 {1} 已恢复，现为版本 {2}。</value>
+  </data>
+  <data name="Server_Library_Retired" xml:space="preserve">
+    <value>已停用</value>
+  </data>
+  <data name="Server_Library_RevisionLatest" xml:space="preserve">
+    <value>最新</value>
+  </data>
+  <data name="Server_Library_RevisionOpened" xml:space="preserve">
+    <value>“{1}”的版本 {0} 已作为未命名的新标签打开。</value>
+  </data>
+  <data name="Server_Library_RevisionPublished" xml:space="preserve">
+    <value>已审批</value>
+  </data>
+  <data name="Server_Library_RevisionRestore" xml:space="preserve">
+    <value>恢复…</value>
+  </data>
+  <data name="Server_Library_RevisionView" xml:space="preserve">
+    <value>查看</value>
+  </data>
+  <data name="Server_Library_Revisions" xml:space="preserve">
+    <value>版本</value>
+  </data>
+  <data name="Server_Library_Root" xml:space="preserve">
+    <value>顶层</value>
+  </data>
+  <data name="Server_Library_SameFolder" xml:space="preserve">
+    <value>文件已在此文件夹中。</value>
+  </data>
+  <data name="Server_Library_SearchHint" xml:space="preserve">
+    <value>搜索模板…</value>
+  </data>
+  <data name="Server_Library_SignatureBrowser" xml:space="preserve">
+    <value>此步骤需要签名。请在浏览器中签名。</value>
+  </data>
+  <data name="Server_Library_SignedOut" xml:space="preserve">
+    <value>请登录 {0} 以查看共享模板。</value>
+  </data>
+  <data name="Server_Library_Source" xml:space="preserve">
+    <value>Setzerei ({0})</value>
+  </data>
+  <data name="Server_Library_Subtitle" xml:space="preserve">
+    <value>带版本、批准和回收站的模板——位于服务器 {0}</value>
+  </data>
+  <data name="Server_Library_TransitionBrowser" xml:space="preserve">
+    <value>{0}（在浏览器中签名）</value>
+  </data>
+  <data name="Server_Library_TransitionDone" xml:space="preserve">
+    <value>“{0}”：{1} 已完成。</value>
+  </data>
+  <data name="Server_Library_TransitionInfo" xml:space="preserve">
+    <value>{2}：“{0}”，版本 {1}。</value>
+  </data>
+  <data name="Server_Link_Arguments" xml:space="preserve">
+    <value>标签链接必须单独使用。由于带有其他参数，未打开任何内容。</value>
+  </data>
+  <data name="Server_Link_Connect" xml:space="preserve">
+    <value>转到连接…</value>
+  </data>
+  <data name="Server_Link_Invalid" xml:space="preserve">
+    <value>此链接并不指向 Setzerei 上的标签。未打开任何内容。</value>
+  </data>
+  <data name="Server_Link_Opening" xml:space="preserve">
+    <value>正在从 {0} 打开标签…</value>
+  </data>
+  <data name="Server_Link_OtherServer" xml:space="preserve">
+    <value>该链接指向服务器 {0}，而此 Plakette 使用的是 {1}。未打开任何内容。</value>
+  </data>
+  <data name="Server_Link_SignIn" xml:space="preserve">
+    <value>一个链接想要打开 {0} 上的标签。为此您需要登录；浏览器将打开服务器的页面。</value>
+  </data>
+  <data name="Server_Link_Title" xml:space="preserve">
+    <value>从 Setzerei 打开标签</value>
+  </data>
+  <data name="Server_Link_Unknown" xml:space="preserve">
+    <value>一个链接想要打开此服务器上的标签：
+
+{0}
+
+Plakette 尚未连接任何服务器。任何网页都可能包含这样的链接：仅当您认识此地址（例如由管理员告知）时才继续。</value>
+  </data>
+  <data name="Server_LoadNewer" xml:space="preserve">
+    <value>加载较新版本</value>
+  </data>
+  <data name="Server_LocalOnly_Keep" xml:space="preserve">
+    <value>保留在此计算机上</value>
+  </data>
+  <data name="Server_LocalOnly_Text" xml:space="preserve">
+    <value>您对“{0}”的更改仅保存在此计算机上，服务器尚未收到。如果保留在此处，您可以稍后传输。</value>
+  </data>
+  <data name="Server_LocalOnly_Title" xml:space="preserve">
+    <value>尚未传输到服务器</value>
+  </data>
+  <data name="Server_Lock_Busy" xml:space="preserve">
+    <value>请稍候，正在与服务器通信…</value>
+  </data>
+  <data name="Server_Lock_ByOther" xml:space="preserve">
+    <value>“{0}”（版本 {3}）自 {2} 起由 {1} 签出。您可以查看和打印，但不能更改。</value>
+  </data>
+  <data name="Server_Lock_NotCheckedOut" xml:space="preserve">
+    <value>“{0}”（版本 {1}）位于服务器上。签出后才能更改。</value>
+  </data>
+  <data name="Server_Lock_Other" xml:space="preserve">
+    <value>“{0}”属于服务器 {1}，由 {2} 打开。您只能查看此副本或将其另存为新文件。</value>
+  </data>
+  <data name="Server_Newer" xml:space="preserve">
+    <value>有较新的版本：{0}。</value>
+  </data>
+  <data name="Server_NoShortcut" xml:space="preserve">
+    <value>无法为服务器上的标签创建快捷方式。请先将其另存为文件。</value>
+  </data>
+  <data name="Server_Open_Aside" xml:space="preserve">
+    <value>“{0}”已打开，位于设计器中的单独选项卡。</value>
+  </data>
+  <data name="Server_Open_BadPath" xml:space="preserve">
+    <value>“{0}”的路径无法在此计算机上使用。</value>
+  </data>
+  <data name="Server_Open_Copy" xml:space="preserve">
+    <value>打开此计算机上的副本</value>
+  </data>
+  <data name="Server_Open_CopyShown" xml:space="preserve">
+    <value>您看到的是此计算机上“{0}”的副本。待服务器响应后，即可看到服务器上是否有较新的版本。</value>
+  </data>
+  <data name="Server_Open_Forgotten" xml:space="preserve">
+    <value>此计算机上已没有该标签的副本。请从服务器重新打开。</value>
+  </data>
+  <data name="Server_Open_Loading" xml:space="preserve">
+    <value>正在从服务器加载“{0}”…</value>
+  </data>
+  <data name="Server_Open_LoadingAny" xml:space="preserve">
+    <value>正在从服务器加载标签…</value>
+  </data>
+  <data name="Server_Open_MissingReferences" xml:space="preserve">
+    <value>未加载，因为服务器上不存在、文件过大或位于库之外：{0}</value>
+  </data>
+  <data name="Server_Open_NotTemplate" xml:space="preserve">
+    <value>“{0}”不是 Plakette 标签。</value>
+  </data>
+  <data name="Server_Open_Offline" xml:space="preserve">
+    <value>由于无法连接 {1}，已从此计算机打开“{0}”。它可能不是最新版本。</value>
+  </data>
+  <data name="Server_Open_TooLarge" xml:space="preserve">
+    <value>“{0}”太大。</value>
+  </data>
+  <data name="Server_Options_Check" xml:space="preserve">
+    <value>检查连接</value>
+  </data>
+  <data name="Server_Options_Desc" xml:space="preserve">
+    <value>Setzerei 是可选的：带共享模板的标签服务器。没有它，Plakette 的功能同样完整；只有在您填写其地址后，Plakette 才会与其通信。</value>
+  </data>
+  <data name="Server_Options_Disabled" xml:space="preserve">
+    <value>您的组织已关闭与 Setzerei 的连接。</value>
+  </data>
+  <data name="Server_Options_Remove" xml:space="preserve">
+    <value>移除服务器</value>
+  </data>
+  <data name="Server_Options_RemoveText" xml:space="preserve">
+    <value>是否从 Plakette 中移除 {0}？您将被注销。服务器上不会有任何更改。</value>
+  </data>
+  <data name="Server_Options_Title" xml:space="preserve">
+    <value>Setzerei</value>
+  </data>
+  <data name="Server_Pending_Done" xml:space="preserve">
+    <value>已全部传输。</value>
+  </data>
+  <data name="Server_Pending_Notice" xml:space="preserve">
+    <value>仅保存在此计算机上、尚未传输到服务器的标签：{0}。可在设置的“Setzerei”中找到。</value>
+  </data>
+  <data name="Server_Pending_Open" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="Server_Pending_Stays" xml:space="preserve">
+    <value>尚未传输的标签：{0}。它们会保留在此计算机上。</value>
+  </data>
+  <data name="Server_Pending_Title" xml:space="preserve">
+    <value>仅在此计算机上</value>
+  </data>
+  <data name="Server_Print_Aborted" xml:space="preserve">
+    <value>未打印任何内容：作业在发送前已取消。</value>
+  </data>
+  <data name="Server_Print_Ask" xml:space="preserve">
+    <value>再次查询</value>
+  </data>
+  <data name="Server_Print_AskTip" xml:space="preserve">
+    <value>使用相同的密钥再次发送同一作业。如果服务器已有该作业，则不会重复打印。</value>
+  </data>
+  <data name="Server_Print_CancelJob" xml:space="preserve">
+    <value>取消作业</value>
+  </data>
+  <data name="Server_Print_Canceled" xml:space="preserve">
+    <value>已取消：“{0}”不会在 {1} 上打印。</value>
+  </data>
+  <data name="Server_Print_CheckInFirst" xml:space="preserve">
+    <value>服务器打印的是其保存的版本，其中尚不包含您对“{0}”的更改。请先签入。</value>
+  </data>
+  <data name="Server_Print_Choose" xml:space="preserve">
+    <value>选择打印机</value>
+  </data>
+  <data name="Server_Print_ConfirmCount" xml:space="preserve">
+    <value>服务器将在 {1} 上打印 {0} 个标签。是否继续？</value>
+  </data>
+  <data name="Server_Print_ElsewhereAnew" xml:space="preserve">
+    <value>{2} 的同一作业仍未确定：“{0}”（{1}）。它已发送到地址 {4}，可能已经打印。请查看打印机。仍要重新打印吗？</value>
+  </data>
+  <data name="Server_Print_Failed" xml:space="preserve">
+    <value>未打印：“{0}”（{1}）。</value>
+  </data>
+  <data name="Server_Print_FileCounts" xml:space="preserve">
+    <value>文件沿用本计算机的编号，而不是 Setzerei 的编号。</value>
+  </data>
+  <data name="Server_Print_FirstLabel" xml:space="preserve">
+    <value>选择第一个标签</value>
+  </data>
+  <data name="Server_Print_FirstLabelOnly" xml:space="preserve">
+    <value>Setzerei 只打印文件中的第一个标签（“{0}”）。要打印其他标签，请选择本计算机的打印机。</value>
+  </data>
+  <data name="Server_Print_Following" xml:space="preserve">
+    <value>服务器已收到作业。正在等待结果…</value>
+  </data>
+  <data name="Server_Print_Forget" xml:space="preserve">
+    <value>忘记</value>
+  </data>
+  <data name="Server_Print_ForgetText" xml:space="preserve">
+    <value>要忘记 {2} 在 {1} 上的作业“{0}”吗？它可能已经打印。之后 Plakette 将无法再查询该作业。</value>
+  </data>
+  <data name="Server_Print_Group" xml:space="preserve">
+    <value>Setzerei 的打印机</value>
+  </data>
+  <data name="Server_Print_Held" xml:space="preserve">
+    <value>已接受但已暂停：“{0}”（{1}）。有人在服务器上释放后才会打印。</value>
+  </data>
+  <data name="Server_Print_Hide" xml:space="preserve">
+    <value>隐藏</value>
+  </data>
+  <data name="Server_Print_Hint" xml:space="preserve">
+    <value>计数器、日期和数据源由服务器在打印时确定，预览在这些方面可能有所不同。</value>
+  </data>
+  <data name="Server_Print_JobsTitle" xml:space="preserve">
+    <value>Setzerei 上的作业</value>
+  </data>
+  <data name="Server_Print_KnownBefore" xml:space="preserve">
+    <value>服务器此前已接受“{0}”（{1}），但未说明结果。未再次发送任何内容。请查看打印机或 Setzerei 的队列。</value>
+  </data>
+  <data name="Server_Print_Loading" xml:space="preserve">
+    <value>正在加载打印机…</value>
+  </data>
+  <data name="Server_Print_NewerFirst" xml:space="preserve">
+    <value>服务器上有“{0}”的较新版本：{1}。请先加载。</value>
+  </data>
+  <data name="Server_Print_NoFit" xml:space="preserve">
+    <value>{0} 中装入的介质与此标签不匹配。仍要打印吗？</value>
+  </data>
+  <data name="Server_Print_NoPrinters" xml:space="preserve">
+    <value>您无权使用此 Setzerei 的任何打印机。请联系其管理员。</value>
+  </data>
+  <data name="Server_Print_NotFromServer" xml:space="preserve">
+    <value>Setzerei 的打印机打印服务器上的模板。此标签位于本计算机上。请打开服务器上的模板。</value>
+  </data>
+  <data name="Server_Print_NotRemembered" xml:space="preserve">
+    <value>未发送任何内容：Plakette 无法在此计算机上记录该作业。{0}</value>
+  </data>
+  <data name="Server_Print_Notice" xml:space="preserve">
+    <value>发送到 Setzerei 但结果未定的作业：{0}。请参阅“打印”页面。</value>
+  </data>
+  <data name="Server_Print_Open" xml:space="preserve">
+    <value>没有回应：服务器可能已接受“{0}”（{1}）。请勿重新打印，而是选择“再次查询”，这样最多只会打印一次。</value>
+  </data>
+  <data name="Server_Print_OpenElsewhere" xml:space="preserve">
+    <value>{2}：“{0}”（{1}），已发送到 {4}。尚不清楚是否已打印。请查看打印机或 Setzerei 的队列。</value>
+  </data>
+  <data name="Server_Print_OpenJob" xml:space="preserve">
+    <value>{2}：“{0}”（{1}）。尚不清楚服务器是否已收到该作业。</value>
+  </data>
+  <data name="Server_Print_OpenOld" xml:space="preserve">
+    <value>{2}：“{0}”（{1}）。尚不清楚是否已打印，且已无法再查询。请查看打印机或 Setzerei 的队列。</value>
+  </data>
+  <data name="Server_Print_Options" xml:space="preserve">
+    <value>通过 Setzerei 打印时，不支持按页计数、套数、跳过的标签、打印机设置、文件中的其他标签、打印到文件和调用已存储的格式。</value>
+  </data>
+  <data name="Server_Print_OptionsReset" xml:space="preserve">
+    <value>重置选项</value>
+  </data>
+  <data name="Server_Print_OtherUser" xml:space="preserve">
+    <value>此作业属于另一个登录用户。未发送任何内容，因为服务器会将其视为新作业。</value>
+  </data>
+  <data name="Server_Print_OtherWindow" xml:space="preserve">
+    <value>另一个窗口正在发送此作业。</value>
+  </data>
+  <data name="Server_Print_PrintAnew" xml:space="preserve">
+    <value>{2} 的同一作业仍未确定：“{0}”（{1}）。它可能已经打印，且已无法再查询。仍要重新打印吗？</value>
+  </data>
+  <data name="Server_Print_Printed" xml:space="preserve">
+    <value>已打印：“{0}”（{1}）。标签数：{3}。</value>
+  </data>
+  <data name="Server_Print_PrinterDetail" xml:space="preserve">
+    <value>Setzerei · {0} dpi</value>
+  </data>
+  <data name="Server_Print_PrinterHeld" xml:space="preserve">
+    <value>已暂停</value>
+  </data>
+  <data name="Server_Print_PrinterNoFit" xml:space="preserve">
+    <value>装入了其他介质</value>
+  </data>
+  <data name="Server_Print_Repeated" xml:space="preserve">
+    <value>服务器已有该作业，没有重复打印。</value>
+  </data>
+  <data name="Server_Print_Sent" xml:space="preserve">
+    <value>已发送：“{0}”到 {1}。标签数：{3}。打印机已接收数据，但不会报告是否已打印。</value>
+  </data>
+  <data name="Server_Print_Settled" xml:space="preserve">
+    <value>另一个窗口已处理此作业。未发送任何内容。</value>
+  </data>
+  <data name="Server_Print_SignIn" xml:space="preserve">
+    <value>请登录 Setzerei 以使用其打印机。</value>
+  </data>
+  <data name="Server_Print_StateUnknown" xml:space="preserve">
+    <value>服务器已接受“{0}”（{1}），但目前无法获知其状态。</value>
+  </data>
+  <data name="Server_Print_Unavailable" xml:space="preserve">
+    <value>打印机不可用</value>
+  </data>
+  <data name="Server_Print_Unclear" xml:space="preserve">
+    <value>不确定：“{0}”（{1}）可能已全部打印、部分打印或完全未打印。重新打印前请查看打印机。</value>
+  </data>
+  <data name="Server_Print_Waiting" xml:space="preserve">
+    <value>已接受：“{0}”（{1}）已在 Setzerei 的队列中，并将从那里打印。</value>
+  </data>
+  <data name="Server_Save_Done" xml:space="preserve">
+    <value>“{0}”已保存到服务器。签入后其他人才能看到。</value>
+  </data>
+  <data name="Server_Save_Internal" xml:space="preserve">
+    <value>此文件属于 Setzerei 上的标签。只有 Plakette 自身在签出后才能在那里保存。</value>
+  </data>
+  <data name="Server_Save_LocalOnly" xml:space="preserve">
+    <value>“{0}”仅保存在此计算机上，未保存到服务器。{1}</value>
+  </data>
+  <data name="Server_Save_NotCheckedOut" xml:space="preserve">
+    <value>“{0}”未由您签出。请先签出，或另存为新文件。</value>
+  </data>
+  <data name="Server_Save_OtherWindow" xml:space="preserve">
+    <value>“{0}”已在另一个窗口中更改。未覆盖任何内容。请将您的版本另存为新文件，或重新加载标签。</value>
+  </data>
+  <data name="Server_SignIn_Button" xml:space="preserve">
+    <value>登录</value>
+  </data>
+  <data name="Server_SignIn_Code" xml:space="preserve">
+    <value>代码</value>
+  </data>
+  <data name="Server_SignIn_Denied" xml:space="preserve">
+    <value>登录已在浏览器中被拒绝。</value>
+  </data>
+  <data name="Server_SignIn_Done" xml:space="preserve">
+    <value>已以 {0} 的身份登录 {1}。</value>
+  </data>
+  <data name="Server_SignIn_Expired" xml:space="preserve">
+    <value>代码已过期。请重试以获取新代码。</value>
+  </data>
+  <data name="Server_SignIn_Info" xml:space="preserve">
+    <value>浏览器将打开服务器页面。请在该页面确认显示的是此代码：</value>
+  </data>
+  <data name="Server_SignIn_OpenBrowser" xml:space="preserve">
+    <value>重新打开浏览器</value>
+  </data>
+  <data name="Server_SignIn_OpenOther" xml:space="preserve">
+    <value>打开 {0}</value>
+  </data>
+  <data name="Server_SignIn_OtherHost" xml:space="preserve">
+    <value>{0} 将您转到另一个地址登录：{1}。您将在那里输入密码。请仅在认识该地址时打开页面，并在该页面确认显示的是此代码：</value>
+  </data>
+  <data name="Server_SignIn_Starting" xml:space="preserve">
+    <value>正在连接到 {0}…</value>
+  </data>
+  <data name="Server_SignIn_Waiting" xml:space="preserve">
+    <value>正在等待您在浏览器中确认…</value>
+  </data>
+  <data name="Server_SignOut_Button" xml:space="preserve">
+    <value>注销</value>
+  </data>
+  <data name="Server_SignOut_Running" xml:space="preserve">
+    <value>正在注销…</value>
+  </data>
+  <data name="Server_SignOut_Text" xml:space="preserve">
+    <value>是否从服务器注销？您签出的标签将保持签出状态。</value>
+  </data>
+  <data name="Server_State_Connected" xml:space="preserve">
+    <value>已以 {0} 的身份登录。Setzerei {1}，已连接。</value>
+  </data>
+  <data name="Server_State_SignedIn" xml:space="preserve">
+    <value>已以 {0} 的身份登录。</value>
+  </data>
+  <data name="Server_State_SignedOut" xml:space="preserve">
+    <value>未登录。</value>
+  </data>
+  <data name="Server_State_Unknown" xml:space="preserve">
+    <value>尚未连接。</value>
+  </data>
+  <data name="Server_Sync_Cancelled" xml:space="preserve">
+    <value>传输已取消。</value>
+  </data>
+  <data name="Server_Sync_LocalOnly" xml:space="preserve">
+    <value>“{0}”仅保存在此计算机上。</value>
+  </data>
+  <data name="Server_Sync_Mine" xml:space="preserve">
+    <value>您已签出“{0}”（基于版本 {1}）。您的更改已保存在服务器上；签入后其他人才能看到。</value>
+  </data>
+  <data name="Server_Sync_Retry" xml:space="preserve">
+    <value>重新传输</value>
+  </data>
+  <data name="Server_Sync_Transferring" xml:space="preserve">
+    <value>正在传输“{0}”…</value>
+  </data>
+  <data name="Server_Sync_Unsaved" xml:space="preserve">
+    <value>您已签出“{0}”（基于版本 {1}），并有未保存的更改。</value>
+  </data>
+  <data name="Server_Upload_BadName" xml:space="preserve">
+    <value>“{0}”不能用作文件名。</value>
+  </data>
+  <data name="Server_Upload_Button" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Server_Upload_Done" xml:space="preserve">
+    <value>“{0}”现已在服务器上。签出后才能更改。</value>
+  </data>
+  <data name="Server_Upload_LinkByValue" xml:space="preserve">
+    <value>{0} – 取决于变量值；请自行将这些文件放到服务器上</value>
+  </data>
+  <data name="Server_Upload_LinkMissing" xml:space="preserve">
+    <value>{0} – 未找到，服务器上将缺失</value>
+  </data>
+  <data name="Server_Upload_LinkNotImage" xml:space="preserve">
+    <value>{0} – 不是 Plakette 可读取的图像，不会上传</value>
+  </data>
+  <data name="Server_Upload_LinkOnServer" xml:space="preserve">
+    <value>{0} – 已在服务器上</value>
+  </data>
+  <data name="Server_Upload_LinkRemote" xml:space="preserve">
+    <value>{0} – 位于另一台计算机上</value>
+  </data>
+  <data name="Server_Upload_Links" xml:space="preserve">
+    <value>图片和表格</value>
+  </data>
+  <data name="Server_Upload_LinksInfo" xml:space="preserve">
+    <value>模板使用这些文件。请勾选要一起上传的文件；其他文件在有人放到服务器之前会缺失。模板文件夹之外的文件只有在您勾选后才会上传。</value>
+  </data>
+  <data name="Server_Upload_Menu" xml:space="preserve">
+    <value>保存到服务器…</value>
+  </data>
+  <data name="Server_Upload_Missing" xml:space="preserve">
+    <value>服务器上缺失：{0}。</value>
+  </data>
+  <data name="Server_Upload_Name" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="Server_Upload_Renamed" xml:space="preserve">
+    <value>因原名称已被占用，已用新名称存储：{0}。</value>
+  </data>
+  <data name="Server_Upload_Taken" xml:space="preserve">
+    <value>服务器上已存在“{0}”。未覆盖任何内容。请选择其他名称。</value>
+  </data>
+  <data name="Server_Upload_Title" xml:space="preserve">
+    <value>保存到服务器</value>
+  </data>
+  <data name="Server_Upload_Working" xml:space="preserve">
+    <value>正在保存到服务器…</value>
+  </data>
+  <data name="Server_Watch_Newer" xml:space="preserve">
+    <value>服务器上有“{0}”的较新版本：{1}。在您加载之前，打开的标签保持不变。</value>
+  </data>
+  <data name="Server_Window_Differs" xml:space="preserve">
+    <value>“{0}”已在另一个窗口中更改。此处显示的仍是您自己的状态。</value>
+  </data>
+  <data name="Server_Window_Load" xml:space="preserve">
+    <value>重新加载</value>
+  </data>
+  <data name="Server_Window_LoadText" xml:space="preserve">
+    <value>要按另一个窗口保存的状态加载“{0}”吗？您在此处所做的更改将丢失。</value>
+  </data>
+  <data name="Server_Window_Reloaded" xml:space="preserve">
+    <value>“{0}”已在另一个窗口中更改，并已在此处重新加载。</value>
+  </data>
+  <data name="Server_Work_Cancelled" xml:space="preserve">
+    <value>已取消。“{0}”现在显示服务器上的有效状态；如果服务器更快，则该操作已在服务器上执行。</value>
+  </data>
+  <data name="Server_Work_CancelledUnknown" xml:space="preserve">
+    <value>已取消，但服务器没有响应。待服务器恢复连接后，即可看到它是否已对“{0}”执行该操作。</value>
+  </data>
+</root>

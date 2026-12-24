@@ -254,19 +254,23 @@ public partial class StartPage : UserControl, IPage
     private void BuildRecent()
     {
         RecentPanel.Children.Clear();
-        var recent = _simple ? _state.Settings.RecentFiles.Take(SimpleRecentCount) : _state.Settings.RecentFiles;
+        // Aufgeräumte Arbeitsdateien des Servers nicht zeigen: Übrig wäre nur ein interner Pfad
+        var known = _state.Settings.RecentFiles.Where(p => !_state.IsForgotten(p));
+        var recent = _simple ? known.Take(SimpleRecentCount) : known;
         foreach (var path in recent) RecentPanel.Children.Add(RecentButton(path));
         NoRecentText.IsVisible = RecentPanel.Children.Count == 0;
     }
 
     private Button RecentButton(string path)
     {
-        var name = Path.GetFileName(path);
+        var server = _state.ServerDocuments.Find(path);
+        var name = server?.Name ?? Path.GetFileName(path);
+        var shown = server?.DisplayPath ?? path;
         var icon = new TextBlock { Text = "", FontSize = 18, Margin = new Thickness(2, 0, 14, 0) };
         icon.Classes.Add("icon");
         var title = new TextBlock { Text = name, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis, TextWrapping = Avalonia.Media.TextWrapping.NoWrap };
         title.Classes.Add("body");
-        var folder = new TextBlock { Text = Path.GetDirectoryName(path) ?? "", TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis, TextWrapping = Avalonia.Media.TextWrapping.NoWrap };
+        var folder = new TextBlock { Text = server is null ? Path.GetDirectoryName(path) ?? "" : shown[..Math.Max(0, shown.LastIndexOf('/'))], TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis, TextWrapping = Avalonia.Media.TextWrapping.NoWrap };
         folder.Classes.Add("caption");
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(title);
@@ -280,11 +284,12 @@ public partial class StartPage : UserControl, IPage
         var tip = string.Format(CultureInfo.CurrentCulture, PageStrings.Page_Start_RecentTip, name);
         var button = new Button { Content = grid };
         button.Classes.Add("card");
-        ToolTip.SetTip(button, path);
+        ToolTip.SetTip(button, shown);
         Avalonia.Automation.AutomationProperties.SetName(button, tip);
         button.Click += (_, _) => Ui.Run(_state, async () =>
         {
-            if (await _state.OpenRecentAsync(path)) _state.RequestPage("designer");
+            var from = _state.CurrentPage;
+            if (await _state.OpenRecentAsync(path)) _state.ShowOpened(from);
         }, Strings.App_Command_Open);
         return button;
     }

@@ -280,6 +280,11 @@ internal static class LibraryCommand
         var path = Arg(rest, 0, false, usage)!;
         var output = CliArgs.FullPath(Arg(rest, 1, false, usage)!, usage);
         if (!LabelFile.IsLabelPath(output)) output += LabelFile.Extension;
+        if (ServerFiles.Contains(output))
+        {
+            response.Error(CliCodes.Io, ServerStrings.Server_Save_Internal);
+            return response.Finish(CommandLine.ExitError);
+        }
         if (File.Exists(output) && !parsed.Has("overwrite"))
         {
             response.Error(CliCodes.ImportTargetExists, Format(LibraryStrings.Library_Error_Exists, output));

@@ -23,6 +23,9 @@
   <data name="Printers_None" xml:space="preserve">
     <value>Ninguna impresora</value>
   </data>
+  <data name="Printers_Platform_LibraryMissing" xml:space="preserve">
+    <value>No se puede imprimir mediante colas del sistema: falta la biblioteca «{1}» para {0} o no se puede cargar. Vuelva a instalar Plakette para {0}.</value>
+  </data>
   <data name="Printers_Platform_Unsupported" xml:space="preserve">
     <value>La impresión mediante colas del sistema no está disponible en {0}.</value>
   </data>

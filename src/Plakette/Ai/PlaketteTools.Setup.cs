@@ -377,7 +377,7 @@ internal sealed partial class PlaketteTools
         return result.Settings;
     }
 
-    /// <summary>Übernimmt alle Einstellungen <c>ai.*</c> (<see cref="AutomationPolicy.SettingNames"/>) aus <paramref name="current"/>.</summary>
+    /// <summary>Übernimmt alle Einstellungen <c>ai.*</c> (<see cref="AutomationPolicy.SettingNames"/>) und die des Servers Setzerei aus <paramref name="current"/>.</summary>
     internal static PlaketteSettings KeepAiSettings(PlaketteSettings next, PlaketteSettings current) => next with
     {
         AiEnabled = current.AiEnabled,
@@ -388,6 +388,9 @@ internal sealed partial class PlaketteTools
         AiMaxQuantity = current.AiMaxQuantity,
         AiLive = current.AiLive,
         AiLiveTrusted = current.AiLiveTrusted,
+        // Mit welchem Server Plakette spricht, entscheidet nur der Benutzer (oder eine Richtlinie)
+        ServerUrl = current.ServerUrl,
+        ServerDisabled = current.ServerDisabled,
     };
 
     // ================= printer_media_query / printer_media_set =================

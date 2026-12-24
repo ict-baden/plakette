@@ -250,6 +250,7 @@ internal sealed partial class FormRun
     private Task SaveVariableData(FormAction action)
     {
         string path = PathOf(Text(action, "file"));
+        Library.ServerFiles.RefuseWrite(path);
         var names = Names(Raw(action, "variables"));
         if (names.Count == 0) names = session.Values.Names.Where(n => !session.Values.IsSystem(n)).ToList();
         char separator = SeparatorOf(Raw(action, "separator"));

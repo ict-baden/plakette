@@ -140,6 +140,9 @@ public sealed class SettingsLayers
         ["testLabel.branding"] = nameof(PlaketteSettings.TestLabelBranding),
         // Vertraute Programme der Live-Verbindung (ohne Rückfrage)
         ["ai.liveTrusted"] = nameof(PlaketteSettings.AiLiveTrusted),
+        // Verbindung zum Server Setzerei
+        ["server.url"] = nameof(PlaketteSettings.ServerUrl),
+        ["server.disabled"] = nameof(PlaketteSettings.ServerDisabled),
     };
 
     private readonly JsonObject _policies;

@@ -76,6 +76,10 @@
       <string id="LibraryFolders_Help">Comma-separated folders (local or UNC) of the template libraries; the first one is the default library (library.folders).</string>
       <string id="LibraryRequireCheckOut">Edit templates only after checking them out</string>
       <string id="LibraryRequireCheckOut_Help">Enabled: templates of a library open read-only until they are checked out (library.requireCheckOut).</string>
+      <string id="ServerUrl">Setzerei: address of the server</string>
+      <string id="ServerUrl_Help">Address of the label print server Setzerei as in the browser, e.g. https://labels.example (server.url). Only https; users cannot change it. Everybody signs in with their own account; signing in is never set by a policy. Leave this setting not configured if you have no such server: Plakette is complete without it.</string>
+      <string id="ServerDisabled">Setzerei: no connection to a server</string>
+      <string id="ServerDisabled_Help">Enabled: Plakette does not offer a connection to a Setzerei and never contacts one (server.disabled).</string>
       <string id="FormActionsStartPrograms">Forms: start programs</string>
       <string id="FormActionsStartPrograms_Help">Form actions that start programs or open documents: ask the operator, allow, or never.</string>
       <string id="FormActionsWriteFiles">Forms: write files</string>
@@ -110,6 +114,7 @@
       <string id="Supported03">Plakette 1.0 or later</string>
       <string id="Supported12">Plakette 1.2 or later</string>
       <string id="Supported16">Plakette 1.6 or later</string>
+      <string id="Supported18">Plakette 1.8 or later</string>
       <string id="Cat_Ai">AI assistants</string>
       <string id="AiEnabled">AI assistants (MCP)</string>
       <string id="AiEnabled_Help">Enabled or not configured: AI assistants such as Claude Code may operate Plakette through its MCP server (Plakette.exe mcp), within the other AI policies (ai.enabled, on by default). Disabled: every AI tool answers “switched off by the organisation”, and the app accepts no live connection. These switches are guard rails, not a security boundary: an assistant that can run programs can also call the command line.</string>
@@ -151,6 +156,7 @@
       <presentation id="CompanyStockCatalog"><textBox refId="CompanyStockCatalog"><label>Path</label></textBox></presentation>
       <presentation id="OperatorMode"><dropdownList refId="OperatorMode" defaultItem="0">Operator mode</dropdownList></presentation>
       <presentation id="LibraryFolders"><textBox refId="LibraryFolders"><label>Value</label></textBox></presentation>
+      <presentation id="ServerUrl"><textBox refId="ServerUrl"><label>Address</label></textBox></presentation>
       <presentation id="DataSourcesFile"><textBox refId="DataSourcesFile"><label>Value</label></textBox></presentation>
       <presentation id="FormActionsStartPrograms"><dropdownList refId="FormActionsStartPrograms" defaultItem="0">Forms: start programs</dropdownList></presentation>
       <presentation id="FormActionsWriteFiles"><dropdownList refId="FormActionsWriteFiles" defaultItem="0">Forms: write files</dropdownList></presentation>

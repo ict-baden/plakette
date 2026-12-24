@@ -138,6 +138,7 @@ public sealed class ProductionArchive(string folder)
     {
         try
         {
+            Library.ServerFiles.RefuseWrite(path);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             Settings.AtomicFile.Write(path, bytes, ownerOnly: false);
         }

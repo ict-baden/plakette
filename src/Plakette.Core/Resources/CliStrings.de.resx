@@ -27,6 +27,8 @@ Aufruf:
       Druckstation: Vorlage wählen, scannen, drucken (F9) und nachdrucken (F10)
   {1} --nur-lesen …
       Nur-lesen-Modus für diesen Lauf: drucken und Vorschau, aber nichts speichern
+  {1} --link &lt;plakette:open?…&gt;
+      eine Vorlage der Setzerei über einen Verweis im Browser öffnen
   {1} drucken &lt;datei.plakette&gt; [Ziel] [Optionen]
       ein Etikett drucken; Ziel (höchstens eins, sonst der Standarddrucker aus den Einstellungen):
         --drucker &lt;name&gt;          ein in Plakette eingerichteter Drucker (Name oder Kennung)
