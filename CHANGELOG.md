@@ -7,6 +7,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 ### Changed
 
 - **macOS 13 (Ventura) is now the oldest supported macOS**, before it was macOS 12: current versions of PDFium, the library that reads PDF files, no longer run on macOS 12. On an older Mac stay with [Plakette 1.6.0](https://github.com/ict-baden/plakette/releases/tag/v1.6.0); it does not get the security update below. Windows and Linux requirements stay the same.
+- Updated libraries: Avalonia 12.2.2 (user interface), CoreJ2K 2.4.3 (JPEG 2000), ExcelNumberFormat 1.2.0, Microsoft.Data.Sqlite, System.Data.Odbc and System.IO.Ports 10.0.16, ModelContextProtocol.Core 2.4.1 (MCP server).
 
 ### Security
 

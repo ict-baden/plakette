@@ -69,7 +69,7 @@ covered by the MIT licence.
    Licence: MIT (section D). The notices that come with the runtime pack are reproduced unchanged in appendix 2;
    the build checks that they match the runtime pack of each package.
 
-5. Avalonia 12.1.6 - user interface
+5. Avalonia 12.2.2 - user interface
    Packages: Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Skia, Avalonia.HarfBuzz, Avalonia.Headless,
    Avalonia.Fonts.Inter, Avalonia.Remote.Protocol and the platform parts Avalonia.Win32, Avalonia.X11,
    Avalonia.FreeDesktop, Avalonia.FreeDesktop.AtSpi and Avalonia.Native
@@ -84,7 +84,7 @@ covered by the MIT licence.
    Copyright 2018 The ANGLE Project Authors; package Copyright 2013-2026 The AvaloniaUI Project
    Licence: BSD 3-Clause, ANGLE wording (section F)
 
-7. MicroCom.Runtime 0.11.6 - COM interop used by Avalonia
+7. MicroCom.Runtime 0.11.7 - COM interop used by Avalonia
    Files: MicroCom.Runtime.dll
    Source: https://github.com/kekekeks/MicroCom
    Copyright (c) 2021 Nikita Tsukanov
@@ -109,7 +109,7 @@ covered by the MIT licence.
    Licence: MIT (section D)
 
 10. Inter - user interface font on Linux and macOS (NuGet package "Avalonia.Fonts.Inter"), and the label font:
-    Inter Regular and Inter Bold (Inter-Regular.ttf, Inter-Bold.ttf from Avalonia.Fonts.Inter 12.1.6, unchanged) are
+    Inter Regular and Inter Bold (Inter-Regular.ttf, Inter-Bold.ttf from Avalonia.Fonts.Inter 12.2.2, unchanged) are
     embedded in Plakette.Core.dll for the label preview, graphic text and barcode human-readable lines. The lettering
     of the one-colour ICT Baden logo on the test label is drawn as outlines of Inter Bold.
     Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
@@ -148,7 +148,7 @@ covered by the MIT licence.
     Copyright (c) 1991-1997 Silicon Graphics, Inc.
     Licence: BSD 3-Clause (section B); the LibTiff part under the LibTiff licence (section I)
 
-16. CoreJ2K 2.4.1.108 - JPEG 2000 pictures
+16. CoreJ2K 2.4.3.116 - JPEG 2000 pictures
     Files: CoreJ2K.dll
     Source: https://github.com/cinderblocks/CoreJ2K
     Copyright (c) 2007-2016, CSJ2K contributors; Copyright (c) 2024-2026, Sjofn LLC
@@ -182,7 +182,7 @@ covered by the MIT licence.
     Copyright (c) 2014 ExcelDataReader
     Licence: MIT (section D)
 
-19. ExcelNumberFormat 1.1.0 - Excel number formats, so that database values print as Excel shows them
+19. ExcelNumberFormat 1.2.0 - Excel number formats, so that database values print as Excel shows them
     Files: ExcelNumberFormat.dll
     Source: https://github.com/andersnm/ExcelNumberFormat
     Copyright (c) 2017 andersnm
@@ -196,15 +196,15 @@ covered by the MIT licence.
     Copyright (c) Microsoft Corporation
     Licence: MIT (section D)
 
-21. Microsoft.Data.Sqlite 10.0.13 - SQLite databases
-    Packages: Microsoft.Data.Sqlite, Microsoft.Data.Sqlite.Core 10.0.13
+21. Microsoft.Data.Sqlite 10.0.16 - SQLite databases
+    Packages: Microsoft.Data.Sqlite, Microsoft.Data.Sqlite.Core 10.0.16
     Files: Microsoft.Data.Sqlite.dll
     Source: https://github.com/dotnet/efcore
     Copyright (c) .NET Foundation and Contributors
     Licence: MIT (section D)
 
     Microsoft.Data.Sqlite uses:
-    a) SQLitePCLRaw 2.1.13 (SQLitePCLRaw.core.dll, SQLitePCLRaw.batteries_v2.dll, SQLitePCLRaw.provider.e_sqlite3.dll;
+    a) SQLitePCLRaw 2.1.14 (SQLitePCLRaw.core.dll, SQLitePCLRaw.batteries_v2.dll, SQLitePCLRaw.provider.e_sqlite3.dll;
        packages SQLitePCLRaw.core, SQLitePCLRaw.bundle_e_sqlite3, SQLitePCLRaw.provider.e_sqlite3, SQLitePCLRaw.lib.e_sqlite3)
        Source: https://github.com/ericsink/SQLitePCL.raw
        Copyright 2014-2024 SourceGear, LLC
@@ -225,7 +225,7 @@ covered by the MIT licence.
     Copyright 2016-2026 Bradley Grainger
     Licence: MIT (section D)
 
-24. System.Data.Odbc 10.0.13 - ODBC data sources on Windows, Linux (unixODBC) and macOS (iODBC/unixODBC), Access
+24. System.Data.Odbc 10.0.16 - ODBC data sources on Windows, Linux (unixODBC) and macOS (iODBC/unixODBC), Access
     through the ODBC driver of Microsoft (System.Data.Odbc.dll). Together with the libraries the database drivers above
     need from the .NET platform, each shipped as <name>.dll:
     - Microsoft.Bcl.Cryptography 9.0.21 (Microsoft.Bcl.Cryptography.dll)
@@ -251,7 +251,7 @@ covered by the MIT licence.
     Copyright (c) .NET Foundation and Contributors; Copyright (c) Microsoft Corporation
     Licence: MIT (section D)
 
-25. System.IO.Ports 10.0.13 - serial ports (scales, scanners, serial and Bluetooth printers; serial actions and the "serial data" event of forms) on Windows, Linux and macOS
+25. System.IO.Ports 10.0.16 - serial ports (scales, scanners, serial and Bluetooth printers; serial actions and the "serial data" event of forms) on Windows, Linux and macOS
     Files: System.IO.Ports.dll, libSystem.IO.Ports.Native.so (Linux), libSystem.IO.Ports.Native.dylib (macOS)
     Packages: System.IO.Ports, runtime.native.System.IO.Ports and its parts per system
     (runtime.linux-x64.runtime.native.System.IO.Ports, runtime.linux-arm64.runtime.native.System.IO.Ports,
@@ -260,9 +260,9 @@ covered by the MIT licence.
     Copyright (c) .NET Foundation and Contributors
     Licence: MIT (section D)
 
-26. ModelContextProtocol.Core 2.4.0 - the MCP server "Plakette mcp" (Model Context Protocol C# SDK, core package only)
+26. ModelContextProtocol.Core 2.4.1 - the MCP server "Plakette mcp" (Model Context Protocol C# SDK, core package only)
    Files: ModelContextProtocol.Core.dll
-   Source: https://github.com/modelcontextprotocol/csharp-sdk (tag v2.4.0)
+   Source: https://github.com/modelcontextprotocol/csharp-sdk (tag v2.4.1)
    Copyright (c) Model Context Protocol a Series of LF Projects, LLC.
    Licence: Apache License, Version 2.0 (section A). The NuGet package ships no NOTICE file.
 
@@ -759,7 +759,7 @@ OF THIS SOFTWARE.
 J. JJ2000 copyright notice (CoreJ2K)
 ------------------------------------
 
-Reproduced from COPYRIGHT-JJ2000-5.1 in the NuGet package CoreJ2K 2.4.1.108:
+Reproduced from COPYRIGHT-JJ2000-5.1 in the NuGet package CoreJ2K 2.4.3.116:
 
 JJ2000 COPYRIGHT:
 

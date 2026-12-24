@@ -142,7 +142,7 @@ flowchart TB
 | `tools/tests.sh` | runs all tests in several processes and checks that none is missing, see [Tests](#tests) |
 | `tools/banner` | `make-assets.ps1` renders the documentation screenshots and the README banner `docs/assets/banner.png` (`banner.html` through Chrome with `playwright-core`) |
 
-Core dependencies: `SkiaSharp` 3.119.4 and `ZXingCpp` 0.5.3; the app uses Avalonia 12.1.6. Licence texts of all third-party components are in [`THIRD-PARTY-NOTICES.txt`](../THIRD-PARTY-NOTICES.txt) – update it together with a package. Code comments, log and trace messages and some identifiers are in German; user-facing text is in the language files.
+Core dependencies: `SkiaSharp` 3.119.4 and `ZXingCpp` 0.5.3; the app uses Avalonia 12.2.2. Licence texts of all third-party components are in [`THIRD-PARTY-NOTICES.txt`](../THIRD-PARTY-NOTICES.txt) – update it together with a package. Code comments, log and trace messages and some identifiers are in German; user-facing text is in the language files.
 
 ## Languages
 
