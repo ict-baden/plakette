@@ -164,6 +164,7 @@ internal sealed partial class LabelCanvas
             ? new RectangleGeometry(label)
             : new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(label), new RectangleGeometry(inside));
         context.DrawGeometry(s_marginFill, null, area);
+        using (KeepTransform(context))
         using (context.PushGeometryClip(area))
         {
             var pen = new Pen(s_marginHatch, 1);

@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MIT
 using System.Buffers.Binary;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Plakette.Core.Model;
 using Plakette.Tests.TestSupport;
 using Plakette.UI;
+using Plakette.UI.Ai;
+using Plakette.UI.Pages;
+using SkiaSharp;
 
 namespace Plakette.Tests.Ui;
 
@@ -68,6 +75,50 @@ public sealed class ScreenshotTests
         Assert.Equal(Count, Directory.GetFiles(temp.Path, "*-dunkel.png").Length);
         Assert.Empty(Directory.GetFiles(temp.Path, "*-hell.png"));
     }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.5)] // --screenshots
+    [InlineData(0.8)] // live_screenshot eines großen Fensters
+    public void Auswahl_und_Namen_im_Designer_stehen_in_jedem_Massstab_im_Bild(double scale) => UiSession.Run(() =>
+    {
+        using var state = AppState.OpenDemo(strict: false);
+        var window = new MainWindow(state) { Width = 1400, Height = 900 };
+        window.Show();
+        window.ShowPage("designer");
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var page = (DesignerPage)window.PageFor("designer");
+            // Mit Raster (Ausschnitt), breiter als der Kopf (Ausschnitt um den nicht druckbaren Rand) und mit allen Namen
+            state.UpdateSettings(s => s with { ShowGrid = true });
+            state.NewDocument(new LabelSetup { WidthMm = 140, HeightMm = 60 });
+            state.View.ShowNames = true;
+            page.Session.Insert(new TextItem { X = 10, Y = 10, Content = "Eins" });
+            page.Session.Insert(new TextItem { X = 10, Y = 25, Content = "Zwei" });
+            var barcode = (BarcodeItem)page.Session.Insert(new BarcodeItem { X = 50, Y = 25, Content = "4006381333931", Symbology = Symbology.Ean13 });
+            page.Session.Select([barcode.Id]);
+            page.SetZoom(1, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotNull(Plakette.UI.PrinterUx.MediaView.For(state, page.Session.Setup).Printable);
+
+            using var picture = SKBitmap.Decode(LiveServer.Render(window, new Rect(window.Bounds.Size), scale, out _));
+            // Der Auswahlrahmen verläuft zwischen zwei Anfassern: an der linken Kante auf einem Viertel der Höhe
+            var accent = Assert.IsAssignableFrom<ISolidColorBrush>(page.Canvas.SelectionBrush).Color;
+            var frame = page.Canvas.ToScreen(page.Session.Analysis.For(barcode)!.BoundsMm).Inflate(1.5);
+            var at = page.Canvas.TranslatePoint(new Point(frame.X, frame.Y + frame.Height / 4), window)!.Value;
+            int near = Enumerable.Range(-2, 5).Min(d =>
+            {
+                var c = picture.GetPixel((int)Math.Round(at.X * scale) + d, (int)Math.Round(at.Y * scale));
+                return Math.Abs(c.Red - accent.R) + Math.Abs(c.Green - accent.G) + Math.Abs(c.Blue - accent.B);
+            });
+            Assert.True(near < 150, $"Kein Auswahlrahmen bei {at} (Maßstab {scale}), Abstand zur Akzentfarbe {near}");
+        }
+        finally
+        {
+            window.CloseDiscarding();
+        }
+    });
 
     /// <summary>Zahl der Bilder je Theme: Seiten, Oberflächen von C15, C16b, C19, der einfachen Ansicht und der Einstellungen.</summary>
     private static int Count => MainWindow.PageSlugs.Length + Plakette.UI.PrinterUx.PrinterUxScreenshots.Names.Length

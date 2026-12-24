@@ -81,6 +81,7 @@ internal sealed partial class LabelCanvas
         if (visible.Width <= 0 || visible.Height <= 0) return;
         double firstX = offsetX + Math.Max(0, Math.Floor(((visible.X - label.X) / PixelsPerMm - offsetX) / step)) * step;
         double firstY = offsetY + Math.Max(0, Math.Floor(((visible.Y - label.Y) / PixelsPerMm - offsetY) / stepY)) * stepY;
+        using (KeepTransform(context))
         using (context.PushClip(label))
         {
             for (double y = firstY; y <= h + 1e-9; y += stepY)
@@ -96,6 +97,14 @@ internal sealed partial class LabelCanvas
             }
         }
     }
+
+    /// <summary>
+    /// Um einen Ausschnitt (<c>PushClip</c>, <c>PushGeometryClip</c>) legen, nach dem noch gezeichnet wird: Avalonia 12.2 liest
+    /// nach dem Ende eines Ausschnitts die Transformation aus Skia zurück, und darin steckt der Maßstab des Zielbilds schon. In
+    /// ein Bild mit anderem Maßstab als 1 (<c>--screenshots</c>, <c>live_screenshot</c> großer Fenster) rechnet der nächste Text
+    /// ihn deshalb doppelt ein, und alles danach liegt daneben. Die eigene Transformation darum stellt den Stand davor wieder her.
+    /// </summary>
+    private static DrawingContext.PushedState KeepTransform(DrawingContext context) => context.PushTransform(Matrix.Identity);
 
     private static double Mod(double value, double step) => double.IsFinite(value) ? ((value % step) + step) % step : 0;
 
