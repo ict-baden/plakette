@@ -207,4 +207,20 @@ public sealed class CommandFileTests
         Assert.Equal("ab", CommandFiles.Decode([0xEF, 0xBB, 0xBF, (byte)'a', (byte)'b']));
         Assert.Equal("ä", CommandFiles.Decode([0xE4]));
     }
+
+    [Fact]
+    public void Ansi_und_Unicode_kommen_unveraendert_an()
+    {
+        const string text = "Preis;Größe\n5 €;„Größe“ – M\n";
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        var utf8 = new System.Text.UTF8Encoding(false);
+        Assert.Equal(text, CommandFiles.Decode(System.Text.Encoding.GetEncoding(1252).GetBytes(text)));
+        Assert.Equal(text, CommandFiles.Decode(utf8.GetBytes(text)));
+        foreach (var encoding in new[] { System.Text.Encoding.UTF8, System.Text.Encoding.Unicode, System.Text.Encoding.BigEndianUnicode })
+            Assert.Equal(text, CommandFiles.Decode([.. encoding.GetPreamble(), .. encoding.GetBytes(text)]));
+        // Bis zum Wert des Auftrags
+        var jobs = CommandFiles.Parse(CommandFiles.Decode(System.Text.Encoding.GetEncoding(1252).GetBytes(text)), "daten.csv", CommandFileFormat.Auto);
+        Assert.Equal(new Dictionary<string, string> { ["Preis"] = "5 €", ["Größe"] = "„Größe“ – M" }, Values(Assert.Single(jobs)));
+        Assert.Equal("", CommandFiles.Decode([]));
+    }
 }

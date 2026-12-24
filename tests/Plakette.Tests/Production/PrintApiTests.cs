@@ -95,6 +95,17 @@ public sealed class PrintApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Inhalt_in_der_Codepage_von_Windows_wird_gelesen()
+    {
+        var server = Server();
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        var request = Request("POST", "/api/v1/zpl", "{}") with { Body = System.Text.Encoding.GetEncoding(1252).GetBytes("""{ "label": "artikel", "Artikel": "Größe – 5 €" }""") };
+        var zpl = await server.HandleAsync(request, IPAddress.Loopback, 9310, CancellationToken.None);
+        Assert.Equal(200, zpl.Status);
+        Assert.Contains("AGröße – 5 €", zpl.Text);
+    }
+
+    [Fact]
     public async Task Status_Vorlagen_Variablen_Druck_und_ZPL()
     {
         var server = Server();

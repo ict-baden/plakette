@@ -77,6 +77,8 @@ The same readers serve hotfolders, `run` on the command line and the print API. 
 | Any XML | `<delivery><item no="1"><article>4711</article></item>…</delivery>` | every child of the root is a job; its attributes and simple child elements are values |
 | Name=Value blocks | `Item: 4711` / `Batch=L1`, blocks separated by an empty line | one job per block |
 
+The encoding is detected: UTF-8 and UTF-16 with byte order mark, UTF-8 without one, otherwise Windows-1252 (the usual “ANSI” of Western European Windows systems, with `€`, `„ “` and `–`).
+
 XML is read without DTDs and without external references. Templates are named relative to the **template folder** of the trigger and must lie inside it (`..` and other folders are refused, only `.plakette`); printers are printers set up in Plakette (by ID or name). Print to file writes only a plain file name into the output folder of the trigger. Jobs of one file for the same printer are sent as one **session** (one transmission), each with its own log entry. The special variables *data file name*, *trigger name*, *host name*, *remote IP address*, *port*, *HTTP query*, *table name* (name of the data file), *number of rows returned* and *last action error* are filled for these jobs.
 
 In the designer, ***Create variables from a job file …*** (card *Job files*) creates an input variable for every name in a job file (for example an Oracle WMS file) that the label does not have yet.
@@ -105,7 +107,7 @@ The API needs its **own template folder**; without one it does not start (otherw
 curl -H "Authorization: Bearer $TOKEN" -d '{"label":"shipping","variables":{"Item":"4711"}}' http://127.0.0.1:9310/api/v1/print
 ```
 
-The API is deliberately small: HTTP/1.1 without keep-alive or chunked bodies, headers up to 16 KiB, bodies up to 4 MiB, 15 seconds to read a request, 8 connections at a time, jobs one after the other. A job that waits more than two minutes for the one before gets **503** (nothing printed); once a job is sending it **runs to its end** – no timeout and no stop cuts it off, and stopping the API waits for it. Every answer carries `X-Request-Id`; an internal error gives 500 with that ID instead of a dropped connection. Counter and serial numbers of a job whose sending failed stay used (there may be gaps, never duplicates). It sends no CORS headers, so web pages of other origins cannot read its answers.
+The API is deliberately small: HTTP/1.1 without keep-alive or chunked bodies, headers up to 16 KiB, bodies up to 4 MiB, 15 seconds to read a request, 8 connections at a time, jobs one after the other. A job that waits more than two minutes for the one before gets **503** (nothing printed); once a job is sending it **runs to its end** – no timeout and no stop cuts it off, and stopping the API waits for it. Every answer carries `X-Request-Id`; an internal error gives 500 with that ID instead of a dropped connection. Counter and serial numbers of a job whose sending failed stay used (there may be gaps, never duplicates). A body that is not valid UTF-8 is read as Windows-1252, like a job file. It sends no CORS headers, so web pages of other origins cannot read its answers.
 
 ## Command line
 

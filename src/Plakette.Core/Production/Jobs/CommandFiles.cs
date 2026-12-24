@@ -557,18 +557,15 @@ public static class CommandFiles
 
     private static bool Is(string name, params string[] candidates) => candidates.Any(c => c.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Text aus Bytes: UTF-8 (mit oder ohne BOM), sonst Windows-1252 bzw. Latin-1.</summary>
+    /// <summary>
+    /// Text aus Bytes, erkannt wie bei Textdateien als Datenbank (<see cref="TextFileReader.EncodingFor"/>): UTF-8 und UTF-16
+    /// mit BOM, gültiges UTF-8, sonst Windows-1252 (mit €, „ “ und –, die es in Latin-1 nicht gibt).
+    /// </summary>
     public static string Decode(byte[] bytes)
     {
         ArgumentNullException.ThrowIfNull(bytes);
-        try
-        {
-            return new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes).TrimStart('﻿');
-        }
-        catch (DecoderFallbackException)
-        {
-            return Encoding.Latin1.GetString(bytes);
-        }
+        var encoding = TextFileReader.EncodingFor(new TextFileSettings(), bytes, out int preamble);
+        return encoding.GetString(bytes, preamble, bytes.Length - preamble).TrimStart('\uFEFF');
     }
 
     private static string Format(string pattern, params object?[] args) => string.Format(CultureInfo.CurrentCulture, pattern, args);

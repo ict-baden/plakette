@@ -613,8 +613,11 @@ internal sealed record ApiRequest(string Method, string Path, string Query, IRea
     public string? BearerToken =>
         Headers.TryGetValue("authorization", out var value) && value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? value[7..].Trim() : null;
 
-    /// <summary>Der Inhalt als UTF-8.</summary>
-    public string BodyText() => Encoding.UTF8.GetString(Body);
+    /// <summary>
+    /// Der Inhalt als Text, erkannt wie eine Auftragsdatei: JSON ist UTF-8, manche Sender schicken es aber als Latin-1 bzw.
+    /// Windows-1252 (etwa Invoke-RestMethod in Windows PowerShell 5.1 ohne charset).
+    /// </summary>
+    public string BodyText() => CommandFiles.Decode(Body);
 
     /// <summary>Liest eine Anfrage; null = Verbindung ohne Anfrage geschlossen.</summary>
     /// <exception cref="ApiRequestException">Kopf zu groß, Zeile ungültig, Inhalt zu groß oder ohne Länge.</exception>
