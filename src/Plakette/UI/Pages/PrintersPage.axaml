@@ -56,6 +56,8 @@
                                        Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
                             <TextBlock x:Name="QueueHintText" Grid.Column="1" Classes="caption" FontSize="13"/>
                         </Grid>
+                        <!-- macOS/Linux: USB-Drucker, die das System sieht, aber noch ohne Warteschlange -->
+                        <StackPanel x:Name="UsbDevicesPanel" Margin="0,8,0,0" IsVisible="False"/>
                     </StackPanel>
                 </Grid>
             </Border>

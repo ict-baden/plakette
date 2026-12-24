@@ -207,4 +207,10 @@
   <data name="Ai_Setup_NetworkPrinter" xml:space="preserve">
     <value>Netzwerkdrucker {0}</value>
   </data>
+  <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
+    <value>„{0}“ hängt am USB, hat aber noch keine Warteschlange. printer_add legt eine im System an (das System fragt eventuell nach dem Passwort eines Administrators).</value>
+  </data>
+  <data name="Ai_Setup_QueueCreated" xml:space="preserve">
+    <value>Warteschlange „{0}“ im System angelegt.</value>
+  </data>
 </root>

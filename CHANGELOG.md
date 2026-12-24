@@ -7,6 +7,8 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 ### Added
 
 - **Hint when the label does not fit the printer:** the page *Print* says so when the label has another size than the labels loaded according to the printer card (more than 1 mm off, continuous material only by width), and when it is wider than the printer can print – before, an A4 page went to a 4-inch printer without a word. The same hints come on stderr of `print` (and in `warnings` with `--json`), in the results of the AI tools `print` and `label_check`, in the log of a form and in the print log, with the codes `print.mediaSize` and `print.headWidth`. Nothing is blocked. If the hint is wrong, correct the loaded labels or the printer family on the page *Printers*. See [Print](docs/usage.md#print).
+- **USB label printers on macOS and Linux without Terminal:** the card *System queue* on the page *Printers* now lists the USB printers that the system sees but that have no printer queue yet (*MFLABEL DT426B – connected over USB, no printer queue yet*), with the suggested printer language and ***Set up***. After a confirmation Plakette creates the queue and adds the printer: on Linux a raw queue, on macOS – which no longer allows raw queues – a queue with the label printer driver that comes with the system, printed past with `lp -o raw`. If the system refuses for lack of rights, macOS asks for an administrator password; if it fails, the message gives the `lpadmin` command for Terminal. The AI assistant does the same: `printer_discover` lists these printers with `canAdd: true`, `printer_add` creates the queue first. Setting up and printing this way are not yet tried on a real printer ([hardware test plan](docs/hardware-test-plan.md), section 21).
+- **Xprinter / MFLabel** (for example the XP-DT426B) is recognised from the manufacturer it reports over USB and gets *TSPL* suggested; it is listed under *TSC TSPL* in the supported printers.
 
 ### Changed
 
@@ -14,6 +16,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 - Updated libraries: Avalonia 12.2.2 (user interface), CoreJ2K 2.4.3 (JPEG 2000), ExcelNumberFormat 1.2.0, Microsoft.Data.Sqlite, System.Data.Odbc and System.IO.Ports 10.0.16, ModelContextProtocol.Core 2.4.1 (MCP server).
 - **Object names no longer cover the label in the designer:** the name is shown on the selected objects and on the one under the mouse; before, a blue tag was on every object and hid small labels. *View › Object markers › Names of all objects* (also in *Settings › Designer*, `ShowNameMarker`) shows all names as before. When you update, your saved settings stay as they are: if all names are still shown, switch the marker off there.
 - Designer: *New label with wizard …* is now in a menu at the arrow next to *New label*. Before, two buttons with the same picture stood side by side. <kbd>Ctrl</kbd>+<kbd>L</kbd> and the page *Start* stay the same.
+- The language suggestion for system queues on macOS and Linux also reads the manufacturer and model in the queue's USB device URI. A borrowed driver of another manufacturer (for example the Zebra driver of CUPS on an Xprinter queue) no longer counts as evidence, so such a queue gets the printer's own language instead of ZPL.
 
 ### Fixed
 
@@ -37,6 +40,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 - Labels you discarded came back at the next start as “recovered” when a print job was still running while you closed Plakette.
 - When the first save of a label failed (file in use, folder without write access), the paths of its databases stayed relative to that folder, and saving it elsewhere afterwards pointed to files that do not exist there. Now a failed save changes nothing in the open label; after a failed *Save as* the undo steps and the selection stay, too.
 - **The AI tool `live_screenshot` left out the selection frame, the handles and the object names** on the work surface and showed an empty blue box instead, when the picture was smaller than the window (longest edge above 1,568 pixels). The designer picture in the README had the same error. The window itself was always drawn correctly.
+- The CUPS notes said to create a raw queue with `lpadmin -m raw`; macOS refuses that (*Raw queues are no longer supported on macOS*). The documentation now describes the way that works.
 
 ### Security
 

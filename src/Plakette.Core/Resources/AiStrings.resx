@@ -207,4 +207,10 @@
   <data name="Ai_Setup_NetworkPrinter" xml:space="preserve">
     <value>Network printer {0}</value>
   </data>
+  <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
+    <value>“{0}” is connected over USB but has no printer queue yet. printer_add creates one in the system (the system may ask the user for an administrator password).</value>
+  </data>
+  <data name="Ai_Setup_QueueCreated" xml:space="preserve">
+    <value>Created the printer queue “{0}” in the system.</value>
+  </data>
 </root>

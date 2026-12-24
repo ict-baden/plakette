@@ -323,4 +323,31 @@
   <data name="Printers_TestLabel_Frame" xml:space="preserve">
     <value>边框标示可打印区域。</value>
   </data>
+  <data name="Cups_QueueSetupUnavailable" xml:space="preserve">
+    <value>Plakette 无法在此 {0} 上创建打印队列（缺少 lpinfo 或 lpadmin）。</value>
+  </data>
+  <data name="Cups_QueueCreateFailed" xml:space="preserve">
+    <value>无法为“{0}”创建打印队列：{1}。可在终端中使用以下命令创建：{2}</value>
+  </data>
+  <data name="Cups_QueueSetupCanceled" xml:space="preserve">
+    <value>已取消设置打印机。</value>
+  </data>
+  <data name="Printers_Usb_Row" xml:space="preserve">
+    <value>{0} – 已通过 USB 连接，尚无打印队列</value>
+  </data>
+  <data name="Printers_Usb_SetUp" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
+    <value>设置 USB 打印机</value>
+  </data>
+  <data name="Printers_Usb_Confirm" xml:space="preserve">
+    <value>Plakette 将在系统中为“{0}”创建打印队列“{1}”并添加该打印机。标签会原样通过此队列。在 macOS 上，该队列使用系统自带的标签打印机驱动程序，因为 macOS 不再创建没有驱动程序的队列。系统可能会要求输入管理员密码。</value>
+  </data>
+  <data name="Printers_Usb_Created" xml:space="preserve">
+    <value>已创建打印队列“{0}”。</value>
+  </data>
+  <data name="Printers_Usb_CannotCreate" xml:space="preserve">
+    <value>{0} 已通过 USB 连接，但 Plakette 无法在此创建打印队列。请在系统设置中设置该打印机，然后刷新列表。</value>
+  </data>
 </root>

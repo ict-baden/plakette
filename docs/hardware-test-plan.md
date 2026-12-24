@@ -384,6 +384,19 @@ The test label has its own layout for each size ([pictures](assets/test-labels))
 
 **Pass:** 20.1 … 20.4 on at least one printer each.
 
+## 21 · Xprinter / MFLabel XP-DT426B
+
+Direct thermal, 203 dpi, USB; the data sheet names TSPL, EPL, ZPL and DPL. Plakette suggests TSPL. Already seen on macOS 26 (2026-12-02): ZPL through a queue with the CUPS Zebra driver prints a 100 × 200 mm label cleanly.
+
+| # | Step | Expected | Fallback if it fails |
+|---|---|---|---|
+| 21.1 | **Setup without Terminal.** Remove the queue of the printer (if any), connect it, open *Printers*, press *Set up* next to *MFLABEL DT426B*, then *Print test label*. | The printer appears without a queue, the queue is created (on macOS with the Zebra driver, perhaps after the administrator password), the printer is added with TSPL and the test label comes out. | Write down the message; check `lpinfo --include-schemes usb -v` and the `lpadmin` command from the message. |
+| 21.2 | **Language comparison.** Print the test label 100 × 150 mm in TSPL, ZPL, EPL2 and DPL (change the language on the printer card). | Note per language: frame, umlauts, Code 128 and QR scannable, logo edges. | Keep the language that prints best as the suggestion (change `ManufacturerTable`) and note the others in `limitations.md`. |
+| 21.3 | **Gap and calibration.** 10 labels 100 × 150 mm with 3 mm gap in TSPL; then with another gap. | Every label starts at the gap, no drift. | Note the calibration step (feed button) in `printers.md`. |
+| 21.4 | **Darkness and speed.** Darkness 0, 20, 30 and speed 2/4/6 ips in TSPL. | Lighter/darker as set; no smearing at 6 ips. | Adjust the darkness mapping (14.15). |
+
+**Pass:** 21.1 … 21.4 on the XP-DT426B.
+
 <p align="center"><sub>
 <a href="installation.md">Installation</a> · <a href="usage.md">Using the app</a> · <a href="command-line.md">Command line</a> · <a href="settings.md">Settings</a> · <a href="file-format.md">File format</a> · <a href="zpl-output.md">ZPL output</a> · <a href="how-it-works.md">How it works</a> · <a href="data-and-privacy.md">Data &amp; privacy</a> · <a href="limitations.md">Limitations</a> · <a href="development.md">Development</a><br>
 </sub></p>

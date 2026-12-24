@@ -210,4 +210,10 @@
   <data name="Ai_Setup_NetworkPrinter" xml:space="preserve">
     <value>Imprimante réseau {0}</value>
   </data>
+  <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
+    <value>« {0} » est connectée en USB mais n’a pas encore de file d’impression. printer_add en crée une dans le système (le système peut demander le mot de passe d’un administrateur).</value>
+  </data>
+  <data name="Ai_Setup_QueueCreated" xml:space="preserve">
+    <value>File d’impression « {0} » créée dans le système.</value>
+  </data>
 </root>

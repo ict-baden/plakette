@@ -17,6 +17,8 @@ public enum EvidenceSource
     Snmp,
     /// <summary>Antwort auf die ZPL-Abfrage <c>~HI</c>.</summary>
     Zpl,
+    /// <summary>Hersteller und Modell aus der USB-Geräteadresse des Drucksystems (CUPS, <c>usb://Hersteller/Modell</c>).</summary>
+    Usb,
 }
 
 /// <summary>Ein Text als Beleg mit seiner Herkunft.</summary>
@@ -283,12 +285,13 @@ public static class LanguageSuggestion
         return null;
     }
 
-    /// <summary>Kurzform einer Herkunft in <see cref="Suggestion.ReasonArgs"/> (<c>driver</c>, <c>mdns</c>, <c>snmp</c>, <c>zpl</c>).</summary>
+    /// <summary>Kurzform einer Herkunft in <see cref="Suggestion.ReasonArgs"/> (<c>driver</c>, <c>mdns</c>, <c>snmp</c>, <c>zpl</c>, <c>usb</c>).</summary>
     public static string SourceCode(EvidenceSource source) => source switch
     {
         EvidenceSource.Driver => "driver",
         EvidenceSource.Mdns => "mdns",
         EvidenceSource.Snmp => "snmp",
+        EvidenceSource.Usb => "usb",
         _ => "zpl",
     };
 
@@ -299,6 +302,7 @@ public static class LanguageSuggestion
         "mdns" => DiscoveryStrings.Discovery_Source_Mdns,
         "snmp" => DiscoveryStrings.Discovery_Source_Snmp,
         "zpl" => DiscoveryStrings.Discovery_Source_Zpl,
+        "usb" => DiscoveryStrings.Discovery_Source_Usb,
         _ => code,
     };
 

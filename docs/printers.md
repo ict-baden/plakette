@@ -18,7 +18,7 @@ Every language is checked against the preview, golden files and independent refe
 | Industrial label printer | [Toshiba BA400](#toshiba) | Toshiba | ZPL (emulation) | labels on a liner | USB/system queue, network, file, serial | 203, 300, 600 dpi |
 | Industrial label printer | [Printronix T4000](#printronix) | Printronix | ZPL (ZGL) | labels on a liner | USB/system queue, network, file, serial | 203, 300, 600 dpi |
 | Desktop label printer | [Zebra EPL2](#epl) | Zebra | EPL2 | labels on a liner | USB/system queue, network, file, serial | 203, 300 dpi |
-| Desktop label printer | [TSC TSPL](#tspl) | TSC | TSPL | labels on a liner | USB/system queue, network, file, serial | 203, 300, 600 dpi |
+| Desktop label printer | [TSC TSPL](#tspl) | TSC, Xprinter/MFLabel | TSPL | labels on a liner | USB/system queue, network, file, serial | 203, 300, 600 dpi |
 | Desktop label printer | [Brother TD/RJ](#brother-td) | Brother | ZPL (P-touch Template mode) | labels on a liner | USB/system queue, network, file, serial | 203, 300, 600 dpi |
 | Desktop label printer | [Bixolon](#bixolon) | Bixolon | ZPL (BPL-Z) | labels on a liner | USB/system queue, network, file, serial | 203, 300, 600 dpi |
 | Desktop label printer | [Godex](#godex) | Godex | ZPL (GZPL) | labels on a liner | USB/system queue, network, file, serial | 203, 300, 600 dpi |
@@ -71,6 +71,8 @@ Older Zebra desktop printers with **EPL2**. A queue with a raw driver or network
 ### TSC TSPL
 
 TSC desktop and industrial printers with **TSPL/TSPL2**. A queue with the TSC driver gets *TSPL* suggested from its name. Existing TSPL files (`.tspl`, `.prn`) can be imported as labels – see [Importing printer data](#import).
+
+**Xprinter / MFLabel** (for example the XP-DT426B, also sold as MFLabel DT426B: direct thermal, 203 dpi, up to 108 mm print width, USB). According to the data sheet it speaks TSPL as its own language and imitates EPL, ZPL and DPL. Plakette recognises the manufacturer *Xprinter* or *MFLABEL* that the printer reports over USB and suggests *TSPL*. ZPL also prints (tested with 100 × 200 mm through a queue on macOS); which language prints best – umlauts, barcodes, gap calibration – is still open in the [hardware test plan](hardware-test-plan.md#21--xprinter--mflabel-xp-dt426b). On macOS and Linux it is set up with ***Set up*** on the page *Printers* ([USB printers without a queue](platform-linux.md#usb-printers-without-a-queue)). Other low-cost 4-inch printers (Munbyn, Rollo, HPRT, iDPRT, other Xprinter models) often speak TSPL as well, but are not recognised yet: choose *TSPL* on the printer card.
 
 <a id="brother-td"></a>
 ### Brother TD/RJ

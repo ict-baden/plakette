@@ -441,6 +441,9 @@ public partial class PrintersPage : UserControl, IPage
             ShowQueueHint(problem, caution: true);
         else
             QueueHint.IsVisible = false;
+
+        // macOS/Linux: USB-Drucker ohne Warteschlange mit „Einrichten“
+        await LoadUsbDevicesAsync(provider);
     }
 
     /// <summary>
