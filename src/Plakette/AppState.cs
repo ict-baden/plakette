@@ -236,24 +236,30 @@ internal sealed partial class AppState : IDisposable
         // B7: an einem anderen Ort gespeichert – feste relative Bildpfade zeigen weiter auf dieselben Dateien
         string? oldFolder = Core.Rendering.Images.LabelImages.BaseDirectory(Document), newFolder = Path.GetDirectoryName(full);
         bool moved = oldFolder is not null && newFolder is not null && !SettingsStore.PathComparer.Equals(oldFolder, newFolder);
-        var before = moved ? LabelFile.Serialize(Document) : null;
-        if (moved) Core.Rendering.Images.LabelImages.Rebase(Document, oldFolder, newFolder);
+        void Prepare(LabelDocument document)
+        {
+            if (moved) Core.Rendering.Images.LabelImages.Rebase(document, oldFolder, newFolder);
+            // Verweise auf gespeicherte Datenquellen: die mitgenommene Kopie (ohne Passwort) auf den aktuellen Stand
+            DataSources.RefreshEmbedded(document);
+            // B9: relative Datenbankpfade auf den neuen Ordner umrechnen bzw. Dateien neben dem Etikett relativ speichern
+            Core.Data.Databases.DatabasePaths.PrepareSave(document, DocumentPath is { } old ? Path.GetDirectoryName(old) : null, newFolder ?? "");
+        }
         // B19: Fassung davor für das Änderungsprotokoll
         var productionBefore = ProductionBefore(full);
         try
         {
-            // Verweise auf gespeicherte Datenquellen: die mitgenommene Kopie (ohne Passwort) auf den aktuellen Stand
-            DataSources.RefreshEmbedded(Document);
-            // B9: relative Datenbankpfade auf den neuen Ordner umrechnen bzw. Dateien neben dem Etikett relativ speichern
-            Core.Data.Databases.DatabasePaths.PrepareSave(Document, DocumentPath is { } old ? Path.GetDirectoryName(old) : null, Path.GetDirectoryName(full) ?? "");
-            LabelFile.Save(Document, full);
+            // Erst an einer Kopie: Scheitert das Schreiben, zeigen die Pfade des offenen Etiketts weiter auf dieselben Dateien
+            var saved = Document;
+            if (moved || Document.Labels.Any(l => l.Databases.Count > 0)) Prepare(saved = LabelFile.DeserializeExact(LabelFile.Serialize(Document)));
+            LabelFile.Save(saved, full);
         }
         catch (LabelFileException ex)
         {
-            if (before is not null) ReplaceDocument(LabelFile.Deserialize(before), edited: false);
             Report(NoticeKind.Error, ex.Message);
             return false;
         }
+        // Dieselben Änderungen am offenen Etikett – nicht die Kopie einsetzen: Auswahl und Rückgängig bleiben
+        Prepare(Document);
         Core.Rendering.Images.LabelImages.SetBaseDirectory(Document, newFolder);
         DocumentPath = full;
         IsDirty = false;

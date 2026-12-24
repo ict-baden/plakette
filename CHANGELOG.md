@@ -29,6 +29,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 - **A second Plakette window took over the unsaved labels of the first one** as “recovered after an unexpected end” and deleted its recovery copies, so a crash of the first window lost the work. Now every running Plakette keeps its copies in a folder of its own, and a start recovers only what a Plakette left behind that is no longer running. The copies stay until you have saved or closed the recovered labels.
 - **Recovered labels keep their file name** and find pictures and databases with a relative path again; before, they opened as *Untitled*, and such pictures and databases were missing. When the file is gone or was changed after the crash, the label still opens as *Untitled*, so that *Save* does not overwrite the newer file.
 - Labels you discarded came back at the next start as “recovered” when a print job was still running while you closed Plakette.
+- When the first save of a label failed (file in use, folder without write access), the paths of its databases stayed relative to that folder, and saving it elsewhere afterwards pointed to files that do not exist there. Now a failed save changes nothing in the open label; after a failed *Save as* the undo steps and the selection stay, too.
 
 ### Security
 
