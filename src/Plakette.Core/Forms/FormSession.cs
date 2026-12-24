@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using Plakette.Core.Data;
@@ -80,7 +81,7 @@ public sealed partial class FormSession : IDisposable
         Services = services;
         Policy = policy;
         Values = new FormValues(document);
-        if (!string.IsNullOrWhiteSpace(documentPath) && Values.HasNext) Values.ShowNext(DynamicValues.Read(documentPath), services.Clock.Now);
+        if (Values.HasNext) ShowNextNumbers([]);
     }
 
     /// <summary>Die Datei.</summary>
@@ -152,6 +153,18 @@ public sealed partial class FormSession : IDisposable
         if (kind is FormTraceKind.Error or FormTraceKind.Warning) System.Diagnostics.Trace.TraceInformation($"Plakette: Formular {kind}: {text}");
         Traced?.Invoke(entry);
     }
+
+    // ================= Gemerkte Zähler =================
+
+    // Die Stände, solange die Datei nicht gespeichert ist (gedruckt wird im Hintergrund)
+    private readonly ConcurrentDictionary<string, RememberedValue> _unsaved = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Umgebung der Daten eines Etiketts aus der Datei <paramref name="path"/>; null = die nicht gespeicherte Datei des Formulars.</summary>
+    internal DataJobOptions DataOptions(string? path) => new() { LabelFilePath = path, Unsaved = path is null ? _unsaved : null };
+
+    /// <summary>Zeigt die nächsten Nummern der Datei (<see cref="FormValues.ShowNext"/>); <paramref name="used"/>: Zähler, deren Eingabe gedruckt ist.</summary>
+    internal void ShowNextNumbers(IReadOnlyCollection<string> used) =>
+        Values.ShowNext(DataJob.Remembered(DataOptions(string.IsNullOrWhiteSpace(DocumentPath) ? null : DocumentPath)), Services.Clock.Now, used);
 
     // ================= Formulare =================
 

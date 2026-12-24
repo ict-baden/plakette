@@ -36,6 +36,18 @@ public sealed record DataJobOptions
     /// Stände kommen aus der Datei der gemerkten Werte und dem Speicher der globalen Variablen).
     /// </summary>
     public DataJobChain? Chain { get; init; }
+
+    /// <summary>
+    /// Die Stände der gemerkten Zähler einer Datei, die noch nicht gespeichert ist (Name → Stand, solange sie offen ist): gelesen, was die
+    /// Datei der gemerkten Werte nicht kennt, und nach dem Auftrag fortgeschrieben. null = keine.
+    /// </summary>
+    public IDictionary<string, RememberedValue>? Unsaved { get; init; }
+
+    /// <summary>
+    /// Gemerkte Zähler, deren eingegebener Startwert nur für diesen Druck gilt (Seite Drucken, Formulare): War es ein Nachdruck früherer
+    /// Nummern, bleibt der gemerkte Stand, und der nächste Druck geht dort weiter.
+    /// </summary>
+    public IReadOnlyCollection<string> StartOnce { get; init; } = [];
 }
 
 /// <summary>
@@ -47,17 +59,17 @@ public sealed class DataJob
 {
     private readonly GlobalVariableStore? _store;
     private readonly GlobalReservation? _reservation;
-    private readonly string? _labelPath;
+    private readonly DataJobOptions _options;
     private readonly int _quantity;
     private bool _finished;
 
-    private DataJob(LabelDataEngine engine, DataContext context, GlobalVariableStore? store, GlobalReservation? reservation, string? labelPath, int quantity)
+    private DataJob(LabelDataEngine engine, DataContext context, GlobalVariableStore? store, GlobalReservation? reservation, DataJobOptions options, int quantity)
     {
         Engine = engine;
         Context = context;
         _store = store;
         _reservation = reservation;
-        _labelPath = labelPath;
+        _options = options;
         _quantity = quantity;
     }
 
@@ -68,7 +80,10 @@ public sealed class DataJob
     public DataContext Context { get; }
 
     /// <summary>Pfad der Etikettdatei; null = nicht gespeichert.</summary>
-    internal string? LabelPath => _labelPath;
+    internal string? LabelPath => _options.LabelFilePath;
+
+    /// <summary>Die Zähler mit einer eingegebenen Nummer für diesen Auftrag (<see cref="DataJobOptions.StartOnce"/>).</summary>
+    internal IReadOnlyCollection<string> StartOnce => _options.StartOnce;
 
     /// <summary>Die Stände nach dem Auftrag (gemerkte Werte, globale Zähler).</summary>
     internal DataJobResult Result() => Engine.Finish(_quantity);
@@ -101,7 +116,7 @@ public sealed class DataJob
             else context = context with { Globals = options.Chain?.GlobalsFor(store, names) ?? Snapshot(store.Load()) };
         }
         var engine = new LabelDataEngine(document, promptValues, counterStarts, time, context);
-        return new DataJob(engine, context, store, reservation, options.LabelFilePath, quantity);
+        return new DataJob(engine, context, store, reservation, options, quantity);
     }
 
     /// <summary>
@@ -132,9 +147,32 @@ public sealed class DataJob
     {
         if (_finished) return null;
         _finished = true;
-        if (_labelPath is null) return null;
         var remembered = Result().Remembered;
-        return remembered.Count == 0 ? null : DynamicValues.Write(_labelPath, remembered);
+        if (_options.StartOnce.Count > 0 && remembered.Count > 0)
+        {
+            var before = Remembered(_options);
+            remembered = remembered.Where(v => !(_options.StartOnce.Contains(v.Key, StringComparer.OrdinalIgnoreCase)
+                && before.TryGetValue(v.Key, out var last) && Engine.IsReprint(v.Key, last, v.Value))).ToDictionary(StringComparer.OrdinalIgnoreCase);
+        }
+        if (_options.LabelFilePath is not { } labelPath)
+        {
+            if (_options.Unsaved is { } unsaved)
+                foreach (var (name, value) in remembered.Where(v => Engine.IsCounter(v.Key))) unsaved[name] = value;
+            return null;
+        }
+        if (remembered.Count == 0 || DynamicValues.Write(labelPath, remembered) is not { } path) return null;
+        foreach (var name in remembered.Keys) _options.Unsaved?.Remove(name);
+        return path;
+    }
+
+    /// <summary>Die gemerkten Werte des Etiketts: die der Datei daneben, dazu <see cref="DataJobOptions.Unsaved"/>.</summary>
+    internal static IReadOnlyDictionary<string, RememberedValue> Remembered(DataJobOptions options)
+    {
+        var values = new Dictionary<string, RememberedValue>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, value) in options.Unsaved ?? new Dictionary<string, RememberedValue>()) values[name] = value;
+        if (options.LabelFilePath is { } path)
+            foreach (var (name, value) in DynamicValues.Read(path)) values[name] = value;
+        return values;
     }
 
     /// <summary>
@@ -182,8 +220,7 @@ public sealed class DataJob
         };
         if (options.SpecialValues is { Count: > 0 } special) context = context with { Values = special };
         bool remembers = (document.Variables ?? []).Any(v => v?.RememberLastValue == true);
-        if (remembers && options.Chain is { } chain) context = context with { Remembered = chain.RememberedFor(options.LabelFilePath) };
-        else if (remembers && options.LabelFilePath is { } path) context = context with { Remembered = DynamicValues.Read(path) };
+        if (remembers) context = context with { Remembered = options.Chain?.RememberedFor(options) ?? Remembered(options) };
         return context;
     }
 

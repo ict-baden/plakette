@@ -96,6 +96,24 @@ public sealed class FormCounterTests : IDisposable
         Assert.Equal("Seite 1 SN504", Printed(printing)[4]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Nachdruck_mit_einer_frueheren_Nummer_setzt_den_Zaehler_nicht_zurueck(bool saved)
+    {
+        var (session, host, printing) = await Station((counter, i) => counter.PromptForStart = i > 1, saved);
+        await Print(session, "l2", "l3", "l2");
+        await session.SetValueAsync("Serie", "100", CancellationToken.None);
+        // Etikett 1 fragt nicht: Die Eingabe wartet auf das nächste, das fragt
+        await Print(session, "l1");
+        Assert.Equal("100", session.Values.Get("Serie"));
+        await Print(session, "l3");
+        Assert.Equal("104", session.Values.Get("Serie"));
+        await Print(session, "l2");
+        NoMessages(host);
+        Assert.Equal(["Seite 2 SN100", "Seite 3 SN101", "Seite 2 SN102", "Seite 1 SN103", "Seite 3 SN100", "Seite 2 SN104"], Printed(printing));
+    }
+
     [Fact]
     public async Task Ohne_Senden_bleibt_die_Eingabe()
     {

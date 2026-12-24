@@ -193,6 +193,7 @@ public sealed class ProductionMonitor
         var origin = job.Origin ?? new PrintOrigin();
         var kind = KindOf(result, origin.ReprintOf is null ? ProductionEventKind.Printed : ProductionEventKind.Reprinted);
         var version = VersionOf(job);
+        var (values, starts) = InputsOf(job);
         var entry = Base(job, printer, kind) with
         {
             Id = ProductionLog.NewId(),
@@ -202,14 +203,32 @@ public sealed class ProductionMonitor
             Labels = result.LabelCount,
             Bytes = result.ByteCount,
             Message = result.Message,
-            Values = Settings.StoreValues ? job.PromptValues : null,
-            CounterStarts = Settings.StoreValues && job.CounterStarts is { Count: > 0 } ? job.CounterStarts : null,
+            Values = Settings.StoreValues ? values : null,
+            CounterStarts = Settings.StoreValues && starts.Count > 0 ? starts : null,
             // Spezifikation 0.3 §4.4: Profilwarnungen des Drucks
             Warnings = result.Warnings is { Count: > 0 } warnings ? [.. warnings.Select(w => w.ToString())] : null,
             // C13: Sprache der Daten für den Nachdruck
             Language = LanguageKey(job, printer),
         };
         return Store(entry, version?.File.Serialized, result.Success ? sent : null);
+    }
+
+    /// <summary>
+    /// Eingaben und Startwerte eines Auftrags. Ein gemerkter Zähler, der nach dem Startwert fragt, zählt ohne Eingabe weiter: Dann steht
+    /// die Nummer dabei, mit der er begann.
+    /// </summary>
+    private (IReadOnlyDictionary<string, string> Values, IReadOnlyDictionary<string, long> Starts) InputsOf(PrintJob job)
+    {
+        var values = new Dictionary<string, string>(job.PromptValues ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+        var starts = new Dictionary<string, long>(job.CounterStarts ?? new Dictionary<string, long>(), StringComparer.OrdinalIgnoreCase);
+        foreach (var counter in (job.Document?.Variables ?? []).OfType<CounterVariable>().Where(c => c is { RememberLastValue: true, PromptForStart: true, Name.Length: > 0 }))
+        {
+            if (values.ContainsKey(counter.Name) || starts.ContainsKey(counter.Name)) continue;
+            string first = LabelDataEngine.InitialValue(counter, job.Data?.Remembered, Clock.Now);
+            if (counter.Mode != CounterMode.Numeric) values[counter.Name] = first;
+            else if (long.TryParse(first, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)) starts[counter.Name] = number;
+        }
+        return (values, starts);
     }
 
     /// <summary>Hält einen abgebrochenen Druck fest.</summary>

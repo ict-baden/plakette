@@ -356,6 +356,43 @@ public sealed partial class LabelDataEngine
         return prompt.DefaultValue ?? "";
     }
 
+    /// <summary>
+    /// Die nächste Nummer eines Zählers ohne Eingabe: der gemerkte Stand, solange ihn Datum bzw. Uhrzeit nicht zurücksetzen, sonst der
+    /// eingestellte Startwert.
+    /// </summary>
+    public static string InitialValue(CounterVariable counter, IReadOnlyDictionary<string, RememberedValue>? remembered, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(counter);
+        return Last(counter, remembered, now)?.Value ?? Configured(counter);
+    }
+
+    /// <summary>Ist <paramref name="name"/> ein Zähler des Etiketts (kein globaler)?</summary>
+    internal bool IsCounter(string name) => _byName.GetValueOrDefault(name) is CounterNode { Variable: CounterVariable };
+
+    /// <summary>
+    /// Liegt der gemerkte Stand <paramref name="before"/> schon hinter dem Stand <paramref name="after"/> dieses Auftrags, waren seine
+    /// Nummern also ein Nachdruck? Nein, wenn der Zähler im Auftrag neu begonnen hat oder Datum bzw. Uhrzeit ihn seither zurücksetzen.
+    /// </summary>
+    internal bool IsReprint(string name, RememberedValue before, RememberedValue after)
+    {
+        if (_byName.GetValueOrDefault(name) is not CounterNode { Variable: CounterVariable counter } node || IsReset(counter, before, JobTime)) return false;
+        var spec = node.Run.Spec;
+        bool IsBehind(string value, int repeat, string other, int otherRepeat) =>
+            node.Run.Compare(value, other) is { } order && (order == 0 ? repeat < otherRepeat : order < 0 == spec.Step > 0);
+        return IsBehind(after.Value, after.Repeat, before.Value, before.Repeat) && !IsBehind(after.Value, after.Repeat, spec.Initial, spec.InitialRepeat);
+    }
+
+    /// <summary>Der gemerkte Stand eines Zählers, solange er gilt; null = keiner.</summary>
+    private static RememberedValue? Last(CounterVariable counter, IReadOnlyDictionary<string, RememberedValue>? remembered, DateTimeOffset now) =>
+        counter.RememberLastValue && remembered is not null && TryGet(remembered, counter.Name ?? "", out var last) && !IsReset(counter, last, now) ? last : null;
+
+    private static bool IsReset(CounterVariable counter, RememberedValue last, DateTimeOffset now) =>
+        counter.DateReset is { } reset && last.ResetTime is { } time && DateResets.Crossed(reset, time, now);
+
+    /// <summary>Der eingestellte Startwert.</summary>
+    private static string Configured(CounterVariable counter) =>
+        counter.Mode == CounterMode.Numeric || string.IsNullOrEmpty(counter.StartText) ? counter.Start.ToString(CultureInfo.InvariantCulture) : counter.StartText;
+
     // ================= Aufbau =================
 
     /// <summary>Tiefe Kopie über das Dateiformat; gelingt sie nicht (Werte aus Code außerhalb des Formats), das Original.</summary>
@@ -409,15 +446,12 @@ public sealed partial class LabelDataEngine
     private CounterNode CreateCounter(CounterVariable counter, IReadOnlyDictionary<string, string> promptValues, IReadOnlyDictionary<string, long> counterStarts)
     {
         string name = counter.Name ?? "";
-        string configured = counter.Mode == CounterMode.Numeric || string.IsNullOrEmpty(counter.StartText)
-            ? counter.Start.ToString(CultureInfo.InvariantCulture)
-            : counter.StartText;
+        string configured = Configured(counter);
         string initial = configured;
         int initialRepeat = 0;
         if (counter.PromptForStart && TryGet(counterStarts, name, out var asked)) initial = asked.ToString(CultureInfo.InvariantCulture);
         else if (counter.PromptForStart && TryGet(promptValues, name, out var typed) && !string.IsNullOrWhiteSpace(typed)) initial = typed.Trim();
-        else if (counter.RememberLastValue && _context.Remembered is { } remembered && TryGet(remembered, name, out var last)
-                 && !(counter.DateReset is { } reset && last.ResetTime is { } time && DateResets.Crossed(reset, time, JobTime)))
+        else if (Last(counter, _context.Remembered, JobTime) is { } last)
         {
             initial = last.Value;
             initialRepeat = last.Repeat;

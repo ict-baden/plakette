@@ -350,6 +350,30 @@ public sealed class DataJobTests
     }
 
     [Theory]
+    [InlineData("950", "940", 5, "950")]
+    [InlineData("950", "940", 20, "960")]
+    [InlineData("950", "940", 80, "21")]
+    [InlineData("950", "980", 1, "981")]
+    [InlineData(null, "7", 1, "8")]
+    [InlineData("SN9", "7", 1, "8")]
+    public void Ein_Startwert_fuer_einen_Druck_setzt_den_gemerkten_Stand_nur_vor(string? before, string start, int quantity, string after)
+    {
+        // Zählt 1 bis 999 und beginnt dann neu: Läuft der Auftrag über die Grenze, zählt sein Ende
+        using var folder = new TestSupport.TempFolder();
+        var label = folder.File("x.plakette");
+        if (before is not null) DynamicValues.Write(label, new Dictionary<string, RememberedValue> { ["N"] = new(before, 0, Now) });
+        var doc = Doc(new CounterVariable { Name = "N", Minimum = "1", Maximum = "999", RolloverAtLimits = true, RememberLastValue = true, PromptForStart = true });
+        void Print(bool once) => DataJob.Prepare(doc, quantity, 1, NoInput, new Dictionary<string, long> { ["N"] = long.Parse(start, System.Globalization.CultureInfo.InvariantCulture) },
+            new FixedClock(Now), new DataJobOptions { LabelFilePath = label, StartOnce = once ? ["n"] : [] }, reserve: true).Complete();
+        Print(once: true);
+        Assert.Equal(after, DynamicValues.Read(label)["N"].Value);
+        // Ohne StartOnce (--start) bestimmt der Startwert den Stand
+        Print(once: false);
+        Assert.Equal(quantity == 80 ? "21" : (long.Parse(start, System.Globalization.CultureInfo.InvariantCulture) + quantity).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            DynamicValues.Read(label)["N"].Value);
+    }
+
+    [Theory]
     [InlineData(CounterMode.Numeric, 1, "100", "102", null)]
     [InlineData(CounterMode.Numeric, -1, "100", "98", null)]
     [InlineData(CounterMode.Numeric, 1, "997", null, 3)]

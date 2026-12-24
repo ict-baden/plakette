@@ -121,10 +121,11 @@ public partial class PrintPage
     private IEnumerable<InputCard> CardsOf(int? label) => label is { } index ? _cards.Where(c => c.Labels.Contains(index)) : _cards.DistinctBy(c => c.Name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Gibt die Karte dem Etikett <paramref name="label"/> einen Startwert? Ein Zähler, der seinen letzten Wert merkt, beginnt nur im
-    /// ersten Etikett damit und zählt in den übrigen weiter (<see cref="SequenceCounters"/>). null = ein einzelnes Etikett.
+    /// Gibt die Karte dem Etikett <paramref name="label"/> einen Wert? Ein Zähler, der seinen letzten Wert merkt, beginnt nur mit einer
+    /// eingegebenen Nummer und nur im ersten Etikett damit; in den übrigen zählt er weiter (<see cref="SequenceCounters"/>). null = ein
+    /// einzelnes Etikett.
     /// </summary>
-    private static bool Starts(InputCard card, int? label) => label is not { } index || card.Variable is not CounterVariable { RememberLastValue: true } || index == card.Labels.Min();
+    private static bool Starts(InputCard card, int? label) => !card.ShowsNext || (card.IsEntered && (label is not { } index || index == card.Labels.Min()));
 
     /// <summary>
     /// Schlüssel, unter denen eingegebene Werte den Neubau der Karten überstehen: der Name, bei mehreren gleichen mit ihrer Nummer
@@ -157,6 +158,7 @@ public partial class PrintPage
     {
         var labels = JobLabels;
         _previewTime = Clock.Now;
+        ShowNextNumbers();
         _databaseJob = null;
         _quantityResult = null;
         _quantityNote.IsVisible = false;
@@ -244,7 +246,7 @@ public partial class PrintPage
             ? new JobSource(JobPreparation.Copy(State.Document), _labelIndex) : null;
 
     /// <summary>Alle Etiketten, vorbereitet; <paramref name="Content"/> nennt den Stand der Datei, aus dem sie stammen.</summary>
-    private sealed record PreparedLabels(LabelSequence Sequence, LabelDocument File, IClock Clock, byte[] Content);
+    private sealed record PreparedLabels(LabelSequence Sequence, LabelDocument File, IClock Clock, byte[] Content, EnteredStarts Entered);
 
     /// <summary>
     /// Wie <see cref="Prepare"/> für alle Etiketten der Datei: eine Kopie, ein Zeitpunkt, je Etikett ein Auftrag mit reservierten
@@ -277,6 +279,8 @@ public partial class PrintPage
         var clock = new FixedClock(_previewTime);
         var settings = CurrentJobSettings();
         var sequence = new LabelSequence();
+        var entered = EnteredNumbers();
+        var options = DataOptions() with { Chain = sequence.Chain, StartOnce = entered.Names };
         var errors = new List<(int? Label, DataError Error)>();
         var labels = LabelSequence.Split(file);
         try
@@ -286,7 +290,7 @@ public partial class PrintPage
                 var document = JobPreparation.ApplyOverrides(labels[i], settings.Overrides);
                 Dictionary<string, string> prompts = PromptValues(i);
                 Dictionary<string, long> starts = CounterStarts(i);
-                var data = DataJob.Prepare(document, quantity, copies, prompts, starts, clock, DataOptions() with { Chain = sequence.Chain }, reserve: true);
+                var data = DataJob.Prepare(document, quantity, copies, prompts, starts, clock, options, reserve: true);
                 sequence.Add(new LabelSequenceItem(LabelSequence.Title(labels[i], i), new PrintJob(document, quantity, copies, prompts, starts)
                 {
                     Data = data.Context,
@@ -310,7 +314,7 @@ public partial class PrintPage
             State.Report(NoticeKind.Error, PrintStrings.Print_Page_FixErrors);
             return null;
         }
-        return new PreparedLabels(sequence, file, clock, content);
+        return new PreparedLabels(sequence, file, clock, content, entered);
     }
 
     /// <summary>Druckt alle Etiketten der Datei: dieselben Rückfragen wie bei einem, dann alle prüfen, dann der Reihe nach senden.</summary>
@@ -369,6 +373,7 @@ public partial class PrintPage
         finally
         {
             sequence.Abort();
+            NumbersUsed(prepared.Entered, sequence.Used);
         }
     }
 
@@ -472,6 +477,7 @@ public partial class PrintPage
         finally
         {
             sequence.Abort();
+            NumbersUsed(prepared.Entered, sequence.Used);
             EndBusy();
         }
     }
@@ -506,6 +512,7 @@ public partial class PrintPage
         finally
         {
             sequence.Abort();
+            NumbersUsed(prepared.Entered, sequence.Used);
             EndBusy();
         }
     }

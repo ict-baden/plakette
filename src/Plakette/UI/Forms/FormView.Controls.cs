@@ -778,10 +778,10 @@ internal sealed partial class FormView
                     document.PrimaryLabel.Pages = [back, .. document.PrimaryLabel.Pages.Where(p => !ReferenceEquals(p, back))];
                     back.Side = PageSide.Front;
                 }
-                // Gemerkte Zähler wie im Druck: ohne Eingabe nach der Datei der gemerkten Werte
-                var prompts = values.Where(p => (opened.Path is null || Session.Values.IsEntered(p.Key)) && document.Variables.Any(v => string.Equals(v.Name, p.Key, StringComparison.OrdinalIgnoreCase)))
+                // Gemerkte Zähler wie im Druck: ohne Eingabe nach ihrem gemerkten Wert
+                var prompts = values.Where(p => Session.Values.IsEntered(p.Key) && document.Variables.Any(v => string.Equals(v.Name, p.Key, StringComparison.OrdinalIgnoreCase)))
                     .ToDictionary(p => p.Key, p => p.Value, StringComparer.OrdinalIgnoreCase);
-                var context = DataJob.PreviewContext(document, new DataJobOptions { LabelFilePath = opened.Path }) with
+                var context = DataJob.PreviewContext(document, Session.DataOptions(opened.Path)) with
                 {
                     Options = DataEngineOptions.Default with { SkipRequiredCheck = true, IgnoreMissingVariables = true },
                 };

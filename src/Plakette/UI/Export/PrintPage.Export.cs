@@ -167,9 +167,10 @@ public partial class PrintPage
     {
         string extension = Path.GetExtension(path);
         bool lines = extension.Equals(".values", StringComparison.OrdinalIgnoreCase) || extension.Equals(".defaults", StringComparison.OrdinalIgnoreCase);
+        var (texts, starts) = ShownValues();
         string text = lines
-            ? PrintValues.ToLines(PromptValues())
-            : PrintValues.ToJson(PromptValues(), CounterStarts(), State.DocumentPath is null ? null : Path.GetFileName(State.DocumentPath));
+            ? PrintValues.ToLines(texts)
+            : PrintValues.ToJson(texts, starts, State.DocumentPath is null ? null : Path.GetFileName(State.DocumentPath));
         await File.WriteAllTextAsync(path, text, new UTF8Encoding(false));
         State.Report(NoticeKind.Success, string.Format(CultureInfo.CurrentCulture, ExportStrings.Export_Print_ValuesSaved, path));
     }

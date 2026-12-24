@@ -18,7 +18,7 @@ internal sealed class InputCard
 {
     private readonly TextBlock _error;
     private readonly StackPanel _text;
-    private readonly object? _initial;
+    private object? _initial;
 
     private InputCard(Variable variable, Control editor, string header, string? description, string glyph, object? initial)
     {
@@ -81,8 +81,40 @@ internal sealed class InputCard
     /// <summary>Der Startwert einer Zählerkarte; null bei einer Eingabekarte.</summary>
     public NumericUpDown? StartBox => Editor as NumericUpDown;
 
-    /// <summary>Hat jemand den Wert gegenüber dem Standardwert beim Anlegen der Karte geändert?</summary>
+    /// <summary>Hat jemand den Wert gegenüber dem Standardwert beim Anlegen der Karte bzw. der gezeigten nächsten Nummer geändert?</summary>
     public bool IsModified => TextBox is { } box ? (box.Text ?? "") != (string?)_initial : !Equals(StartBox?.Value, _initial);
+
+    /// <summary>
+    /// Karte eines Zählers, der seinen letzten Wert merkt: Sie zeigt die nächste Nummer (<see cref="ShowNext"/>), und nur eine andere, die
+    /// jemand eingibt, ist ein Startwert – sonst begänne jeder Druck wieder damit.
+    /// </summary>
+    public bool ShowsNext => Variable is CounterVariable { RememberLastValue: true };
+
+    /// <summary>Gilt der Wert der Karte als Eingabe? Nein nur bei der gezeigten nächsten Nummer eines gemerkten Zählers.</summary>
+    public bool IsEntered => !ShowsNext || IsModified || (StartBox is not null && Start is null);
+
+    /// <summary>Zeigt die nächste Nummer; eine eingegebene bleibt stehen, bis sie gedruckt ist (<see cref="Release"/>).</summary>
+    public void ShowNext(string next)
+    {
+        bool entered = IsEntered;
+        if (TextBox is { } box)
+        {
+            _initial = next;
+            if (!entered && box.Text != next) box.Text = next;
+        }
+        else if (StartBox is { } start)
+        {
+            // Ein gemerkter Wert, der keine Zahl ist (die Zählart war einmal eine andere), gilt nicht: Es bleibt beim Startwert der Karte
+            _initial = long.TryParse(next, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number) ? (decimal?)number : null;
+            if (!entered && _initial is decimal value && start.Value != value) start.Value = value;
+        }
+    }
+
+    /// <summary>Die eingegebene Nummer ist gedruckt: Ab jetzt zeigt die Karte wieder die nächste.</summary>
+    public void Release() => _initial = TextBox is { } box ? box.Text ?? "" : StartBox?.Value;
+
+    /// <summary>Der Wert der Karte als Text.</summary>
+    public string ShownValue => TextBox is { } box ? box.Text ?? "" : Start?.ToString(CultureInfo.InvariantCulture) ?? "";
 
     /// <summary>Der angezeigte Fehler (leer = keiner).</summary>
     public string ErrorText => _error.IsVisible ? _error.Text ?? "" : "";

@@ -134,6 +134,9 @@ public sealed class LabelSequence
     /// <summary>Die Etiketten in ihrer Reihenfolge.</summary>
     public IReadOnlyList<LabelSequenceItem> Items => _items;
 
+    /// <summary>Wie viele Etiketten vom ersten an ihre Nummern verbraucht haben (<see cref="DataJob.Settle(SendState)"/>).</summary>
+    public int Used { get; private set; }
+
     /// <summary>Gedruckte Etiketten aller Aufträge.</summary>
     public long LabelCount => _items.Sum(i => i.LabelCount);
 
@@ -344,7 +347,7 @@ public sealed class LabelSequence
     {
         // Ist sicher nichts gesendet, geben die folgenden zuerst zurück (Abort), sonst bliebe die Nummer verbraucht
         if (state == SendState.NotSent) return;
-        _settled = index + 1;
+        Used = _settled = index + 1;
         try
         {
             _items[index].Data.Settle(state);

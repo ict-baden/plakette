@@ -313,13 +313,15 @@ public partial class PrintPage : UserControl, IPage
                 InputCard? card = variable switch
                 {
                     PromptVariable prompt => InputCard.ForPrompt(prompt, texts.GetValueOrDefault(name) ?? LabelDataEngine.InitialValue(prompt, remembered), RequestRefresh),
-                    CounterVariable { PromptForStart: true, Mode: not CounterMode.Numeric } counter =>
-                        InputCard.ForTextCounter(counter, texts.GetValueOrDefault(name), RequestRefresh),
-                    CounterVariable { PromptForStart: true } counter =>
-                        InputCard.ForCounter(counter, starts.TryGetValue(name, out var start) ? start : null, RequestRefresh, ReportReverted),
+                    CounterVariable { PromptForStart: true, Mode: not CounterMode.Numeric } counter => InputCard.ForTextCounter(counter, null, RequestRefresh),
+                    CounterVariable { PromptForStart: true } counter => InputCard.ForCounter(counter, null, RequestRefresh, ReportReverted),
                     _ => null,
                 };
                 if (card is null) continue;
+                // Erst die nächste Nummer, dann die Eingabe von vorher: Sie kann der Startwert des Zählers sein und bleibt doch eine Eingabe
+                if (card.ShowsNext) card.ShowNext(LabelDataEngine.InitialValue((CounterVariable)variable, remembered, Clock.Now));
+                if (variable is CounterVariable && card.TextBox is { } counted && texts.TryGetValue(name, out var typed)) counted.Text = typed;
+                if (card.StartBox is { } box && starts.TryGetValue(name, out var start) && start is not null) box.Value = start;
                 card.Labels.Add(index);
                 if (variable is CounterVariable { RememberLastValue: true }) card.Labels.UnionWith(SequenceCounters.LabelsWith(labels, variable.Name));
                 // B17: Wert von einem seriellen Gerät (Waage, Scanner)
@@ -344,6 +346,38 @@ public partial class PrintPage : UserControl, IPage
         _ => "",
     };
 
+    /// <summary>Die Karten der gemerkten Zähler zeigen ihre nächste Nummer (<see cref="InputCard.ShowNext"/>); gelesen wird vor jeder Prüfung.</summary>
+    private void ShowNextNumbers()
+    {
+        var cards = _cards.Where(c => c.ShowsNext).ToList();
+        if (cards.Count == 0) return;
+        var remembered = DataJob.Remembered(DataOptions());
+        foreach (var card in cards) card.ShowNext(LabelDataEngine.InitialValue((CounterVariable)card.Variable, remembered, _previewTime));
+    }
+
+    /// <summary>Die eingegebenen Startwerte gemerkter Zähler eines Auftrags: sie gelten für einen Druck.</summary>
+    /// <param name="Generation">Das Etikett (<see cref="AppState.LabelGeneration"/>), auf dessen Karten sie stehen.</param>
+    /// <param name="Cards">Name, Wert und erstes Etikett (0-basiert) der Karten.</param>
+    private sealed record EnteredStarts(int Generation, IReadOnlyList<(string Name, string Value, int Label)> Cards)
+    {
+        public IReadOnlyCollection<string> Names => [.. Cards.Select(c => c.Name)];
+    }
+
+    private EnteredStarts EnteredNumbers() =>
+        new(State.LabelGeneration, [.. _cards.Where(c => c.ShowsNext && c.IsEntered).Select(c => (c.Name, c.ShownValue, c.Labels.Min()))]);
+
+    /// <summary>
+    /// Die Nummern der ersten <paramref name="labels"/> Etiketten sind verbraucht (auch bei unklarem Ausgang, <see cref="DataJob.Settle"/>):
+    /// Ihre Karten zeigen die nächste. Eine seither geänderte Eingabe bleibt.
+    /// </summary>
+    private void NumbersUsed(EnteredStarts entered, int labels)
+    {
+        if (labels <= 0) return;
+        if (State.LabelGeneration == entered.Generation)
+            foreach (var card in _cards.Where(c => c.ShowsNext && entered.Cards.Any(e => e.Label < labels && e.Value == c.ShownValue && string.Equals(e.Name, c.Name, StringComparison.OrdinalIgnoreCase)))) card.Release();
+        if (_cards.Any(c => c.ShowsNext)) RequestRefresh();
+    }
+
     /// <summary>Die Eingaben (Name → Text); ein geleertes Feld zählt als leere Eingabe.</summary>
     private Dictionary<string, string> PromptValues(int? label = null) =>
         CardsOf(label).Where(c => c.TextBox is not null && Starts(c, label)).ToDictionary(c => c.Name, c => c.TextBox!.Text ?? "", StringComparer.OrdinalIgnoreCase);
@@ -351,6 +385,14 @@ public partial class PrintPage : UserControl, IPage
     /// <summary>Die abgefragten Startwerte (nur gültige).</summary>
     private Dictionary<string, long> CounterStarts(int? label = null) =>
         CardsOf(label).Where(c => c.Start is not null && Starts(c, label)).ToDictionary(c => c.Name, c => c.Start!.Value, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Was die Karten zeigen, auch die nächste Nummer eines gemerkten Zählers (Werte speichern, Filter der Datenbanken).</summary>
+    private (Dictionary<string, string> Texts, Dictionary<string, long> Starts) ShownValues()
+    {
+        var cards = CardsOf(null).ToList();
+        return (cards.Where(c => c.TextBox is not null).ToDictionary(c => c.Name, c => c.ShownValue, StringComparer.OrdinalIgnoreCase),
+            cards.Where(c => c.Start is not null).ToDictionary(c => c.Name, c => c.Start!.Value, StringComparer.OrdinalIgnoreCase));
+    }
 
     // ================= Menge, Kopien =================
 
@@ -398,8 +440,10 @@ public partial class PrintPage : UserControl, IPage
         }
         var document = SourceDocument;
         _previewTime = Clock.Now;
+        ShowNextNumbers();
         // B9: Datenbanken bestimmen die Menge (Datensätze × Etiketten je Datensatz); solange sie laden, wird nicht gedruckt
-        var (databases, pending) = _records.Job(document, PromptValues(), CounterStarts(), new FixedClock(_previewTime));
+        var (texts, starts) = ShownValues();
+        var (databases, pending) = _records.Job(document, texts, starts, new FixedClock(_previewTime));
         _databaseJob = databases;
         bool driven = databases is { DrivesQuantity: true, Errors.Count: 0 };
         QuantityBox.IsEnabled = !driven;
@@ -938,7 +982,7 @@ public partial class PrintPage : UserControl, IPage
     /// Nach dem Druck: gemerkte Werte schreiben bzw. reservierte globale Zähler zurückgeben, wenn sicher nichts gesendet ist
     /// (<see cref="DataJob.Settle"/>).
     /// </summary>
-    private static void Finish(Prepared prepared, SendState state)
+    private void Finish(Prepared prepared, SendState state)
     {
         try
         {
@@ -948,15 +992,17 @@ public partial class PrintPage : UserControl, IPage
         {
             Trace.TraceWarning($"Plakette: gemerkte Werte nicht geschrieben: {ex.Message}");
         }
+        NumbersUsed(prepared.Entered, state == SendState.NotSent ? 0 : int.MaxValue);
     }
 
     /// <summary>Ein vorbereiteter Auftrag; <paramref name="Source"/> und <paramref name="Content"/> nennen das Etikett, aus dem er stammt.</summary>
-    private sealed record Prepared(PrintJob Job, LabelDataEngine Engine, IClock Clock, LabelDocument Source, byte[] Content, DataJob Data);
+    private sealed record Prepared(PrintJob Job, LabelDataEngine Engine, IClock Clock, LabelDocument Source, byte[] Content, DataJob Data, EnteredStarts Entered);
 
     /// <summary>Umgebung der Daten (Etikettdatei, globale Variablen, Drucker) für Vorschau und Druck.</summary>
     private DataJobOptions DataOptions() => new()
     {
         LabelFilePath = State.DocumentPath,
+        Unsaved = State.ActiveTab.Counters,
         GlobalVariablesPath = State.Settings.GlobalVariablesPath,
         PrinterName = SelectedPrinter?.Name ?? "",
         DefaultPrinterName = State.Settings.Printers.FirstOrDefault(p => p.Id == State.Settings.DefaultPrinterId)?.Name ?? State.Settings.Printers.FirstOrDefault()?.Name ?? "",
@@ -1022,6 +1068,8 @@ public partial class PrintPage : UserControl, IPage
         // B10: der Testdruck nimmt die Anfangswerte
         var prompts = _testPrint ? InitialPrompts(snapshot) : PromptValues();
         var starts = _testPrint ? new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase) : CounterStarts();
+        // Der Testdruck nimmt die eingegebenen Startwerte nicht: Sie bleiben stehen
+        var entered = _testPrint ? new EnteredStarts(State.LabelGeneration, []) : EnteredNumbers();
         var databases = _databaseJob;
         // Globale Zähler werden hier reserviert (keine doppelte Nummer), gemerkte Werte nach dem Druck geschrieben
         DataJob dataJob;
@@ -1030,6 +1078,7 @@ public partial class PrintPage : UserControl, IPage
             dataJob = DataJob.Prepare(snapshot, quantity, copies, prompts, starts, clock, DataOptions() with
             {
                 Databases = databases,
+                StartOnce = entered.Names,
                 Options = _testPrint ? DataEngineOptions.Default with { SkipRequiredCheck = true } : DataEngineOptions.Default,
             }, reserve: true);
         }
@@ -1049,7 +1098,7 @@ public partial class PrintPage : UserControl, IPage
             return null;
         }
         return new Prepared(new PrintJob(snapshot, quantity, copies, prompts, starts) { Data = dataJob.Context, Databases = databases, Settings = settings, Source = FileOfLabel() },
-            engine, clock, source, content, dataJob);
+            engine, clock, source, content, dataJob, entered);
     }
 
     /// <summary>B10: die Anfangswerte der Eingaben (Testdruck).</summary>

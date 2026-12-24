@@ -19,8 +19,8 @@ public sealed class FormValues
 {
     private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Variable> _definitions = new(StringComparer.OrdinalIgnoreCase);
-    // Gemerkte Zähler mit abgefragtem Startwert: Name → die gezeigte nächste Nummer
-    private readonly Dictionary<string, string> _next = new(StringComparer.OrdinalIgnoreCase);
+    // Gemerkte Zähler mit abgefragtem Startwert und die gezeigte nächste Nummer
+    private readonly Dictionary<string, (CounterVariable Counter, string Shown)> _next = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
 
     /// <summary>Werte aus den Variablen der Solution und den Variablen aller Etiketten (Solution zuerst).</summary>
@@ -31,7 +31,7 @@ public sealed class FormValues
         foreach (var label in document.Labels ?? [])
             foreach (var variable in label?.Variables ?? []) Define(variable);
         foreach (var counter in (document.Labels ?? []).SelectMany(l => l?.Variables ?? []).OfType<CounterVariable>().Where(c => c is { RememberLastValue: true, PromptForStart: true }))
-            if (_definitions.GetValueOrDefault(counter.Name ?? "") is CounterVariable) _next[counter.Name!] = _values[counter.Name!];
+            if (_definitions.GetValueOrDefault(counter.Name ?? "") is CounterVariable) _next.TryAdd(counter.Name!, (counter, _values[counter.Name!]));
     }
 
     private void Define(Variable? variable)
@@ -107,35 +107,33 @@ public sealed class FormValues
     {
         var definition = Definition(name);
         string? next;
-        lock (_gate) next = _next.GetValueOrDefault(name);
+        lock (_gate) next = _next.TryGetValue(name, out var counter) ? counter.Shown : null;
         Set(name, next ?? (definition is null ? "" : InitialValue(definition)));
     }
 
     /// <summary>Hat jemand (Bediener, Aktion, Befehlsdatei) den Wert gesetzt? Nein nur bei einem gemerkten Zähler, der noch seine nächste Nummer zeigt.</summary>
     public bool IsEntered(string name)
     {
-        lock (_gate) return !_next.TryGetValue(name, out var next) || _values.GetValueOrDefault(name) != next;
+        lock (_gate) return !_next.TryGetValue(name, out var next) || _values.GetValueOrDefault(name) != next.Shown;
     }
 
     /// <summary>Gibt es gemerkte Zähler, die nach dem Startwert fragen?</summary>
     internal bool HasNext => _next.Count > 0;
 
-    /// <summary>
-    /// Zeigt die nächste Nummer der gemerkten Zähler: beim Öffnen und nach jedem Druck. Eine eingegebene Nummer ist damit verbraucht.
-    /// </summary>
-    /// <param name="remembered">Die gemerkten Werte.</param>
-    /// <param name="now">Ein Zähler, den Datum oder Uhrzeit bis dahin zurücksetzen, zeigt weiter seinen Startwert.</param>
-    internal void ShowNext(IEnumerable<KeyValuePair<string, RememberedValue>> remembered, DateTimeOffset now)
+    /// <summary>Zeigt die nächste Nummer der gemerkten Zähler: beim Öffnen und nach jedem Druck.</summary>
+    /// <param name="remembered">Die gemerkten Werte der Datei des Formulars.</param>
+    /// <param name="now">Zeitpunkt für das Rücksetzen mit Datum bzw. Uhrzeit.</param>
+    /// <param name="used">Zähler, deren eingegebene Nummer gedruckt ist; jede andere Eingabe bleibt stehen.</param>
+    internal void ShowNext(IReadOnlyDictionary<string, RememberedValue> remembered, DateTimeOffset now, IReadOnlyCollection<string> used)
     {
-        foreach (var (name, value) in remembered)
+        KeyValuePair<string, (CounterVariable Counter, string Shown)>[] counters;
+        lock (_gate) counters = [.. _next];
+        foreach (var (name, (counter, _)) in counters)
         {
-            lock (_gate)
-            {
-                if (!_next.ContainsKey(name)) continue;
-                if (_definitions[name] is CounterVariable { DateReset: { } reset } && value.ResetTime is { } last && DateResets.Crossed(reset, last, now)) continue;
-                _next[name] = value.Value;
-            }
-            Set(name, value.Value);
+            string next = LabelDataEngine.InitialValue(counter, remembered, now);
+            bool entered = IsEntered(name) && !used.Contains(name, StringComparer.OrdinalIgnoreCase);
+            lock (_gate) _next[name] = (counter, next);
+            if (!entered) Set(name, next);
         }
     }
 
