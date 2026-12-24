@@ -13,6 +13,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 - **macOS 13 (Ventura) is now the oldest supported macOS**, before it was macOS 12: current versions of PDFium, the library that reads PDF files, no longer run on macOS 12. On an older Mac stay with [Plakette 1.6.0](https://github.com/ict-baden/plakette/releases/tag/v1.6.0); it does not get the security update below. Windows and Linux requirements stay the same.
 - Updated libraries: Avalonia 12.2.2 (user interface), CoreJ2K 2.4.3 (JPEG 2000), ExcelNumberFormat 1.2.0, Microsoft.Data.Sqlite, System.Data.Odbc and System.IO.Ports 10.0.16, ModelContextProtocol.Core 2.4.1 (MCP server).
 - **Object names no longer cover the label in the designer:** the name is shown on the selected objects and on the one under the mouse; before, a blue tag was on every object and hid small labels. *View › Object markers › Names of all objects* (also in *Settings › Designer*, `ShowNameMarker`) shows all names as before. When you update, your saved settings stay as they are: if all names are still shown, switch the marker off there.
+- Designer: *New label with wizard …* is now in a menu at the arrow next to *New label*. Before, two buttons with the same picture stood side by side. <kbd>Ctrl</kbd>+<kbd>L</kbd> and the page *Start* stay the same.
 
 ### Fixed
 

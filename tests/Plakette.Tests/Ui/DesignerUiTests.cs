@@ -4,8 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Plakette.Core.Model;
+using Plakette.Core.Resources;
 using Plakette.Core.Settings;
 using Plakette.Tests.TestSupport;
 using Plakette.UI;
@@ -680,6 +682,56 @@ public sealed class DesignerUiTests
                 // „Ganzes Etikett“ rundet auf eine 10-%-Stufe ab (UI-469)
                 page.Fit();
                 Assert.Equal(Math.Round(page.Canvas.Zoom * 10) / 10, page.Canvas.Zoom, 9);
+            }
+            finally
+            {
+                window.CloseDiscarding();
+            }
+        });
+    }
+
+    [Fact]
+    public void Jedes_Symbol_steht_in_der_Befehlsleiste_nur_einmal_und_der_Assistent_im_Menue_von_Neu()
+    {
+        UiSession.Run(() =>
+        {
+            var (state, window, page) = Open();
+            using var owner = state;
+            try
+            {
+                window.Width = 2400; // alle Befehle in der Leiste
+                Dispatcher.UIThread.RunJobs();
+                var bar = page.CommandPanel;
+                Assert.Empty(bar.Hidden);
+                // Zeichen der Symbolschrift; die gezeichneten Symbole (Ausschneiden, Gruppieren …) sind je eine eigene Geometrie
+                static string? Icon(Control command) =>
+                    command.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Classes.Contains("icon") || t.Classes.Contains("glyph"))?.Text;
+                var icons = bar.Children.Where(c => !ReferenceEquals(c, bar.MoreButton))
+                    .Select(c => (Name: Avalonia.Automation.AutomationProperties.GetName(c), Icon: Icon(c))).Where(c => c.Icon is not null).ToList();
+                Assert.True(icons.Count > 5, $"nur {icons.Count} Symbole gefunden");
+                Assert.All(icons.GroupBy(c => c.Icon), g => Assert.True(g.Count() == 1, "Dasselbe Symbol: " + string.Join(", ", g.Select(c => c.Name))));
+
+                // Gleich hinter „Neues Etikett“: das Menü mit dem Assistenten, auch dort mit Tastenkürzel
+                Assert.Equal(bar.Children.IndexOf(page.NewButton) + 1, bar.Children.IndexOf(page.NewMenuButton));
+                Assert.Equal(CatalogStrings.Catalog_Command_NewMenu, Avalonia.Automation.AutomationProperties.GetName(page.NewMenuButton));
+                var flyout = (MenuFlyout)page.NewMenuButton.Flyout!;
+                Assert.Equal([DesignerStrings.Designer_Command_New, CatalogStrings.Catalog_Command_NewWizard], flyout.Items.Cast<MenuItem>().Select(i => i.Header));
+                Assert.Equal(new KeyGesture(Key.L, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control), ((MenuItem)flyout.Items[1]!).InputGesture);
+
+                // Der Eintrag öffnet den Assistenten, Abbrechen lässt das Etikett, wie es war
+                var before = state.Document;
+                flyout.ShowAt(page.NewMenuButton);
+                Dispatcher.UIThread.RunJobs();
+                Click((MenuItem)flyout.Items[1]!);
+                flyout.Hide();
+                Dispatcher.UIThread.RunJobs();
+                var wizard = Assert.Single(window.OwnedWindows);
+                wizard.Close();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Same(before, state.Document);
+
+                // Die einfache Ansicht bleibt ohne Assistent
+                Assert.DoesNotContain(page.NewMenuButton, page.SimpleCommands);
             }
             finally
             {

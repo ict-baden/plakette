@@ -266,6 +266,9 @@
   <data name="Catalog_Command_ChooseStock" xml:space="preserve">
     <value>Elegir del catálogo…</value>
   </data>
+  <data name="Catalog_Command_NewMenu" xml:space="preserve">
+    <value>Más formas de crear una etiqueta</value>
+  </data>
   <data name="Catalog_Command_NewWizard" xml:space="preserve">
     <value>Nueva etiqueta con asistente…</value>
   </data>

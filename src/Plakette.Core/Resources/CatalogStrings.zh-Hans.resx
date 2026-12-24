@@ -266,6 +266,9 @@
   <data name="Catalog_Command_ChooseStock" xml:space="preserve">
     <value>从目录中选择…</value>
   </data>
+  <data name="Catalog_Command_NewMenu" xml:space="preserve">
+    <value>更多新建标签的方式</value>
+  </data>
   <data name="Catalog_Command_NewWizard" xml:space="preserve">
     <value>使用向导新建标签…</value>
   </data>

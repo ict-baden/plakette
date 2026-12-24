@@ -20,13 +20,16 @@ public partial class DesignerPage
     private CheckPanel _check = null!;
     private ZplView _zpl = null!;
     private ToggleButton _checkButton = null!, _zplButton = null!;
-    private Button _propertiesButton = null!, _wizardButton = null!;
+    private Button _propertiesButton = null!;
 
     /// <summary>Die Prüfung unter der Fläche (Tests).</summary>
     internal CheckPanel Check => _check;
 
     /// <summary>Die Live-ZPL-Ansicht (Tests).</summary>
     internal ZplView Zpl => _zpl;
+
+    /// <summary>Das Menü am Knopf „Neues Etikett“ mit dem Assistenten (Tests).</summary>
+    internal DropDownButton NewMenuButton { get; private set; } = null!;
 
     /// <summary>Der zuletzt geöffnete Dialog der Etiketteigenschaften (Tests).</summary>
     internal LabelPropertiesDialog? PropertiesDialog { get; private set; }
@@ -56,10 +59,15 @@ public partial class DesignerPage
         area.Children.Add(_check);
         BodyGrid.Children.Add(area);
 
-        // Befehle: neben „Neu“ der Assistent, vor „Drucken“ Eigenschaften, Prüfung und ZPL
-        _wizardButton = ToolButton("", CatalogStrings.Catalog_Command_NewWizard, CatalogStrings.Catalog_Command_NewWizardTip);
-        _wizardButton.Click += (_, _) => NewWithWizard();
-        CommandPanel.Children.Insert(CommandPanel.Children.IndexOf(NewButton) + 1, _wizardButton);
+        // Befehle: am Knopf „Neu“ das Menü mit dem Assistenten, vor „Drucken“ Eigenschaften, Prüfung und ZPL
+        var newMenu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        newMenu.Items.Add(Entry(DesignerStrings.Designer_Command_New, () => Ui.Run(_state, () => _state.NewAsync(), Strings.App_Command_New), true, Primary("N")));
+        newMenu.Items.Add(Entry(CatalogStrings.Catalog_Command_NewWizard, NewWithWizard, true, Primary("L")));
+        NewMenuButton = new DropDownButton { Flyout = newMenu };
+        NewMenuButton.Classes.Add("toolList");
+        ToolTip.SetTip(NewMenuButton, CatalogStrings.Catalog_Command_NewMenu);
+        AutomationProperties.SetName(NewMenuButton, CatalogStrings.Catalog_Command_NewMenu);
+        CommandPanel.Children.Insert(CommandPanel.Children.IndexOf(NewButton) + 1, NewMenuButton);
         _propertiesButton = ToolButton("", CatalogStrings.Catalog_Command_Properties, CatalogStrings.Catalog_Command_PropertiesTip);
         _propertiesButton.Click += (_, _) => ShowLabelProperties(null);
         _checkButton = new ToggleButton { Content = CatalogStrings.Catalog_Command_Check, IsChecked = _check.IsVisible };

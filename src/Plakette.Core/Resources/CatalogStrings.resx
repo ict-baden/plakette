@@ -263,6 +263,9 @@
   <data name="Catalog_Command_ChooseStock" xml:space="preserve">
     <value>Choose from catalog…</value>
   </data>
+  <data name="Catalog_Command_NewMenu" xml:space="preserve">
+    <value>More ways to create a label</value>
+  </data>
   <data name="Catalog_Command_NewWizard" xml:space="preserve">
     <value>New label with wizard…</value>
   </data>
