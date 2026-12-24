@@ -50,7 +50,7 @@ The report lists per file what was approximated or not taken (`--report`: everyt
 When the old program cannot print through a label printer driver, or the import misses too much, rebuild the label on top of a picture of it:
 
 1. Save the old label as a **PDF** (for example by printing it to a PDF printer) or as a **picture** (PNG, JPEG, BMP, GIF, TIFF, WebP).
-2. In Plakette, choose ***Import PDF or image*** on the page *Start* (in the designer: *Import PDF*). The file becomes a new label of its size – from the page size of a PDF, from the resolution a picture states, otherwise 203 dpi with a note – with the picture on it; every page of a PDF becomes a label of its own.
+2. In Plakette, choose ***Import PDF or image*** on the page *Start* (in the designer: *Import PDF*). The file becomes a new label of its size – from the page size of a PDF, from the resolution a picture states, otherwise 203 dpi with a note – with the picture on it; every page of a PDF becomes a label of its own. If the page is larger than the labels of your printer – a label printed on A4 –, choose the size and the section in the dialog [Label size](usage.md#pdf-pages-onto-your-labels).
 3. Put texts, barcodes and other objects on the label where the picture shows them, then delete the picture.
 
 See [Brother raster data and images](usage.md#import-of-raster-data-and-images) and [Limitations › Import of Brother raster data and images](limitations.md#import-of-brother-raster-data-and-images).

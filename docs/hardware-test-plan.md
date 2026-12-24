@@ -411,6 +411,18 @@ A PDF with five different pages, imported as labels (*Print › Label of the fil
 
 **Pass:** 22.1 on one network printer, 22.2 and 22.3 where the printers are available.
 
+## 23 · PDF pages onto the label size
+
+The tests read the barcodes back from the print image. Only a real printer and a scanner show whether they can be read on paper. You need a real parcel label as an A4 or A5 PDF and labels of 100 × 150 mm.
+
+| No. | Do | Expected | If not |
+|---|---|---|---|
+| 23.1 | **Original size.** Open the PDF, keep the suggested values, *Import*, print. Read every code with a hand scanner. | *Scale: 100 %*; all codes are read at once, also the one at the edge. | Note printer, dpi, darkness, speed and the bar width; try 300 dpi. |
+| 23.2 | **Reduced.** Choose a section that is larger than the label, so that the scale is about 80 %, then about 60 %. | The codes at 80 % are read; at 60 % the warning is justified. | Write down the smallest scale that still works. |
+| 23.3 | **Brother QL**, 62 mm continuous roll: the same PDF with the suggested values. | Nothing is missing at the left and right edge, the length follows the content. | Note which side is cut and by how much. |
+
+**Pass:** 23.1 at 203 dpi; the others where the printers are available.
+
 <p align="center"><sub>
 <a href="installation.md">Installation</a> · <a href="usage.md">Using the app</a> · <a href="command-line.md">Command line</a> · <a href="settings.md">Settings</a> · <a href="file-format.md">File format</a> · <a href="zpl-output.md">ZPL output</a> · <a href="how-it-works.md">How it works</a> · <a href="data-and-privacy.md">Data &amp; privacy</a> · <a href="limitations.md">Limitations</a> · <a href="development.md">Development</a><br>
 </sub></p>

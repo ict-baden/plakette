@@ -26,6 +26,7 @@ $names = [ordered]@{
     'start' = 'start'; 'designer' = 'designer'; 'drucken' = 'print'; 'drucker' = 'printers'; 'einstellungen' = 'settings'
     'designer-ptouch' = 'designer-ptouch'; 'start-ptouch' = 'new-label-ptouch'; 'symbole' = 'symbol-library'
     'unterstuetzte-drucker' = 'supported-printers'; 'designer-symbole' = 'designer-symbols'
+    'pdf-einpassen' = 'fit-pdf'
 }
 
 $saved = @{ PLAKETTE_LANGUAGE = $env:PLAKETTE_LANGUAGE; DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = $env:DOTNET_SYSTEM_GLOBALIZATION_INVARIANT }

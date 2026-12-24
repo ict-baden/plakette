@@ -54,6 +54,10 @@ public sealed class ScreenshotTests
             foreach (var theme in new[] { "hell", "dunkel" })
                 Assert.True(File.Exists(temp.File($"{name}-{theme}.png")), $"{name}-{theme}.png fehlt");
         Assert.Equal((1650, 1110), PngSize(temp.File("einfach-designer-hell.png")));
+        // PDF einpassen: der Dialog „Größe des Etiketts“
+        foreach (var name in Plakette.UI.Import.PictureSizeScreenshots.Names)
+            foreach (var theme in new[] { "hell", "dunkel" })
+                Assert.Equal((1350, 960), PngSize(temp.File($"{name}-{theme}.png")));
         // Das Testetikett je Gestaltung, einmal ohne Farbschema
         foreach (var (name, _, _) in Plakette.UI.Printers.TestLabelScreenshots.Shots)
         {
@@ -120,10 +124,10 @@ public sealed class ScreenshotTests
         }
     });
 
-    /// <summary>Zahl der Bilder je Theme: Seiten, Oberflächen von C15, C16b, C19, der einfachen Ansicht und der Einstellungen.</summary>
+    /// <summary>Zahl der Bilder je Theme: Seiten, Oberflächen von C15, C16b, C19, PDF einpassen, der einfachen Ansicht und der Einstellungen.</summary>
     private static int Count => MainWindow.PageSlugs.Length + Plakette.UI.PrinterUx.PrinterUxScreenshots.Names.Length
         + Plakette.UI.Designer.SymbolScreenshots.Names.Length + Plakette.UI.Forms.FormOnlyScreenshots.Names.Length
-        + Plakette.UI.Options.ViewModeScreenshots.Names.Length + Plakette.UI.Options.SettingsScreenshots.Names.Length;
+        + Plakette.UI.Import.PictureSizeScreenshots.Names.Length + Plakette.UI.Options.ViewModeScreenshots.Names.Length + Plakette.UI.Options.SettingsScreenshots.Names.Length;
 
     /// <summary>Breite und Höhe aus dem IHDR-Block einer PNG-Datei.</summary>
     private static (int Width, int Height) PngSize(string file)
