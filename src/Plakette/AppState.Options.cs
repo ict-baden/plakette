@@ -55,9 +55,10 @@ internal sealed partial class AppState
     /// <summary>
     /// Eine Datei, die kein Etikett ist, für die aber ein Import-Modul installiert ist (Doppelklick, „Öffnen mit“,
     /// Ziehen aufs Fenster): als neues, unbenanntes Etikett mit dem Ergebnis des Imports als Meldung. null, wenn die Datei
-    /// ein Etikett ist oder kein Modul sie lesen kann (dann öffnet <see cref="OpenFile"/> wie bisher).
+    /// ein Etikett ist oder kein Modul sie lesen kann (dann öffnet <see cref="OpenFile"/> wie bisher). <paramref name="adjust"/>
+    /// ergänzt das gelesene Etikett, bevor es übernommen wird.
     /// </summary>
-    private bool? OpenImported(string full, Core.Extensibility.ImportOptions? options = null, bool temporary = false)
+    private bool? OpenImported(string full, Core.Extensibility.ImportOptions? options = null, bool temporary = false, Action<LabelDocument>? adjust = null)
     {
         if (LabelFile.IsLabelPath(full)) return null;
         var catalog = Core.Extensibility.PlaketteModules.Current;
@@ -75,6 +76,7 @@ internal sealed partial class AppState
             Report(NoticeKind.Error, ex.Message);
             return false;
         }
+        adjust?.Invoke(result.Document);
         return ApplyImported(full, result, temporary);
     }
 

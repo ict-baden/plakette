@@ -334,11 +334,11 @@ internal sealed partial class AppState : IDisposable
             if (chosen is null) return false;
             if (UI.Options.AppOptions.StartInNewWindow(this, chosen)) return false;
             if (!await ConfirmLeaveAsync()) return false;
-            return OpenFile(chosen);
+            return await OpenFileAskingAsync(chosen);
         }
         if (!await ConfirmLeaveAsync()) return false;
         var path = await pick();
-        return path is not null && OpenFile(path);
+        return path is not null && await OpenFileAskingAsync(path);
     }
 
     /// <summary>Eine zuletzt verwendete Datei öffnen (nach Rückfrage).</summary>
@@ -352,7 +352,7 @@ internal sealed partial class AppState : IDisposable
     {
         ArgumentNullException.ThrowIfNull(path);
         if (!await ConfirmLeaveAsync()) return false;
-        return OpenFile(path);
+        return await OpenFileAskingAsync(path);
     }
 
     /// <summary>Speichern; ohne Datei wie „Speichern unter“ (nur als .plakette – Speichern heißt, das Etikett zu sichern).</summary>
@@ -560,6 +560,12 @@ internal sealed partial class AppState : IDisposable
     {
         if (path is null && Settings.OpenLastOnStart && Settings.RecentFiles.FirstOrDefault() is { } last && File.Exists(last)) path = last;
         if (path is null) return;
+        // Passt ein PDF oder Bild nicht auf die Etiketten, fragt das Hauptfenster nach der Größe, sobald es offen ist
+        if (UI.Import.PictureSizeRequest.For(this, path) is not null)
+        {
+            PendingPicture = path;
+            return;
+        }
         // Fehler erst nach dem Öffnen des Fensters zeigen (dann hört jemand zu)
         string? problem = null;
         void Capture(NoticeKind kind, string text) => problem = text;

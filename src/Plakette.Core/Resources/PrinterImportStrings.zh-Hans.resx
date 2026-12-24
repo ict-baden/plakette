@@ -869,7 +869,7 @@
     <value>将 PDF 或图像作为标签</value>
   </data>
   <data name="PrinterImport_Picture_Text" xml:space="preserve">
-    <value>将 PDF 或图像（PNG、JPEG、BMP、GIF、TIFF、WebP）转换为同样大小的新标签（PDF 的每一页成为一个标签），并在设计器中打开</value>
+    <value>将 PDF 或图像（PNG、JPEG、BMP、GIF、TIFF、WebP）转换为新标签（PDF 的每一页成为一个标签），并在设计器中打开。如果页面放不进您的标签，例如 A4 上的快递单，您可以选择尺寸和区域</value>
   </data>
   <data name="PrinterImport_Picture_Button" xml:space="preserve">
     <value>导入 PDF 或图像…</value>
@@ -924,5 +924,104 @@
   </data>
   <data name="PrinterImport_Image_Report_fit_empty" xml:space="preserve">
     <value>该页为空</value>
+  </data>
+  <data name="PrinterImport_Size_Title" xml:space="preserve">
+    <value>标签尺寸</value>
+  </data>
+  <data name="PrinterImport_Size_Intro" xml:space="preserve">
+    <value>“{0}”的尺寸为 {1} × {2} mm，放不进“{3}”的标签。</value>
+  </data>
+  <data name="PrinterImport_Size_Fit" xml:space="preserve">
+    <value>适应标签</value>
+  </data>
+  <data name="PrinterImport_Size_Original" xml:space="preserve">
+    <value>保持原始大小</value>
+  </data>
+  <data name="PrinterImport_Size_Target" xml:space="preserve">
+    <value>标签</value>
+  </data>
+  <data name="PrinterImport_Size_Own" xml:space="preserve">
+    <value>自定义尺寸</value>
+  </data>
+  <data name="PrinterImport_Size_Continuous" xml:space="preserve">
+    <value>{0} – 长度随内容</value>
+  </data>
+  <data name="PrinterImport_Size_LabelWidth" xml:space="preserve">
+    <value>标签宽度 (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_LabelHeight" xml:space="preserve">
+    <value>标签高度 (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_Rotation" xml:space="preserve">
+    <value>旋转</value>
+  </data>
+  <data name="PrinterImport_Size_RotationAuto" xml:space="preserve">
+    <value>自动</value>
+  </data>
+  <data name="PrinterImport_Size_RotationNone" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="PrinterImport_Size_RotationDegrees" xml:space="preserve">
+    <value>顺时针 {0}°</value>
+  </data>
+  <data name="PrinterImport_Size_Section" xml:space="preserve">
+    <value>页面区域 (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_Detect" xml:space="preserve">
+    <value>识别内容</value>
+  </data>
+  <data name="PrinterImport_Size_DetectTip" xml:space="preserve">
+    <value>将边框套在有内容的部分，每页分别处理</value>
+  </data>
+  <data name="PrinterImport_Size_Whole" xml:space="preserve">
+    <value>整页</value>
+  </data>
+  <data name="PrinterImport_Size_Left" xml:space="preserve">
+    <value>左</value>
+  </data>
+  <data name="PrinterImport_Size_Top" xml:space="preserve">
+    <value>上</value>
+  </data>
+  <data name="PrinterImport_Size_Width" xml:space="preserve">
+    <value>宽度</value>
+  </data>
+  <data name="PrinterImport_Size_Height" xml:space="preserve">
+    <value>高度</value>
+  </data>
+  <data name="PrinterImport_Size_Scale" xml:space="preserve">
+    <value>比例：{0} %</value>
+  </data>
+  <data name="PrinterImport_Size_ScaleOriginal" xml:space="preserve">
+    <value>比例：100 %（原始大小）</value>
+  </data>
+  <data name="PrinterImport_Size_Small" xml:space="preserve">
+    <value>缩小后条形码可能无法读取。可以选择更小的区域。</value>
+  </data>
+  <data name="PrinterImport_Size_Empty" xml:space="preserve">
+    <value>此页为空。</value>
+  </data>
+  <data name="PrinterImport_Size_AllPages" xml:space="preserve">
+    <value>该区域适用于全部 {0} 页；每页生成一个标签。</value>
+  </data>
+  <data name="PrinterImport_Size_EachPage" xml:space="preserve">
+    <value>在全部 {0} 页上分别识别内容；每页生成一个标签。</value>
+  </data>
+  <data name="PrinterImport_Size_Page" xml:space="preserve">
+    <value>第 {0} 页，共 {1} 页</value>
+  </data>
+  <data name="PrinterImport_Size_Previous" xml:space="preserve">
+    <value>上一页</value>
+  </data>
+  <data name="PrinterImport_Size_Next" xml:space="preserve">
+    <value>下一页</value>
+  </data>
+  <data name="PrinterImport_Size_Frame" xml:space="preserve">
+    <value>页面上的区域</value>
+  </data>
+  <data name="PrinterImport_Size_FrameHelp" xml:space="preserve">
+    <value>用鼠标拖动边框或其角。方向键将边框移动 1 mm，按住 Shift 则改变大小。</value>
+  </data>
+  <data name="PrinterImport_Size_Import" xml:space="preserve">
+    <value>导入</value>
   </data>
 </root>

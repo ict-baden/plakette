@@ -132,6 +132,10 @@ public sealed class PageFitImportTests
         var result = Import(once, "paket.pdf", ("fit", "100x150"));
         Assert.Equal("100", Assert.Single(result.Report.Entries, e => e.Code == "fit").Arguments[4]);
         AssertCodes(result.Document);
+        // So gedreht steht es auf dem Kopf. Eine weitere Drehung kommt zu der der Seite dazu: um 180° steht es richtig
+        var upright = Import(once, "paket.pdf", ("fit", "100x150"), ("rotate", "180"));
+        AssertCodes(upright.Document);
+        using (var print = Print(upright.Document)) Assert.True(print.GetPixel(20 * 8, 8 * 8).Red < 128);
         // Rechteck auf der gedrehten Seite: nur der untere Teil mit dem Strichcode oder dem QR-Code, nicht beide
         using var half = Print(Import(once, "paket.pdf", ("fit", "130x90"), ("crop", "0,0,130,90"), ("rotate", "0")).Document);
         int codes = BarcodeTestReader.Read(half, Symbology.Code128).Count + BarcodeTestReader.Read(half, Symbology.QrCode).Count;

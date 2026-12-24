@@ -40,7 +40,7 @@ public sealed class PictureImportUiTests : IDisposable
     }
 
     /// <summary>Ein Dateidialog, der <paramref name="path"/> wählt (null = Abbruch) und seine Optionen an <paramref name="asked"/> meldet.</summary>
-    private static IStorageProvider Picker(string? path, Action<FilePickerOpenOptions> asked)
+    internal static IStorageProvider Picker(string? path, Action<FilePickerOpenOptions> asked)
     {
         var file = path is null ? null : ShortcutUiTests.CallProxy.Create<IStorageFile>((method, _) => method.Name switch
         {

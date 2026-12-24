@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly PageEntry[] _pages = [];
     private readonly DispatcherTimer _infoTimer = new() { Interval = TimeSpan.FromSeconds(8) };
     private readonly Func<Task<UnsavedChoice>>? _askUnsaved;
+    private readonly Func<Import.PictureSizeRequest, Task<Import.PictureSizeChoice?>>? _askPictureSize;
     private readonly Func<Avalonia.Platform.Storage.IStorageProvider?>? _storage;
     private PageEntry? _current;
     private bool _pageVisible;
@@ -69,6 +70,8 @@ public partial class MainWindow : Window
             _askUnsaved = () => Dialogs.AskUnsavedAsync(this, _state.DocumentName);
             _storage = () => StorageProvider;
             state.AskUnsaved = _askUnsaved;
+            _askPictureSize = request => Import.PictureSizeDialog.ShowAsync(this, request);
+            state.AskPictureSize = _askPictureSize;
             state.Storage = _storage;
         }
 
@@ -94,6 +97,7 @@ public partial class MainWindow : Window
             remoteFiles.Detach();
             state.TabsChanged -= UpdateTitle;
             if (ReferenceEquals(state.AskUnsaved, _askUnsaved)) state.AskUnsaved = null;
+            if (ReferenceEquals(state.AskPictureSize, _askPictureSize)) state.AskPictureSize = null;
             if (ReferenceEquals(state.Storage, _storage)) state.Storage = null;
         };
 
@@ -106,7 +110,14 @@ public partial class MainWindow : Window
             // Die Abfrage der Ansicht (falls eingestellt)
             var prompt = StartPrompt;
             StartPrompt = null;
-            if (prompt is not null) Ui.Run(state, prompt, Strings.App_Command_Open);
+            // Ein PDF vom Start, das erst nach seiner Größe fragt (AppState.OpenOnStart) – nach der Abfrage der Ansicht
+            var picture = state.PendingPicture;
+            state.PendingPicture = null;
+            if (prompt is not null || picture is not null) Ui.Run(state, async () =>
+            {
+                if (prompt is not null) await prompt();
+                if (picture is not null && await state.OpenPathAsync(picture)) ShowPage("designer");
+            }, Strings.App_Command_Open);
         };
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         // B18: F1 (Hilfe), Strg+, (Einstellungen), Dateien aufs Fenster ziehen, Lage des Fensters merken

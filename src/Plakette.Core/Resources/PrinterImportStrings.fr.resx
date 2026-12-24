@@ -869,7 +869,7 @@
     <value>PDF ou image comme étiquette</value>
   </data>
   <data name="PrinterImport_Picture_Text" xml:space="preserve">
-    <value>Transforme un PDF ou une image (PNG, JPEG, BMP, GIF, TIFF, WebP) en une nouvelle étiquette de même taille – chaque page du PDF devient une étiquette – et l’ouvre dans le concepteur</value>
+    <value>Transforme un PDF ou une image (PNG, JPEG, BMP, GIF, TIFF, WebP) en une nouvelle étiquette – chaque page du PDF devient une étiquette – et l’ouvre dans le concepteur. Si la page ne tient pas sur vos étiquettes, par ex. un bordereau de colis en A4, vous choisissez la taille et la zone</value>
   </data>
   <data name="PrinterImport_Picture_Button" xml:space="preserve">
     <value>Importer un PDF ou une image …</value>
@@ -924,5 +924,104 @@
   </data>
   <data name="PrinterImport_Image_Report_fit_empty" xml:space="preserve">
     <value>La page est vide</value>
+  </data>
+  <data name="PrinterImport_Size_Title" xml:space="preserve">
+    <value>Taille de l’étiquette</value>
+  </data>
+  <data name="PrinterImport_Size_Intro" xml:space="preserve">
+    <value>« {0} » mesure {1} × {2} mm et ne tient pas sur les étiquettes de « {3} ».</value>
+  </data>
+  <data name="PrinterImport_Size_Fit" xml:space="preserve">
+    <value>Adapter à une étiquette</value>
+  </data>
+  <data name="PrinterImport_Size_Original" xml:space="preserve">
+    <value>Garder la taille d’origine</value>
+  </data>
+  <data name="PrinterImport_Size_Target" xml:space="preserve">
+    <value>Étiquette</value>
+  </data>
+  <data name="PrinterImport_Size_Own" xml:space="preserve">
+    <value>Taille personnalisée</value>
+  </data>
+  <data name="PrinterImport_Size_Continuous" xml:space="preserve">
+    <value>{0} – longueur selon le contenu</value>
+  </data>
+  <data name="PrinterImport_Size_LabelWidth" xml:space="preserve">
+    <value>Largeur de l’étiquette (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_LabelHeight" xml:space="preserve">
+    <value>Hauteur de l’étiquette (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_Rotation" xml:space="preserve">
+    <value>Rotation</value>
+  </data>
+  <data name="PrinterImport_Size_RotationAuto" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="PrinterImport_Size_RotationNone" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
+  <data name="PrinterImport_Size_RotationDegrees" xml:space="preserve">
+    <value>{0}° dans le sens horaire</value>
+  </data>
+  <data name="PrinterImport_Size_Section" xml:space="preserve">
+    <value>Zone de la page (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_Detect" xml:space="preserve">
+    <value>Détecter le contenu</value>
+  </data>
+  <data name="PrinterImport_Size_DetectTip" xml:space="preserve">
+    <value>Place le cadre autour de la partie imprimée, sur chaque page séparément</value>
+  </data>
+  <data name="PrinterImport_Size_Whole" xml:space="preserve">
+    <value>Page entière</value>
+  </data>
+  <data name="PrinterImport_Size_Left" xml:space="preserve">
+    <value>Gauche</value>
+  </data>
+  <data name="PrinterImport_Size_Top" xml:space="preserve">
+    <value>Haut</value>
+  </data>
+  <data name="PrinterImport_Size_Width" xml:space="preserve">
+    <value>Largeur</value>
+  </data>
+  <data name="PrinterImport_Size_Height" xml:space="preserve">
+    <value>Hauteur</value>
+  </data>
+  <data name="PrinterImport_Size_Scale" xml:space="preserve">
+    <value>Échelle : {0} %</value>
+  </data>
+  <data name="PrinterImport_Size_ScaleOriginal" xml:space="preserve">
+    <value>Échelle : 100 % (taille d’origine)</value>
+  </data>
+  <data name="PrinterImport_Size_Small" xml:space="preserve">
+    <value>À cette taille, les codes-barres risquent de ne plus être lisibles. Une zone plus petite aide.</value>
+  </data>
+  <data name="PrinterImport_Size_Empty" xml:space="preserve">
+    <value>Cette page est vide.</value>
+  </data>
+  <data name="PrinterImport_Size_AllPages" xml:space="preserve">
+    <value>La zone s’applique aux {0} pages ; chaque page devient une étiquette.</value>
+  </data>
+  <data name="PrinterImport_Size_EachPage" xml:space="preserve">
+    <value>Le contenu est détecté sur chacune des {0} pages ; chaque page devient une étiquette.</value>
+  </data>
+  <data name="PrinterImport_Size_Page" xml:space="preserve">
+    <value>Page {0} sur {1}</value>
+  </data>
+  <data name="PrinterImport_Size_Previous" xml:space="preserve">
+    <value>Page précédente</value>
+  </data>
+  <data name="PrinterImport_Size_Next" xml:space="preserve">
+    <value>Page suivante</value>
+  </data>
+  <data name="PrinterImport_Size_Frame" xml:space="preserve">
+    <value>Zone sur la page</value>
+  </data>
+  <data name="PrinterImport_Size_FrameHelp" xml:space="preserve">
+    <value>Faites glisser le cadre ou ses coins avec la souris. Les touches fléchées déplacent le cadre de 1 mm ; avec Maj, elles changent sa taille.</value>
+  </data>
+  <data name="PrinterImport_Size_Import" xml:space="preserve">
+    <value>Importer</value>
   </data>
 </root>

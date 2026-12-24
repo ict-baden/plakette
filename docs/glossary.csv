@@ -146,6 +146,7 @@ database wizard,Datenbank-Assistent,asistente de base de datos,assistant de base
 snap to objects,An Objekten ausrichten,ajustar a objetos,aimanter aux objets,对齐到对象,Kanten und Mitten rasten an anderen Objekten ein (magenta Linien)
 guide,Hilfslinie,guía,repère,参考线,aus dem Lineal gezogen; nur im Designer
 handle,Anfasser,tirador,poignée,控点,8 an Ecken und Kantenmitten; Strg+Klick setzt den Ankerpunkt
+section (of a page),Ausschnitt,recorte,zone,区域,Teil einer PDF-Seite oder eines Bildes, der aufs Etikett kommt
 rotation handle,Dreh-Anfasser,tirador de rotación,poignée de rotation,旋转控点,dreht frei um die Mitte
 toolbox,Werkzeugkasten,herramientas,boîte à outils,工具箱,
 quick data source,Schnell-Datenquelle,origen de datos rápido,source de données rapide,快速数据源,

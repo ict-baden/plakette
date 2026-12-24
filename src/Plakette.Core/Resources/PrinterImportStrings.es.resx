@@ -869,7 +869,7 @@
     <value>PDF o imagen como etiqueta</value>
   </data>
   <data name="PrinterImport_Picture_Text" xml:space="preserve">
-    <value>Convierte un PDF o una imagen (PNG, JPEG, BMP, GIF, TIFF, WebP) en una etiqueta nueva del mismo tamaño – cada página del PDF es una etiqueta – y la abre en el diseñador</value>
+    <value>Convierte un PDF o una imagen (PNG, JPEG, BMP, GIF, TIFF, WebP) en una etiqueta nueva – cada página del PDF es una etiqueta – y la abre en el diseñador. Si la página no cabe en sus etiquetas, p. ej. una etiqueta de envío en A4, usted elige el tamaño y el recorte</value>
   </data>
   <data name="PrinterImport_Picture_Button" xml:space="preserve">
     <value>Importar PDF o imagen …</value>
@@ -924,5 +924,104 @@
   </data>
   <data name="PrinterImport_Image_Report_fit_empty" xml:space="preserve">
     <value>La página está vacía</value>
+  </data>
+  <data name="PrinterImport_Size_Title" xml:space="preserve">
+    <value>Tamaño de la etiqueta</value>
+  </data>
+  <data name="PrinterImport_Size_Intro" xml:space="preserve">
+    <value>«{0}» mide {1} × {2} mm y no cabe en las etiquetas de «{3}».</value>
+  </data>
+  <data name="PrinterImport_Size_Fit" xml:space="preserve">
+    <value>Ajustar a una etiqueta</value>
+  </data>
+  <data name="PrinterImport_Size_Original" xml:space="preserve">
+    <value>Conservar el tamaño original</value>
+  </data>
+  <data name="PrinterImport_Size_Target" xml:space="preserve">
+    <value>Etiqueta</value>
+  </data>
+  <data name="PrinterImport_Size_Own" xml:space="preserve">
+    <value>Tamaño propio</value>
+  </data>
+  <data name="PrinterImport_Size_Continuous" xml:space="preserve">
+    <value>{0}: longitud según el contenido</value>
+  </data>
+  <data name="PrinterImport_Size_LabelWidth" xml:space="preserve">
+    <value>Ancho de la etiqueta (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_LabelHeight" xml:space="preserve">
+    <value>Alto de la etiqueta (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_Rotation" xml:space="preserve">
+    <value>Rotación</value>
+  </data>
+  <data name="PrinterImport_Size_RotationAuto" xml:space="preserve">
+    <value>Automática</value>
+  </data>
+  <data name="PrinterImport_Size_RotationNone" xml:space="preserve">
+    <value>Ninguna</value>
+  </data>
+  <data name="PrinterImport_Size_RotationDegrees" xml:space="preserve">
+    <value>{0}° en sentido horario</value>
+  </data>
+  <data name="PrinterImport_Size_Section" xml:space="preserve">
+    <value>Recorte de la página (mm)</value>
+  </data>
+  <data name="PrinterImport_Size_Detect" xml:space="preserve">
+    <value>Detectar contenido</value>
+  </data>
+  <data name="PrinterImport_Size_DetectTip" xml:space="preserve">
+    <value>Coloca el marco alrededor de la parte impresa, en cada página por separado</value>
+  </data>
+  <data name="PrinterImport_Size_Whole" xml:space="preserve">
+    <value>Página completa</value>
+  </data>
+  <data name="PrinterImport_Size_Left" xml:space="preserve">
+    <value>Izquierda</value>
+  </data>
+  <data name="PrinterImport_Size_Top" xml:space="preserve">
+    <value>Arriba</value>
+  </data>
+  <data name="PrinterImport_Size_Width" xml:space="preserve">
+    <value>Ancho</value>
+  </data>
+  <data name="PrinterImport_Size_Height" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="PrinterImport_Size_Scale" xml:space="preserve">
+    <value>Escala: {0} %</value>
+  </data>
+  <data name="PrinterImport_Size_ScaleOriginal" xml:space="preserve">
+    <value>Escala: 100 % (tamaño original)</value>
+  </data>
+  <data name="PrinterImport_Size_Small" xml:space="preserve">
+    <value>A este tamaño quizá ya no se puedan leer los códigos de barras. Ayuda un recorte más pequeño.</value>
+  </data>
+  <data name="PrinterImport_Size_Empty" xml:space="preserve">
+    <value>Esta página está vacía.</value>
+  </data>
+  <data name="PrinterImport_Size_AllPages" xml:space="preserve">
+    <value>El recorte se aplica a las {0} páginas; cada página se convierte en una etiqueta.</value>
+  </data>
+  <data name="PrinterImport_Size_EachPage" xml:space="preserve">
+    <value>El contenido se detecta en cada una de las {0} páginas; cada página se convierte en una etiqueta.</value>
+  </data>
+  <data name="PrinterImport_Size_Page" xml:space="preserve">
+    <value>Página {0} de {1}</value>
+  </data>
+  <data name="PrinterImport_Size_Previous" xml:space="preserve">
+    <value>Página anterior</value>
+  </data>
+  <data name="PrinterImport_Size_Next" xml:space="preserve">
+    <value>Página siguiente</value>
+  </data>
+  <data name="PrinterImport_Size_Frame" xml:space="preserve">
+    <value>Recorte en la página</value>
+  </data>
+  <data name="PrinterImport_Size_FrameHelp" xml:space="preserve">
+    <value>Arrastre el marco o sus esquinas con el ratón. Las teclas de flecha mueven el marco 1 mm; con Mayús cambian su tamaño.</value>
+  </data>
+  <data name="PrinterImport_Size_Import" xml:space="preserve">
+    <value>Importar</value>
   </data>
 </root>

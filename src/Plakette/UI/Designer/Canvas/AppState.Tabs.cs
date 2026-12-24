@@ -170,16 +170,18 @@ internal sealed partial class AppState
     public async Task<bool> OpenInNewTabAsync()
     {
         var path = await PickOpenPathAsync();
-        return path is not null && await OpenInNewTabAsync(path);
+        // Die Frage nach der Größe eines PDF kommt vor dem neuen Reiter: Abbrechen lässt alles, wie es ist
+        return path is not null && await AskSizeAsync(path) is { } open && OpenInNewTab(path, open);
     }
 
     /// <summary>
     /// Öffnet <paramref name="path"/> in einem neuen Reiter (bzw. wechselt zu dem, in dem die Datei schon offen ist). Scheitert
-    /// das Öffnen, schließt der neue Reiter wieder (der bisherige Reiter bleibt unberührt).
+    /// das Öffnen, schließt der neue Reiter wieder (der bisherige Reiter bleibt unberührt). Gefragt wird nichts, auch nicht nach
+    /// der Größe eines PDF (Live-Verbindung der KI).
     /// </summary>
-    public Task<bool> OpenInNewTabAsync(string path) => Task.FromResult(OpenInNewTab(path));
+    public Task<bool> OpenInNewTabAsync(string path) => Task.FromResult(OpenInNewTab(path, OpenFile));
 
-    private bool OpenInNewTab(string path)
+    private bool OpenInNewTab(string path, Func<string, bool> open)
     {
         string full;
         try { full = Path.GetFullPath(path); }
@@ -188,14 +190,14 @@ internal sealed partial class AppState
             return OpenFile(path);
         }
         StoreActiveTab();
-        if (_tabs.FirstOrDefault(t => t.Path is { } p && Core.Settings.SettingsStore.PathComparer.Equals(p, full)) is { } open)
+        if (_tabs.FirstOrDefault(t => t.Path is { } p && Core.Settings.SettingsStore.PathComparer.Equals(p, full)) is { } known)
         {
-            SwitchTab(open);
+            SwitchTab(known);
             return true;
         }
         var previous = ActiveTab;
         var tab = NewTab();
-        if (OpenFile(full)) return true;
+        if (open(full)) return true;
         // Nicht lesbar: den leeren Reiter wieder schließen und zum bisherigen zurück
         bool active = ReferenceEquals(_activeTab, tab);
         _tabs.Remove(tab);

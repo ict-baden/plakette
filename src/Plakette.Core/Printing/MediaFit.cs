@@ -50,6 +50,18 @@ public static class MediaFit
         return result;
     }
 
+    /// <summary>
+    /// Die größte Druckbreite von <paramref name="printer"/> in mm für ein Etikett ohne eigene Druckersprache; null = nicht
+    /// bekannt oder ohne Bedeutung (Druck über den Treiber, Druckergruppe, Band, Brother QL).
+    /// </summary>
+    internal static double? MaxPrintWidthMm(PrinterDefinition printer)
+    {
+        ArgumentNullException.ThrowIfNull(printer);
+        if (printer.Kind == PrinterKind.Group) return null;
+        var language = PrinterLanguages.Resolve(new LabelDocument(), printer);
+        return PrinterLanguages.IsRaw(language) ? HeadWidth(printer, language) : null;
+    }
+
     /// <summary>Welches Maß des Etiketts nicht zum eingelegten Material passt (Pfad im Etikett); null = passt oder unbekannt.</summary>
     private static string? Mismatch(LabelSetup setup, JobGeometry page, LoadedMedia media, PrinterLanguage language)
     {
