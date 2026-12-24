@@ -4,7 +4,7 @@
 
 Plakette can run where labels are printed in production, in the warehouse, in IT and in regulated environments: every print goes into a **hash-chained print log**, a job can be **reprinted** exactly from the history with a reason, templates are **approved** with name and time and only approved versions may print, every save is in the **change log**, and other programs print through **hotfolders**, **job files** or a **local print API**. Everything stays on this computer or on a share of your own – nothing is sent anywhere else.
 
-**Contents:** [Print log](#print-log) · [Reprint](#reprint-from-the-history) · [Approvals](#approvals-and-the-approval-lock) · [Change log](#change-log) · [Read-only mode](#read-only-mode) · [Batch printing](#batch-printing-with-header-and-footer-labels) · [Job files](#job-files) · [Hotfolders](#hotfolders) · [Print API](#local-print-api) · [Command line](#command-line) · [Sample templates](#sample-templates) · [Scope](#scope-and-the-label-print-server) · [Privacy](#privacy)
+**Contents:** [Print log](#print-log) · [Reprint](#reprint-from-the-history) · [Approvals](#approvals-and-the-approval-lock) · [Change log](#change-log) · [Read-only mode](#read-only-mode) · [Batch printing](#batch-printing-with-header-and-footer-labels) · [Job files](#job-files) · [Hotfolders](#hotfolders) · [Print API](#local-print-api) · [Command line](#command-line) · [Sample templates](#sample-templates) · [Scope](#scope) · [Privacy](#privacy)
 
 ## Print log
 
@@ -135,9 +135,9 @@ German words: `protokoll anzeigen|pruefen|export|nachdrucken`, `--erwartet`, `--
 
 *Start › Samples* has templates for typical jobs that open as new, unsaved labels: hazardous substance label (GHS, with pictograms switched on by inputs), SSCC pallet label (GS1-128), shelf bin readable from a distance, cable and patch panel label with port counter, laboratory tube at 600 dpi with Data Matrix, rating plate with serial number, asset tag with counter, pipe marker with flow direction, packaging information with recycling symbol and QR code, and a batch with header and footer label.
 
-## Scope and the label print server
+## Scope
 
-Plakette's hotfolders, job files, print API and log serve one workstation or a small number of printers, with the templates and printers set up in Plakette. A central print server for a site – printer directory with groups, queues and retries across many printers, SAP Output Management, a raw port 9100 that accepts ZPL from other systems, central monitoring – is the separate *label print server* project. The formats here (job files, JSON of the API, approval list, log) are open and documented so that the server can use the same templates and approvals.
+Plakette's hotfolders, job files, print API and log serve one workstation or a small number of printers, with the templates and printers set up in Plakette. A central print server for a site – printer directory with groups, queues and retries across many printers, SAP Output Management, a raw port 9100 that accepts ZPL from other systems, central monitoring – is not part of Plakette. The formats here (job files, JSON of the API, approval list, log) are open and documented, so other systems can use them.
 
 ## Privacy
 
