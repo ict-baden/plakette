@@ -57,13 +57,25 @@ internal sealed class ResettingPrinter : IDisposable
         get { lock (_received) return _received.ToString(); }
     }
 
-    /// <summary>Ein Drucker an einem Port, an dem niemand zuhört.</summary>
-    public static PrinterDefinition Unreachable(string id = "weg")
+    public void Dispose() => _listener.Stop();
+}
+
+/// <summary>
+/// Ein Netzwerkdrucker auf 127.0.0.1, der jede Verbindung ablehnt. Der Port bleibt belegt, ohne dass jemand zuhört – ein
+/// wieder freigegebener Port gehörte unter Last sofort dem Listener eines anderen Tests.
+/// </summary>
+internal sealed class UnreachablePrinter : IDisposable
+{
+    private readonly Socket _socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+
+    public UnreachablePrinter(string id = "weg")
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return new PrinterDefinition(id, id, PrinterKind.Network, listener.LocalEndpoint.ToString()!);
+        _socket.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        Definition = new PrinterDefinition(id, id, PrinterKind.Network, _socket.LocalEndPoint!.ToString()!);
     }
 
-    public void Dispose() => _listener.Stop();
+    /// <summary>Der eingerichtete Drucker (Kennung = Name).</summary>
+    public PrinterDefinition Definition { get; }
+
+    public void Dispose() => _socket.Dispose();
 }

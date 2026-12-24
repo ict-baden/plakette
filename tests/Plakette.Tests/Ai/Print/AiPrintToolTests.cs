@@ -104,7 +104,8 @@ public sealed class AiPrintToolTests : IDisposable
     public async Task Nach_unklarem_Ausgang_bleiben_Seriennummern_verbraucht()
     {
         using var printer = new ResettingPrinter(reset: true, "unklar");
-        await using var host = await _print.StartAsync(_print.Settings(printer.Definition, ResettingPrinter.Unreachable("weg")) with { CheckPrinterStatus = false });
+        using var away = new UnreachablePrinter("weg");
+        await using var host = await _print.StartAsync(_print.Settings(printer.Definition, away.Definition) with { CheckPrinterStatus = false });
         var store = new GlobalVariableStore(host.Environment.GlobalVariablesPath!);
         store.Save([new GlobalVariable { Name = "Serie", Kind = GlobalVariableKind.Counter, Value = "500" }]);
         var document = AiPrintHost.Document();

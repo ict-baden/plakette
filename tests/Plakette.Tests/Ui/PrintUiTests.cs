@@ -132,6 +132,7 @@ public sealed class PrintUiTests
     {
         using var temp = new TempFolder();
         using var printer = new ResettingPrinter(reset: true);
+        using var away = new UnreachablePrinter();
         var store = new GlobalVariableStore(temp.File("global.json"));
         store.Save([new GlobalVariable { Name = "Serie", Kind = GlobalVariableKind.Counter, Value = "500" }]);
         var doc = new LabelDocument { Setup = { WidthMm = 50, HeightMm = 25 } };
@@ -139,7 +140,7 @@ public sealed class PrintUiTests
         doc.Items.Add(new TextItem { Name = "Zeile", Content = "SN{Serie}", X = 2, Y = 2 });
         WithPrintPage(doc, null, async (state, window, page) =>
         {
-            foreach (var (target, expected) in new[] { (ResettingPrinter.Unreachable(), "500"), (printer.Definition, "502") })
+            foreach (var (target, expected) in new[] { (away.Definition, "500"), (printer.Definition, "502") })
             {
                 state.UpdateSettings(s => s with { GlobalVariablesPath = store.Path, CheckPrinterStatus = false, Printers = [target], DefaultPrinterId = target.Id });
                 page.QuantityBox.Value = 2;

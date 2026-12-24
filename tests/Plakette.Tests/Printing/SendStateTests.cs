@@ -95,9 +95,9 @@ public sealed class SendStateTests : IDisposable
     [InlineData(false)]
     public async Task Gruppe_druckt_auf_dem_naechsten_Drucker_wenn_der_erste_nicht_erreichbar_ist(bool service)
     {
-        var a = ResettingPrinter.Unreachable("a");
+        using var a = new UnreachablePrinter("a");
         using var b = new ResettingPrinter(reset: false, "b");
-        var result = await PrintAsync(service, Group(a, b.Definition), a, b.Definition);
+        var result = await PrintAsync(service, Group(a.Definition, b.Definition), a.Definition, b.Definition);
         Assert.True(result.Success, result.Message);
         Assert.Equal(SendState.Sent, result.SendState);
         Assert.Contains("Hallo", b.Received, StringComparison.Ordinal);
@@ -127,7 +127,8 @@ public sealed class SendStateTests : IDisposable
     [Fact]
     public void Befehlszeile_verbraucht_die_Nummern_nur_wenn_etwas_angekommen_sein_kann()
     {
-        Assert.Equal(CommandLine.ExitError, Run(ResettingPrinter.Unreachable(), "--menge", "10"));
+        using var away = new UnreachablePrinter();
+        Assert.Equal(CommandLine.ExitError, Run(away.Definition, "--menge", "10"));
         Assert.Equal("500", Global);
 
         using var printer = new ResettingPrinter(reset: true);
@@ -140,7 +141,7 @@ public sealed class SendStateTests : IDisposable
         Assert.Equal(CommandLine.ExitError, Run(second.Definition, "--csv", _temp.File("a.csv")));
         Assert.Contains("AX3 SN512", second.Received, StringComparison.Ordinal);
         Assert.Equal("513", Global);
-        Assert.Equal(CommandLine.ExitError, Run(ResettingPrinter.Unreachable(), "--csv", _temp.File("a.csv")));
+        Assert.Equal(CommandLine.ExitError, Run(away.Definition, "--csv", _temp.File("a.csv")));
         Assert.Equal("513", Global);
     }
 
@@ -186,9 +187,9 @@ public sealed class SendStateTests : IDisposable
     public async Task Formular_verbraucht_die_Nummern_nur_wenn_etwas_angekommen_sein_kann()
     {
         using var printer = new ResettingPrinter(reset: true);
-        var away = ResettingPrinter.Unreachable();
+        using var away = new UnreachablePrinter();
         using var settings = PrintGate.UseSettings(() => Settings(), local: true);
-        foreach (var (target, expected) in new[] { (away, "500"), (printer.Definition, "502") })
+        foreach (var (target, expected) in new[] { (away.Definition, "500"), (printer.Definition, "502") })
         {
             var (session, host, _) = FormTest.Session(Document(), path: _temp.File("s.plakette"), services: s => s with
             {
