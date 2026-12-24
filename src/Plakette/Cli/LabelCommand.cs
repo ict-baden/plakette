@@ -620,7 +620,7 @@ internal static class LabelCommand
                 string title = LabelSequence.Title(label, index);
                 if (PrepareLabel(options, label, context, new JobSource(file, index), sequence.Chain, title, out var one) is { } failed) return failed;
                 prepared.Add(one!);
-                sequence.Add(new LabelSequenceItem(title, one!.Job, one.Data));
+                sequence.Add(new LabelSequenceItem(title, one!.Job, one.Data, one.Printer));
             }
             return options.Kind == LabelCommandKind.Print ? PrintAll(options, prepared, sequence, context) : ConvertAll(options, prepared, context);
         }
@@ -631,17 +631,17 @@ internal static class LabelCommand
         }
     }
 
+    /// <summary>Druckt alle Etiketten, jedes an seinen Drucker: ohne <c>--drucker</c> den, an den es gebunden ist, sonst den Standarddrucker.</summary>
     private static int PrintAll(LabelCommandOptions options, List<PreparedLabel> prepared, LabelSequence sequence, CliContext context)
     {
         var ct = context.CancellationToken;
-        var printer = prepared[0].Printer!;
-        if (LabelSequence.Refusal(prepared.Select(p => p.Job.Document), printer) is { } refusal)
+        var devices = Batch.B14Commands.Settings(context);
+        if (LabelSequence.Refusal(prepared.Select(p => (p.Job.Document, p.Printer!)), devices.Printers) is { } refusal)
         {
             WriteError(context, refusal);
             return CommandLine.ExitError;
         }
-        var devices = Batch.B14Commands.Settings(context);
-        var problems = Task.Run(() => sequence.Check(LabelSequence.CheckedPrinter(printer, devices.Printers), null, ct), ct).GetAwaiter().GetResult();
+        var problems = Task.Run(() => sequence.Check(devices.Printers, null, ct), ct).GetAwaiter().GetResult();
         if (problems.Count > 0)
         {
             context.Error.WriteLine(Format(CliStrings.Cli_Error, CliStrings.Cli_NotPrinted));
@@ -652,7 +652,7 @@ internal static class LabelCommand
         foreach (var label in prepared) NoteResolution(label, context);
         var service = Service(options, context);
         // Jedes Etikett meldet sich gleich nach dem Senden wie bisher; der Druckdienst läuft auf dem Threadpool
-        var result = Task.Run(() => sequence.SendAsync(async (job, token) =>
+        var result = Task.Run(() => sequence.SendAsync(async (job, printer, token) =>
         {
             var one = await service.PrintAsync(job, printer, token).ConfigureAwait(false);
             if (one.Success)
@@ -661,7 +661,7 @@ internal static class LabelCommand
                 ReportWarnings(context, one.Warnings);
             }
             return one;
-        }, printer, null, ct), CancellationToken.None).GetAwaiter().GetResult();
+        }, null, ct), CancellationToken.None).GetAwaiter().GetResult();
         foreach (var note in sequence.Notes) context.Error.WriteLine(Format(CliStrings.Cli_Note, note));
         if (result.Canceled is { } canceled)
         {

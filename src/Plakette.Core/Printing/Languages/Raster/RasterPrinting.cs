@@ -275,8 +275,11 @@ public static class RasterPrinting
         {
             case PrinterKind.File:
             {
+                // „Alle Etiketten“: Ein weiteres PDF ersetzte das des vorigen Etiketts (wirft)
+                job.Files?.Continues(printer.Address, PrinterLanguage.Raster);
                 var bytes = await Task.Run(() => RasterPdf.Write(document), ct).ConfigureAwait(false);
                 await FileTransport.WriteAsync(printer.Address ?? "", bytes, ct).ConfigureAwait(false);
+                job.Files?.Add(printer.Address, PrinterLanguage.Raster);
                 break;
             }
             case PrinterKind.System:

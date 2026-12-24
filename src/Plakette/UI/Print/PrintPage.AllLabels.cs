@@ -242,7 +242,8 @@ public partial class PrintPage
     /// Wie <see cref="Prepare"/> für alle Etiketten der Datei: eine Kopie, ein Zeitpunkt, je Etikett ein Auftrag mit reservierten
     /// Zählern. Null bei Fehlern (sie stehen auf der Seite, dazu eine Meldung).
     /// </summary>
-    private PreparedLabels? PrepareAll()
+    /// <param name="printer">Der Drucker; null = Druck in Datei.</param>
+    private PreparedLabels? PrepareAll(PrinterDefinition? printer)
     {
         RefreshNow();
         if (HasErrors || Quantity is not { } quantity || Copies is not { } copies)
@@ -283,7 +284,7 @@ public partial class PrintPage
                     Data = data.Context,
                     Settings = settings with { SectionComments = PrintsToFile && document.Setup.Print?.Batch is not null },
                     Source = new JobSource(file, i),
-                }, data));
+                }, data, printer));
                 errors.AddRange(data.Engine.Validate(quantity).Select(e => ((int?)i, e)));
             }
         }
@@ -315,12 +316,12 @@ public partial class PrintPage
         if (!await Devices.SerialInputUi.ReadAtPrintAsync(_cards, State)) return;
         RefreshNow();
         if (!HasErrors && !await PrintCheck.AllowAsync(this, State, [.. JobLabels.Select((l, i) => CheckTarget(l, i, PromptValues(i)))], new FixedClock(_previewTime))) return;
-        if (LabelSequence.Refusal(JobLabels, printer) is { } refusal)
+        if (LabelSequence.Refusal(JobLabels, printer, State.Settings.Printers) is { } refusal)
         {
             State.Report(NoticeKind.Error, refusal);
             return;
         }
-        if (PrepareAll() is not { } prepared) return;
+        if (PrepareAll(printer) is not { } prepared) return;
         var sequence = prepared.Sequence;
         try
         {
@@ -333,8 +334,8 @@ public partial class PrintPage
             using var busy = StartBusy(PrintStrings.Print_Page_Printing);
             try
             {
-                var target = LabelSequence.CheckedPrinter(printer, State.Settings.Printers);
-                var problems = await Task.Run(() => CheckAll(sequence, target, Progress(JobStrings.Job_All_Checking, sequence), busy.Token), busy.Token);
+                var directory = State.Settings.Printers;
+                var problems = await Task.Run(() => CheckAll(sequence, directory, Progress(JobStrings.Job_All_Checking, sequence), busy.Token), busy.Token);
                 if (problems.Count > 0)
                 {
                     ShowAllErrors(prepared, problems);
@@ -343,7 +344,7 @@ public partial class PrintPage
                     return;
                 }
                 var service = CreatePrintService(prepared.Clock);
-                var result = await sequence.SendAsync((job, ct) => service.PrintAsync(job, printer, ct), printer, Progress(JobStrings.Job_All_Sending, sequence), busy.Token);
+                var result = await sequence.SendAsync(service.PrintAsync, Progress(JobStrings.Job_All_Sending, sequence), busy.Token);
                 State.Report(result.Failure is not null ? NoticeKind.Error : result.Canceled is not null || result.Warnings.Count > 0 ? NoticeKind.Warning : NoticeKind.Success,
                     string.Join(Environment.NewLine, [result.Message, .. result.Warnings.Select(w => w.Message)]));
             }
@@ -373,15 +374,15 @@ public partial class PrintPage
     /// Die Fehler aller Etiketten vor dem Senden: Scheitert die Probe, jedes Objekt für sich (der Erzeuger bricht beim ersten ab). Raster
     /// prüft Inhalte beim Zeichnen nicht – dort immer.
     /// </summary>
-    private static List<(int Label, DataError Error)> CheckAll(LabelSequence sequence, PrinterDefinition? printer, Action<int> checking, CancellationToken ct)
+    private static List<(int Label, DataError Error)> CheckAll(LabelSequence sequence, IReadOnlyList<PrinterDefinition> directory, Action<int> checking, CancellationToken ct)
     {
-        var failed = sequence.Check(printer, checking, ct).ToDictionary(p => p.Index, p => p.Errors);
+        var failed = sequence.Check(directory, checking, ct).ToDictionary(p => p.Index, p => p.Errors);
         var errors = new List<(int Label, DataError Error)>();
         for (int i = 0; i < sequence.Items.Count; i++)
         {
             var (job, data) = (sequence.Items[i].Job, sequence.Items[i].Data);
             var known = failed.GetValueOrDefault(i) ?? [];
-            if (known.Count == 0 && PrinterLanguages.IsRaw(PrinterLanguages.Resolve(job.Document, printer))) continue;
+            if (known.Count == 0 && PrinterLanguages.IsRaw(PrinterLanguages.Resolve(job.Document, LabelSequence.CheckedPrinter(sequence.Items[i].Printer!, directory)))) continue;
             var objects = LabelCommand.CheckItems(job.Document, data.Engine, job.Quantity, [], ct);
             errors.AddRange((objects.Count > 0 ? objects : known).Select(e => (i, e)));
         }
@@ -406,7 +407,7 @@ public partial class PrintPage
             State.Report(NoticeKind.Error, refusal);
             return;
         }
-        if (PrepareAll() is not { } prepared) return;
+        if (PrepareAll(printer: null) is not { } prepared) return;
         var sequence = prepared.Sequence;
         var language = FileLanguage;
         var targets = sequence.Items.Select(i => FilePrinterFor(i.Job.Document)).ToList();
@@ -470,7 +471,7 @@ public partial class PrintPage
     /// <summary>Alle Etiketten als ein PDF, je Etikett (und Kopie) eine Seite in seiner Größe.</summary>
     private async Task SavePdfAllCoreAsync(string path, ExportRequest request)
     {
-        if (PrepareAll() is not { } prepared) return;
+        if (PrepareAll(printer: null) is not { } prepared) return;
         var sequence = prepared.Sequence;
         using var busy = StartBusy(ExportStrings.Export_Print_Saving);
         var token = busy.Token;

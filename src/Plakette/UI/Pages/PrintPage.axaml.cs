@@ -550,7 +550,7 @@ public partial class PrintPage : UserControl, IPage
     {
         var printer = SelectedPrinter;
         var lines = new List<string>();
-        if (AllLabels && printer is not null && LabelSequence.Refusal(labels, printer) is { } together) lines.Add(together);
+        if (AllLabels && printer is not null && LabelSequence.Refusal(labels, printer, State.Settings.Printers) is { } together) lines.Add(together);
         foreach (var document in labels)
         {
             if (PrinterRefusal(document, printer) is { } refusal) lines.Add(refusal);
@@ -590,7 +590,7 @@ public partial class PrintPage : UserControl, IPage
         string? fileRefusal = AllLabels ? AllFileRefusal(labels) : null;
         PrintButton.IsEnabled = !busy && !HasErrors
             && (PrintsToFile ? fileRefusal is null : SelectedPrinter is { } printer && labels.All(l => PrinterRefusal(l, printer) is null)
-                && (!AllLabels || LabelSequence.Refusal(labels, printer) is null));
+                && (!AllLabels || LabelSequence.Refusal(labels, printer, State.Settings.Printers) is null));
         JobHost.IsEnabled = !busy;
         SaveZplButton.IsEnabled = !busy && !HasErrors && fileRefusal is null;
         ToolTip.SetTip(SaveZplButton, fileRefusal);

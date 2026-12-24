@@ -6,6 +6,7 @@ using Plakette.Core.Devices.Profiles;
 using Plakette.Core.Model;
 using Plakette.Core.Printing.Languages;
 using Plakette.Core.Resources;
+using Plakette.Core.Settings;
 using Plakette.Core.Zpl;
 
 namespace Plakette.Core.Printing.Jobs;
@@ -22,10 +23,50 @@ public sealed record JobSource(LabelDocument File, int Index);
 /// <param name="Title">Das Etikett in Meldungen (<see cref="LabelSequence.Title"/>).</param>
 /// <param name="Job">Der Auftrag dieses Etiketts.</param>
 /// <param name="Data">Seine Daten mit den reservierten Zählern.</param>
-public sealed record LabelSequenceItem(string Title, PrintJob Job, DataJob Data)
+/// <param name="Printer">Der Drucker dieses Etiketts (Etiketten einer Datei können an verschiedene gebunden sein); null = Druck in Datei.</param>
+public sealed record LabelSequenceItem(string Title, PrintJob Job, DataJob Data, PrinterDefinition? Printer)
 {
     /// <summary>Gedruckte Etiketten dieses Auftrags (Menge × Kopien).</summary>
     public long LabelCount => (long)Job.Quantity * Job.Copies;
+}
+
+/// <summary>
+/// Die Dateien, in die eine Folge schon geschrieben hat (<see cref="PrintJob.Files"/>): Ein weiteres Etikett hängt dort an, sonst
+/// ersetzte es das vorige; die erste Ausgabe ersetzt die Datei wie immer. Entschieden wird erst beim Schreiben, denn welches
+/// Mitglied einer Druckergruppe schreibt, steht vorher nicht fest. Nicht für mehrere Threads zugleich.
+/// </summary>
+public sealed class SequenceFiles
+{
+    private readonly Dictionary<string, PrinterLanguage> _written = new(SettingsStore.PathComparer);
+
+    /// <summary>Steht in der Datei schon ein Etikett dieser Folge?</summary>
+    /// <param name="address">Adresse des Datei-Druckers.</param>
+    /// <param name="language">Sprache des nächsten Etiketts.</param>
+    /// <exception cref="IOException">Es passt nicht dahinter: PDF lässt sich nicht anhängen, und eine Datei hat eine Druckersprache (übersetzt).</exception>
+    internal bool Continues(string? address, PrinterLanguage language)
+    {
+        if (!_written.TryGetValue(Key(address), out var before)) return false;
+        if (!PrinterLanguages.IsRaw(language) || !PrinterLanguages.IsRaw(before))
+            throw new IOException(string.Format(CultureInfo.CurrentCulture, JobStrings.Job_All_PdfPrinter, address));
+        return before == language ? true : throw new IOException(JobStrings.Job_All_MixedLanguages);
+    }
+
+    /// <summary>Ein Etikett steht in der Datei.</summary>
+    internal void Add(string? address, PrinterLanguage language) => _written[Key(address)] = language;
+
+    /// <summary>Der Pfad zum Vergleichen, aufgelöst wie in <see cref="FileTransport.WriteAsync"/>; Ungültiges meldet der Transport.</summary>
+    internal static string Key(string? address)
+    {
+        string path = address?.Trim() ?? "";
+        try
+        {
+            return path.Length == 0 ? path : Path.GetFullPath(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return path;
+        }
+    }
 }
 
 /// <summary>Fehler eines Etiketts der Folge vor dem Senden.</summary>
@@ -106,27 +147,58 @@ public sealed class LabelSequence
         return name.Length == 0 || string.Equals(name, number, StringComparison.CurrentCultureIgnoreCase) ? number : Format(JobStrings.Job_All_Title, number, name);
     }
 
-    /// <summary>
-    /// Warum <paramref name="printer"/> nicht alle Etiketten einer Datei auf einmal drucken kann (übersetzt); null = er kann. Ein
-    /// Datei-Drucker, der ein PDF schreibt (Raster), ersetzte die Datei bei jedem Etikett.
-    /// </summary>
-    public static string? Refusal(IEnumerable<LabelDocument> labels, PrinterDefinition printer)
+    /// <summary>Wie <see cref="Refusal(IEnumerable{ValueTuple{LabelDocument, PrinterDefinition}}, IReadOnlyList{PrinterDefinition})"/>, wenn alle Etiketten an <paramref name="printer"/> gehen.</summary>
+    public static string? Refusal(IEnumerable<LabelDocument> labels, PrinterDefinition printer, IReadOnlyList<PrinterDefinition>? directory)
     {
         ArgumentNullException.ThrowIfNull(labels);
-        ArgumentNullException.ThrowIfNull(printer);
-        return printer.Kind == PrinterKind.File && labels.Any(l => !PrinterLanguages.IsRaw(PrinterLanguages.Resolve(l, printer)))
-            ? Format(JobStrings.Job_All_PdfPrinter, string.IsNullOrWhiteSpace(printer.Name) ? printer.Address ?? "" : printer.Name)
-            : null;
+        return Refusal(labels.Select(l => (l, printer)), directory);
     }
+
+    /// <summary>
+    /// Warum sich die Etiketten nicht auf einmal drucken lassen (übersetzt); null = sie lassen sich. Bekommt eine Datei mehrere
+    /// Etiketten, muss sie Rohdaten in einer Sprache enthalten: Ein PDF (Raster) ersetzte jedes Mal die Datei, und gemischte
+    /// Sprachen druckt kein Drucker. Von einer Druckergruppe zählen die Mitglieder, die drucken, solange keines ausfällt; springt
+    /// ein anderes ein, prüft <see cref="SequenceFiles"/> beim Schreiben.
+    /// </summary>
+    /// <param name="jobs">Je Etikett sein Drucker.</param>
+    /// <param name="directory">Die eingerichteten Drucker (Mitglieder von Gruppen); null = die des Programms.</param>
+    public static string? Refusal(IEnumerable<(LabelDocument Label, PrinterDefinition Printer)> jobs, IReadOnlyList<PrinterDefinition>? directory)
+    {
+        ArgumentNullException.ThrowIfNull(jobs);
+        var files = new Dictionary<string, List<(PrinterDefinition Printer, PrinterLanguage Language)>>(SettingsStore.PathComparer);
+        foreach (var (label, printer) in jobs)
+            foreach (var target in Receivers(printer, directory).Where(p => p.Kind == PrinterKind.File).DistinctBy(p => SequenceFiles.Key(p.Address), SettingsStore.PathComparer))
+            {
+                string key = SequenceFiles.Key(target.Address);
+                if (!files.TryGetValue(key, out var written)) files[key] = written = [];
+                written.Add((target, PrinterLanguages.Resolve(label, target)));
+            }
+        foreach (var written in files.Values.Where(w => w.Count > 1))
+        {
+            if (written.Where(w => !PrinterLanguages.IsRaw(w.Language)).Select(w => w.Printer).FirstOrDefault() is { } pdf) return Format(JobStrings.Job_All_PdfPrinter, NameOf(pdf));
+            if (written.Select(w => w.Language).Distinct().Count() > 1) return JobStrings.Job_All_MixedLanguages;
+        }
+        return null;
+    }
+
+    /// <summary>Die Drucker, die ein Auftrag erreicht, solange keiner ausfällt: der Drucker selbst, von einer Gruppe das erste Mitglied, reihum alle.</summary>
+    private static IEnumerable<PrinterDefinition> Receivers(PrinterDefinition printer, IReadOnlyList<PrinterDefinition>? directory)
+    {
+        if (printer.Kind != PrinterKind.Group) return [printer];
+        var members = Devices.PrinterGroups.Listed(printer, directory);
+        return printer.GroupMode == PrinterGroupMode.RoundRobin ? members : members.Take(1);
+    }
+
+    private static string NameOf(PrinterDefinition printer) => string.IsNullOrWhiteSpace(printer.Name) ? printer.Address ?? "" : printer.Name;
 
     /// <summary>
     /// Der Drucker, für den <see cref="Check"/> prüft: bei einer Gruppe ihr erstes Mitglied – scheitern dort die Daten, druckt die
     /// Gruppe nicht (<see cref="PrintService"/>) –, sonst der Drucker selbst.
     /// </summary>
-    public static PrinterDefinition CheckedPrinter(PrinterDefinition printer, IReadOnlyList<PrinterDefinition> directory)
+    public static PrinterDefinition CheckedPrinter(PrinterDefinition printer, IReadOnlyList<PrinterDefinition>? directory)
     {
         ArgumentNullException.ThrowIfNull(printer);
-        return printer.Kind == PrinterKind.Group ? Devices.PrinterGroups.Members(printer, directory) is [var first, ..] ? first : printer : printer;
+        return printer.Kind == PrinterKind.Group && Devices.PrinterGroups.Listed(printer, directory) is [var first, ..] ? first : printer;
     }
 
     /// <summary>Nimmt das nächste Etikett auf; das folgende zählt nach ihm weiter.</summary>
@@ -145,22 +217,22 @@ public sealed class LabelSequence
     }
 
     /// <summary>
-    /// Prüft vor dem Senden jedes Etikett so, wie es <paramref name="printer"/> bekäme: Die Daten entstehen einmal zur Probe, gesendet
-    /// wird nichts. Leer = alle in Ordnung. Den Inhalt der Objekte prüft Raster nicht (ein falscher Barcode fehlte auf dem Bild) –
-    /// das macht der Aufrufer wie bei einem einzelnen Etikett.
+    /// Prüft vor dem Senden jedes Etikett so, wie es sein Drucker bekäme (<see cref="CheckedPrinter"/>): Die Daten entstehen einmal zur
+    /// Probe, gesendet wird nichts. Leer = alle in Ordnung. Den Inhalt der Objekte prüft Raster nicht (ein falscher Barcode fehlte
+    /// auf dem Bild) – das macht der Aufrufer wie bei einem einzelnen Etikett.
     /// </summary>
-    /// <param name="printer">Der Drucker (<see cref="CheckedPrinter"/>); null = Druck in Datei.</param>
+    /// <param name="directory">Die eingerichteten Drucker (Mitglieder von Gruppen); null = die des Programms.</param>
     /// <param name="checking">Meldet die Stelle des Etiketts, das gerade geprüft wird; null = nichts.</param>
     /// <param name="ct">Abbruch.</param>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> wurde abgebrochen.</exception>
-    public IReadOnlyList<LabelSequenceProblem> Check(PrinterDefinition? printer, Action<int>? checking, CancellationToken ct)
+    public IReadOnlyList<LabelSequenceProblem> Check(IReadOnlyList<PrinterDefinition>? directory, Action<int>? checking, CancellationToken ct)
     {
         var problems = new List<LabelSequenceProblem>();
         for (int i = 0; i < _items.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
             checking?.Invoke(i);
-            if (Check(_items[i], printer, ct) is { Count: > 0 } errors) problems.Add(new LabelSequenceProblem(i, errors));
+            if (Check(_items[i], _items[i].Printer is { } printer ? CheckedPrinter(printer, directory) : null, ct) is { Count: > 0 } errors) problems.Add(new LabelSequenceProblem(i, errors));
         }
         return problems;
     }
@@ -191,30 +263,30 @@ public sealed class LabelSequence
     }
 
     /// <summary>
-    /// Sendet die Etiketten der Reihe nach mit <paramref name="print"/> und schließt jedes danach ab. Ab dem zweiten hängt ein
-    /// Datei-Drucker an seine Datei an, sonst ersetzte jedes Etikett das vorige. Wirft nicht bei Abbruch (steht im Ergebnis).
+    /// Sendet die Etiketten der Reihe nach mit <paramref name="print"/>, jedes an seinen Drucker, und schließt es danach ab. Eine
+    /// Datei, die schon ein Etikett der Folge enthält, bekommt die weiteren dahinter (<see cref="SequenceFiles"/>). Wirft nicht bei
+    /// Abbruch (steht im Ergebnis).
     /// </summary>
     /// <param name="print">Der Druckweg eines Auftrags (<see cref="IPrintService.PrintAsync"/>).</param>
-    /// <param name="printer">Der Drucker (für die Meldung).</param>
     /// <param name="sending">Meldet die Stelle des Etiketts, das gerade gesendet wird; null = nichts.</param>
     /// <param name="ct">Abbruch.</param>
-    public async Task<LabelSequenceResult> SendAsync(Func<PrintJob, CancellationToken, Task<PrintResult>> print, PrinterDefinition printer, Action<int>? sending, CancellationToken ct)
+    public async Task<LabelSequenceResult> SendAsync(Func<PrintJob, PrinterDefinition, CancellationToken, Task<PrintResult>> print, Action<int>? sending, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(print);
-        ArgumentNullException.ThrowIfNull(printer);
         var sent = new List<PrintResult>(_items.Count);
+        var files = new SequenceFiles();
         try
         {
             for (int i = 0; i < _items.Count; i++)
             {
                 var item = _items[i];
-                var job = i == 0 ? item.Job : item.Job with { Settings = (item.Job.Settings ?? JobSettings.Default) with { AppendToFile = true } };
+                var printer = item.Printer ?? throw new InvalidOperationException("Etikett ohne Drucker in der Folge.");
                 PrintResult result;
                 try
                 {
                     ct.ThrowIfCancellationRequested();
                     sending?.Invoke(i);
-                    result = await print(job, ct).ConfigureAwait(false);
+                    result = await print(item.Job with { Files = files }, printer, ct).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
                 {
@@ -238,7 +310,7 @@ public sealed class LabelSequence
                     };
                 sent.Add(result);
             }
-            return new LabelSequenceResult { Sent = sent, Total = _items.Count, Message = Done(sent, printer) };
+            return new LabelSequenceResult { Sent = sent, Total = _items.Count, Message = Done(sent) };
         }
         finally
         {
@@ -280,17 +352,12 @@ public sealed class LabelSequence
     /// <summary>Probleme nach dem Senden, die nichts am Druck ändern (gemerkte Werte nicht geschrieben).</summary>
     public IList<string> Notes { get; } = [];
 
-    /// <summary>Alles gesendet: Anzahl wie bei einem Auftrag, dazu, was der Druckdienst über einzelne Etiketten meldet (jede Zeile einmal).</summary>
-    private string Done(List<PrintResult> sent, PrinterDefinition printer)
+    /// <summary>Alles gesendet: je Drucker die Anzahl wie bei einem Auftrag, dazu, was der Druckdienst über einzelne Etiketten meldet (jede Zeile einmal).</summary>
+    private string Done(List<PrintResult> sent)
     {
-        long labels = LabelCount;
-        string name = string.IsNullOrWhiteSpace(printer.Name) ? printer.Address ?? "" : printer.Name;
-        var lines = new List<string>
-        {
-            printer.Kind == PrinterKind.File
-                ? PrinterLanguages.SavedMessage(labels, printer.Address ?? "", PrinterLanguages.Resolve(_items[0].Job.Document, printer))
-                : Format(PrintStrings.Print_Service_Sent, labels, name),
-        };
+        var lines = _items.GroupBy(i => i.Printer!).Select(g => g.Key.Kind == PrinterKind.File
+            ? PrinterLanguages.SavedMessage(g.Sum(i => i.LabelCount), g.Key.Address ?? "", PrinterLanguages.Resolve(g.First().Job.Document, g.Key))
+            : Format(PrintStrings.Print_Service_Sent, g.Sum(i => i.LabelCount), NameOf(g.Key))).ToList();
         for (int i = 0; i < sent.Count; i++)
         {
             // Meldet der Drucker nach dem Senden einen Fehler, steht das in der ersten Zeile; Hinweise stehen darunter

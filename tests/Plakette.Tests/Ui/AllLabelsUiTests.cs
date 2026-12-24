@@ -485,6 +485,21 @@ public sealed class AllLabelsUiTests : IDisposable
         }, printer);
     }
 
+    [Fact]
+    public void Gruppe_mit_PDF_Drucker_druckt_nicht_alle()
+    {
+        WithPage(AllLabelsTests.Three(), (state, _, page) =>
+        {
+            var pdf = new PrinterDefinition("pdf", "PDF", PrinterKind.File, _temp.File("aus.pdf")) { Language = PrinterLanguage.Raster };
+            state.UpdateSettings(s => s with { Printers = [.. s.Printers, pdf] });
+            page.ChooseLabel(null);
+            Settle(page);
+            Assert.False(page.PrintButton.IsEnabled);
+            Assert.Contains("„PDF“ schreibt ein PDF", page.DpiText.Text, StringComparison.Ordinal);
+            return Task.CompletedTask;
+        }, new PrinterDefinition("gruppe", "Gruppe", PrinterKind.Group, "") { Members = ["pdf"] });
+    }
+
     // ================= Darstellung =================
 
     [Fact]

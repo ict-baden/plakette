@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: MIT
+using Plakette.Cli;
+using Plakette.Core.Data;
+using Plakette.Core.Format;
+using Plakette.Core.Model;
+using Plakette.Core.Platform;
+using Plakette.Core.Printing;
+using Plakette.Core.Settings;
+using Plakette.Core.Settings.Policies;
+using Plakette.Tests.TestSupport;
+
+namespace Plakette.Tests.Printing;
+
+/// <summary>
+/// <c>--etikett alle</c> an der Befehlszeile: Drucker je Etikett (Bindung), Druckergruppen, gemischte Sprachen, Startwerte,
+/// Rückfragen und Export. Gedruckt wird nur in Dateien und an 127.0.0.1.
+/// </summary>
+[Collection(Production.ProductionCollection.Name)]
+public sealed class AllLabelsCommandTests : IDisposable
+{
+    private readonly TempFolder _temp = new();
+
+    public AllLabelsCommandTests() => Printers();
+
+    public void Dispose() => _temp.Dispose();
+
+    /// <summary>Richtet die Drucker ein; der erste ist der Standarddrucker.</summary>
+    private void Printers(params PrinterDefinition[] printers) =>
+        SettingsStore.Save(new PlaketteSettings { Printers = printers, DefaultPrinterId = printers.FirstOrDefault()?.Id ?? "", CheckPrinterStatus = false }, _temp.File("einstellungen.json"));
+
+    private PrinterDefinition FilePrinter(string id, string file, PrinterLanguage language = PrinterLanguage.Zpl) =>
+        new(id, "Drucker " + id, PrinterKind.File, _temp.File(file)) { Language = language };
+
+    private string Save(LabelDocument document)
+    {
+        var path = _temp.File("drei.plakette");
+        LabelFile.Save(LabelValidator.Normalize(document), path);
+        return path;
+    }
+
+    private (int Code, string Out, string Err) Run(params string[] args)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var context = new CliContext(output, error)
+        {
+            SettingsPath = _temp.File("einstellungen.json"), Clock = new FixedClock(new DateTimeOffset(2026, 11, 28, 8, 0, 0, TimeSpan.Zero)),
+            Layers = SettingsLayers.Empty, Platform = () => new UnsupportedPlatform(), Production = false, Modules = AppModules.Catalog,
+        };
+        return (CommandLine.Run(args, context), output.ToString(), error.ToString());
+    }
+
+    private List<string> Pages(string file) => AllLabelsTests.Pages(File.ReadAllText(_temp.File(file)));
+
+    // ================= Drucker =================
+
+    [Fact]
+    public void Jedes_Etikett_geht_an_den_Drucker_an_den_es_gebunden_ist()
+    {
+        Printers(FilePrinter("A", "a.zpl"), FilePrinter("B", "b.zpl"));
+        File.WriteAllText(_temp.File("b.zpl"), "alter Inhalt");
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            if (i >= 2) label.Setup.Printer = new PrinterBinding { PrinterId = "B", PrinterName = "Drucker B" };
+        }));
+        var (code, output, error) = Run("drucken", path, "--etikett", "alle");
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1"], Pages("a.zpl"));
+        // Das erste Etikett an B ersetzt dessen Datei, das nächste hängt an
+        Assert.Equal(["Seite 2", "Seite 3"], Pages("b.zpl"));
+        Assert.DoesNotContain("alter Inhalt", File.ReadAllText(_temp.File("b.zpl")), StringComparison.Ordinal);
+        Assert.Equal(1, output.Split(_temp.File("a.zpl")).Length - 1);
+        Assert.Equal(2, output.Split(_temp.File("b.zpl")).Length - 1);
+
+        // Ein angegebener Drucker gilt für alle
+        Assert.Equal(CommandLine.ExitOk, Run("drucken", path, "--etikett", "alle", "--drucker", "A").Code);
+        Assert.Equal(["Seite 1", "Seite 2", "Seite 3"], Pages("a.zpl"));
+        Assert.Equal(["Seite 2", "Seite 3"], Pages("b.zpl"));
+    }
+
+    [Fact]
+    public void Reihum_ersetzt_jedes_Mitglied_seine_Datei_nur_einmal()
+    {
+        Printers(new PrinterDefinition("G", "Gruppe", PrinterKind.Group, "") { Members = ["A", "B"], GroupMode = PrinterGroupMode.RoundRobin }, FilePrinter("A", "a.zpl"), FilePrinter("B", "b.zpl"));
+        File.WriteAllText(_temp.File("a.zpl"), "alter Inhalt");
+        File.WriteAllText(_temp.File("b.zpl"), "alter Inhalt");
+        var (code, _, error) = Run("drucken", Save(AllLabelsTests.Three()), "--etikett", "alle", "--drucker", "Gruppe");
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1", "Seite 2", "Seite 3"], Pages("a.zpl").Concat(Pages("b.zpl")).Order());
+        Assert.DoesNotContain("alter Inhalt", File.ReadAllText(_temp.File("a.zpl")) + File.ReadAllText(_temp.File("b.zpl")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Gruppe_deren_Drucker_ein_PDF_schreibt_wird_abgelehnt_bevor_etwas_geschrieben_ist()
+    {
+        Printers(new PrinterDefinition("G", "Gruppe", PrinterKind.Group, "") { Members = ["P"] }, FilePrinter("P", "p.pdf", PrinterLanguage.Raster));
+        var (code, output, error) = Run("drucken", Save(AllLabelsTests.Three()), "--etikett", "alle", "--drucker", "Gruppe");
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Equal("", output);
+        Assert.Contains("„Drucker P“ schreibt ein PDF", error, StringComparison.Ordinal);
+        Assert.False(File.Exists(_temp.File("p.pdf")));
+    }
+
+    [Fact]
+    public void PDF_als_Ersatz_in_der_Gruppe_ueberschreibt_kein_gedrucktes_Etikett()
+    {
+        // Der erste Drucker der Gruppe ist aus: Das PDF nimmt das erste Etikett, ein zweites ersetzte es
+        using var away = new UnreachablePrinter();
+        Printers(new PrinterDefinition("G", "Gruppe", PrinterKind.Group, "") { Members = [away.Definition.Id, "P"] }, away.Definition, FilePrinter("P", "p.pdf", PrinterLanguage.Raster));
+        var path = Save(AllLabelsTests.Three());
+        var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--drucker", "Gruppe", "--ohne-status");
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Contains("1 von 3 Etiketten der Datei gesendet. Etikett 2 „Blatt 2“: ", error, StringComparison.Ordinal);
+        Assert.Contains("schreibt ein PDF", error, StringComparison.Ordinal);
+        byte[] first = File.ReadAllBytes(_temp.File("p.pdf"));
+        Assert.Equal(CommandLine.ExitOk, Run("drucken", path, "--etikett", "1", "--drucker", "Gruppe", "--ohne-status").Code);
+        Assert.Equal(first, File.ReadAllBytes(_temp.File("p.pdf")));
+    }
+
+    [Fact]
+    public void Ein_einzelnes_Etikett_darf_an_seinen_PDF_Drucker()
+    {
+        Printers(FilePrinter("A", "a.zpl"), FilePrinter("P", "p.pdf", PrinterLanguage.Raster));
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            if (i == 2) label.Setup.Printer = new PrinterBinding { PrinterId = "P", PrinterName = "Drucker P" };
+        }));
+        var (code, _, error) = Run("drucken", path, "--etikett", "alle");
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1", "Seite 3"], Pages("a.zpl"));
+        Assert.StartsWith("%PDF", File.ReadAllText(_temp.File("p.pdf")), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("--drucker", "Drucker A")]
+    [InlineData("--datei", null)]
+    public void Verschiedene_Druckersprachen_kommen_nicht_in_eine_Datei(string option, string? value)
+    {
+        Printers(FilePrinter("A", "a.zpl"));
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            if (i == 2) label.Setup.Printer = new PrinterBinding { Language = PrinterLanguage.Tspl };
+        }));
+        File.WriteAllText(_temp.File("a.zpl"), "bleibt");
+        var (code, output, error) = Run("drucken", path, "--etikett", "alle", option, value ?? _temp.File("a.zpl"));
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Equal("", output);
+        Assert.Contains("verschiedene Druckersprachen", error, StringComparison.Ordinal);
+        Assert.Equal("bleibt", File.ReadAllText(_temp.File("a.zpl")));
+    }
+}

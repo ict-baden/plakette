@@ -98,6 +98,9 @@ public sealed record PrintRoute
     /// <summary>Druck in eine Datei hängt an (B10 DR-113/114).</summary>
     public bool AppendToFile { get; init; }
 
+    /// <summary>„Alle Etiketten einer Datei“: In die Dateien, die die Folge schon geschrieben hat, wird angehängt (<see cref="PrintJob.Files"/>).</summary>
+    public SequenceFiles? Files { get; init; }
+
     /// <summary>
     /// UX-007: Netzwerkdrucker vor und nach dem Senden nach ihrem Zustand fragen (<c>~HS</c>); null = Einstellung
     /// <see cref="PlaketteSettings.CheckPrinterStatus"/> aus <see cref="Settings"/> bzw. <see cref="PrintGate.CurrentSettings"/>.
@@ -400,8 +403,10 @@ public static class PrintGate
                     .ConfigureAwait(false);
                 break;
             case PrinterKind.File:
-                if (route.AppendToFile) await FileTransport.AppendAsync(printer.Address ?? "", data, ct).ConfigureAwait(false);
+                bool continues = route.Files?.Continues(printer.Address, route.Language ?? printer.Language) == true;
+                if (continues || route.AppendToFile) await FileTransport.AppendAsync(printer.Address ?? "", data, ct).ConfigureAwait(false);
                 else await FileTransport.WriteAsync(printer.Address ?? "", data, ct).ConfigureAwait(false);
+                route.Files?.Add(printer.Address, route.Language ?? printer.Language);
                 break;
             case PrinterKind.System:
                 // Ein leerer Name darf nie still beim Standarddrucker des Systems landen

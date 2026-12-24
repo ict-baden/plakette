@@ -171,7 +171,7 @@ internal sealed partial class PlaketteTools
             : [(JobPreparation.ForLabel(source, label!.Value), new JobSource(source, label.Value))];
         // Die Grenze gilt für die Summe aller Etiketten
         if (AiPrintConfirmation.QuantityDenial((long)quantity * copies * labels.Count, settings) is { } tooManyLabels) throw tooManyLabels;
-        if (all && LabelSequence.Refusal(labels.Select(l => l.Document), printer) is { } refusal) throw ToolArguments.Error("{0}", refusal);
+        if (all && LabelSequence.Refusal(labels.Select(l => l.Document), printer, settings.Printers) is { } refusal) throw ToolArguments.Error("{0}", refusal);
 
         // Werte gelten für die Etiketten, die sie abfragen; ein Name, den keines kennt, ist ein Fehler
         KeyValuePair<string, string>[] given = [.. values ?? new Dictionary<string, string>()];
@@ -246,14 +246,14 @@ internal sealed partial class PlaketteTools
                         // §7 C11 Nr. 5: Kennzeichnung „über KI“ (ohne clientInfo „MCP-Client über MCP“)
                         Agent = AiPrintAgent.Mcp(call.Client == AiStrings.Ai_Client_Unknown ? null : call.Client),
                     },
-                }, dataJob));
+                }, dataJob, printer));
                 // Wie drucken der Befehlszeile: Daten- und Objektfehler vor dem Senden, alle zusammen
                 var dataErrors = dataJob.Engine.Validate(jobQuantity);
                 if (dataErrors.Count > 0) throw new AutomationException(AutomationCodes.DataError, Messages(dataErrors.Select(e => e with { Message = At(e.Message) })));
                 var itemErrors = LabelCommand.CheckItems(document, dataJob.Engine, jobQuantity, dataErrors, call.CancellationToken);
                 if (itemErrors.Count > 0) throw new AutomationException(AutomationCodes.ItemError, Messages(itemErrors.Select(e => e with { Message = At(e.Message) })));
             }
-            if (labels.Count > 1 && sequence.Check(LabelSequence.CheckedPrinter(printer, settings.Printers), null, call.CancellationToken) is { Count: > 0 } found)
+            if (labels.Count > 1 && sequence.Check(settings.Printers, null, call.CancellationToken) is { Count: > 0 } found)
                 throw new AutomationException(AutomationCodes.ItemError, Messages(found.SelectMany(p => p.Errors.Select(e =>
                     e with { Message = string.Format(CultureInfo.CurrentCulture, JobStrings.Job_All_At, sequence.Items[p.Index].Title, e.Message) }))));
 
@@ -267,12 +267,12 @@ internal sealed partial class PlaketteTools
                 CheckStatus = settings.CheckPrinterStatus,
             };
             var entries = new List<ProductionEvent>();
-            var sent = await sequence.SendAsync(async (job, ct) =>
+            var sent = await sequence.SendAsync(async (job, target, ct) =>
             {
-                var (one, recorded) = await SendAsync(service, job, printer, policy, ct).ConfigureAwait(false);
+                var (one, recorded) = await SendAsync(service, job, target, policy, ct).ConfigureAwait(false);
                 if ((recorded.LastOrDefault(e => e.Kind is not ProductionEventKind.Blocked) ?? recorded.LastOrDefault()) is { } entry) entries.Add(entry);
                 return one;
-            }, printer, null, call.CancellationToken).ConfigureAwait(false);
+            }, null, call.CancellationToken).ConfigureAwait(false);
             if (sent.Canceled is { } canceled) throw new OperationCanceledException(canceled.Message, canceled, call.CancellationToken);
             var logged = entries.LastOrDefault();
             if (sent.Failure is { } failed)

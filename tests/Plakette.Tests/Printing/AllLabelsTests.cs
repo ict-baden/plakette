@@ -252,12 +252,12 @@ public sealed class AllLabelsTests : IDisposable
         var sequence = Sequence(Three(Serial));
         using var cancel = new CancellationTokenSource();
         int printed = 0;
-        var result = await sequence.SendAsync((_, ct) =>
+        var result = await sequence.SendAsync((_, _, ct) =>
         {
             if (++printed < 2) return Task.FromResult(new PrintResult(true, "ok", 1, 1));
             cancel.Cancel();
             throw new SendCanceledException(null, ct);
-        }, Printer, null, cancel.Token);
+        }, null, cancel.Token);
         Assert.False(result.Success);
         Assert.NotNull(result.Canceled);
         Assert.Equal("Drucken wurde abgebrochen: 1 von 3 Etiketten der Datei gesendet. Ein Teil von Etikett 2 „Blatt 2“ kann den Drucker schon erreicht haben.", result.Message);
@@ -265,7 +265,7 @@ public sealed class AllLabelsTests : IDisposable
 
         // Vor dem Senden abgebrochen: nichts verbraucht
         sequence = Sequence(Three(Serial));
-        result = await sequence.SendAsync((_, _) => throw new InvalidOperationException("darf nicht senden"), Printer, null, cancel.Token);
+        result = await sequence.SendAsync((_, _, _) => throw new InvalidOperationException("darf nicht senden"), null, cancel.Token);
         Assert.Equal("Drucken wurde abgebrochen: 0 von 3 Etiketten der Datei gesendet.", result.Message);
         Assert.Equal("502", Global);
     }
@@ -275,17 +275,31 @@ public sealed class AllLabelsTests : IDisposable
     {
         var sequence = Sequence(Three());
         var warning = new Core.Devices.Profiles.PrintWarning("print.test", "Hinweis", "setup");
-        var result = await sequence.SendAsync((job, _) => Task.FromResult(new PrintResult(true, "eine Zeile" + Environment.NewLine + "Protokoll voll", 2, 10) { Warnings = [warning] }),
-            Printer, null, CancellationToken.None);
+        var result = await sequence.SendAsync((_, _, _) => Task.FromResult(new PrintResult(true, "eine Zeile" + Environment.NewLine + "Protokoll voll", 2, 10) { Warnings = [warning] }),
+            null, CancellationToken.None);
         Assert.True(result.Success);
         Assert.Equal(["3 Etikett(en) an „Lager“ gesendet.", "Protokoll voll"], result.Message.Split(Environment.NewLine));
         Assert.Equal([warning], result.Warnings);
         Assert.Equal(6, result.LabelCount);
     }
 
+    [Fact]
+    public async Task Meldung_nennt_jeden_Drucker_mit_seinen_Etiketten()
+    {
+        var sequence = Sequence(Three(), i => i == 1 ? new PrinterDefinition("d", "Ablage", PrinterKind.File, "b.zpl") : Printer);
+        var used = new List<string>();
+        var result = await sequence.SendAsync((_, printer, _) =>
+        {
+            used.Add(printer.Name);
+            return Task.FromResult(new PrintResult(true, "ok", 1, 1));
+        }, null, CancellationToken.None);
+        Assert.Equal(["Lager", "Ablage", "Lager"], used);
+        Assert.Equal(["2 Etikett(en) an „Lager“ gesendet.", "1 Etikett(en) als ZPL in „b.zpl“ gespeichert."], result.Message.Split(Environment.NewLine));
+    }
+
     private static readonly PrinterDefinition Printer = new("n", "Lager", PrinterKind.Network, "127.0.0.1:9");
 
-    private LabelSequence Sequence(LabelDocument document)
+    private LabelSequence Sequence(LabelDocument document, Func<int, PrinterDefinition>? printer = null)
     {
         var sequence = new LabelSequence();
         foreach (var (label, index) in LabelSequence.Split(document).Select((l, i) => (l, i)))
@@ -293,7 +307,7 @@ public sealed class AllLabelsTests : IDisposable
             var none = new Dictionary<string, string>();
             var starts = new Dictionary<string, long>();
             var data = DataJob.Prepare(label, 1, 1, none, starts, Clock, new DataJobOptions { GlobalVariablesPath = _store.Path, Chain = sequence.Chain }, reserve: true);
-            sequence.Add(new LabelSequenceItem(LabelSequence.Title(label, index), new PrintJob(label, 1, 1, none, starts) { Data = data.Context }, data));
+            sequence.Add(new LabelSequenceItem(LabelSequence.Title(label, index), new PrintJob(label, 1, 1, none, starts) { Data = data.Context }, data, printer?.Invoke(index) ?? Printer));
         }
         return sequence;
     }

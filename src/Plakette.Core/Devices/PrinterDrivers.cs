@@ -69,16 +69,24 @@ public static class PrinterGroups
     /// <summary>Wie <see cref="Members(PrinterDefinition)"/>, mit eigener Liste der Drucker; null = die des Programms.</summary>
     public static IReadOnlyList<PrinterDefinition> Members(PrinterDefinition group, IReadOnlyList<PrinterDefinition>? directory)
     {
-        ArgumentNullException.ThrowIfNull(group);
-        var all = directory ?? Volatile.Read(ref s_directory)();
-        var members = (group.Members ?? [])
-            .Select(id => all.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
-            .Where(p => p is not null && p.Kind != PrinterKind.Group)
-            .Select(p => p!)
-            .ToList();
+        var members = Listed(group, directory);
         if (group.GroupMode != PrinterGroupMode.RoundRobin || members.Count < 2) return members;
         int start = s_next.AddOrUpdate(group.Id, 1, (_, n) => n + 1) - 1;
         start %= members.Count;
         return [.. members.Skip(start), .. members.Take(start)];
+    }
+
+    /// <summary>
+    /// Die Mitglieder in der eingestellten Reihenfolge, ohne reihum weiterzuschalten (Prüfungen vor dem Druck);
+    /// <paramref name="directory"/> null = die Drucker des Programms.
+    /// </summary>
+    public static IReadOnlyList<PrinterDefinition> Listed(PrinterDefinition group, IReadOnlyList<PrinterDefinition>? directory)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        var all = directory ?? Volatile.Read(ref s_directory)();
+        return [.. (group.Members ?? [])
+            .Select(id => all.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
+            .OfType<PrinterDefinition>()
+            .Where(p => p.Kind != PrinterKind.Group)];
     }
 }
