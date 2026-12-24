@@ -381,7 +381,8 @@ public partial class MainWindow : Window
     private void OnClosing(object? sender, WindowClosingEventArgs e)
     {
         if (CloseWhileWorking(e)) return;
-        if (!_closeConfirmed && !_screenshot && !_state.AnyDirty) _state.ClearRecovery();
+        // Nichts ungespeichert: das löscht alle Sicherungen. Der Takt läuft weiter, denn das Schließen kann noch jemand anhalten
+        if (!_closeConfirmed && !_screenshot && !_state.AnyDirty) _state.SaveRecovery();
         if (_closeConfirmed || _screenshot || !_state.AnyDirty || e.CloseReason == WindowCloseReason.OSShutdown) return;
         e.Cancel = true;
         // Nach diesem Ereignis fragen: Während „Closing“ soll kein weiteres Close() laufen; jeder Reiter mit Änderungen fragt
@@ -446,6 +447,8 @@ public partial class MainWindow : Window
             if (!await confirm()) return;
             if (_state.IsWorking) await _state.StopWorkAsync();
             if (!await _state.ConfirmLeaveAllAsync()) return;
+            // Wie in OnClosing: verworfene Etiketten kommen beim nächsten Start nicht zurück
+            _state.ClearRecovery();
             _closeConfirmed = true;
             Close();
         }, Strings.App_Command_Close));

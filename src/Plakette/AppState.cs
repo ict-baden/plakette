@@ -277,9 +277,11 @@ internal sealed partial class AppState : IDisposable
     public void ReplaceDocument(LabelDocument document, bool edited = true)
     {
         ArgumentNullException.ThrowIfNull(document);
-        // B7: Rückgängig liefert ein neues Dokument – der Ordner für relative Bildpfade bleibt der der Datei
-        if (Core.Rendering.Images.LabelImages.BaseDirectory(document) is null && DocumentPath is { } path)
-            Core.Rendering.Images.LabelImages.SetBaseDirectory(document, Path.GetDirectoryName(path));
+        // B7: Rückgängig liefert ein neues Dokument – der Ordner für relative Bildpfade bleibt der der Datei (ohne Datei der
+        // bisherige: nach der Wiederherstellung kann es ihn auch ohne Namen geben)
+        if (Core.Rendering.Images.LabelImages.BaseDirectory(document) is null)
+            Core.Rendering.Images.LabelImages.SetBaseDirectory(document, DocumentPath is { } path
+                ? Path.GetDirectoryName(path) : Core.Rendering.Images.LabelImages.BaseDirectory(Document));
         Document = document;
         IsDirty = IsDirty || edited;
         if (!IsDirty) LabelGeneration++;
@@ -644,6 +646,7 @@ internal sealed partial class AppState : IDisposable
     {
         StopSettingsRetry();
         StopWatchingSettingsFile();
+        CloseRecovery();
         // Einstellungsdatei war die ganze Zeit gesperrt: Änderungen dieser Sitzung ein letztes Mal zu speichern versuchen
         // (zusammengeführt mit dem Inhalt der Datei, siehe SettingsFile.Reload)
         if (_settingsFile is { State: SettingsFileState.Unreadable })

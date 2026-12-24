@@ -30,7 +30,7 @@ It contains the language, unit, grid and the other options, the printers you set
 - **Linux and macOS:** the folder is created with mode `0700`, the file with `0600` – readable only by your user.
 - Next to it, `einstellungen.json.defekt-YYYYMMDD-hhmmss` appears only if a damaged settings file had to be replaced (the unchanged old file), and a `*.tmp` file only for a moment while the file is written.
 - *Settings › Open folder* opens the folder.
-- The subfolder `Wiederherstellung` holds, while Plakette runs, a copy of every open label with unsaved changes (`reiter-….plakette`, refreshed every 30 seconds) – for recovery after a crash. Closing Plakette normally removes them; after a crash the next start opens and removes them (see [Using the app › Tabs, pages and labels](usage.md#tabs-pages-and-labels)). The demo keeps no copies.
+- The subfolder `Wiederherstellung` holds, while Plakette runs, a copy of every open label with unsaved changes (`reiter-….plakette`, refreshed every 30 seconds) – for recovery after a crash –, next to it the path of the label file (`reiter-….json`, only for labels that have one). Every running Plakette uses a subfolder of its own. Closing Plakette normally removes the copies; after a crash the next start opens the labels and keeps the copies until you save or close them (see [Using the app › Tabs, pages and labels](usage.md#tabs-pages-and-labels)). The demo keeps no copies.
 
 | What | Where | Content |
 |---|---|---|

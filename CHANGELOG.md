@@ -26,6 +26,9 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 - **The ZPL import failed on every file with a LOGMARS barcode** (`^BL`) with an English system message. Now it becomes a Code 39 barcode with check digit and human-readable line. If an importer stops with an unexpected error, the message is translated and names the file.
 - **Long texts no longer freeze Plakette** when importing and drawing: measuring a text took time with the square of its length, a ZPL field with 24,000 characters without spaces about 20 seconds in the test, now about 0.1 seconds. The print image stays the same.
 - **Global variables work on Linux and macOS without further settings.** The default file was in `/usr/share`, where only the administrator may write, so even reading them failed. Now it is in the data folder of the user (Linux `~/.local/share/plakette`, macOS `~/Library/Application Support/Plakette`); an existing file in `/usr/share/Plakette` is still used. To share the variables between users, set a common path. Windows stays the same.
+- **A second Plakette window took over the unsaved labels of the first one** as “recovered after an unexpected end” and deleted its recovery copies, so a crash of the first window lost the work. Now every running Plakette keeps its copies in a folder of its own, and a start recovers only what a Plakette left behind that is no longer running. The copies stay until you have saved or closed the recovered labels.
+- **Recovered labels keep their file name** and find pictures and databases with a relative path again; before, they opened as *Untitled*, and such pictures and databases were missing. When the file is gone or was changed after the crash, the label still opens as *Untitled*, so that *Save* does not overwrite the newer file.
+- Labels you discarded came back at the next start as “recovered” when a print job was still running while you closed Plakette.
 
 ### Security
 

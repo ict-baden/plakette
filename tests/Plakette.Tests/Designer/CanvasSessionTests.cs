@@ -491,6 +491,7 @@ public sealed class CanvasSessionTests
     {
         using var temp = new TestSupport.TempFolder();
         var folder = Path.Combine(temp.Path, "Wiederherstellung");
+        string[] Copies() => Directory.GetFiles(folder, "reiter-*", SearchOption.AllDirectories);
         var (state, session) = Empty();
         using (state)
         {
@@ -501,7 +502,7 @@ public sealed class CanvasSessionTests
             Box(session, 20, 20);
             Box(session, 30, 30);
             Assert.Equal(2, state.SaveRecovery());
-            Assert.Equal(2, Directory.GetFiles(folder).Length);
+            Assert.Equal(2, Copies().Length);
         }
         // „Absturz“: der nächste Start findet die Sicherungen
         var (next, _) = Empty();
@@ -512,11 +513,11 @@ public sealed class CanvasSessionTests
             Assert.True(next.AnyDirty);
             Assert.Contains("2", next.StartupProblem);
             Assert.Equal([1, 2], next.Tabs.Select(t => (ReferenceEquals(t, next.ActiveTab) ? next.Document : t.Document).Items.Count).Order());
-            Assert.Empty(Directory.GetFiles(folder));
+            Assert.Equal(2, Copies().Length); // liegen weiter da, bis die Reiter gespeichert oder geschlossen sind
             next.SaveRecovery();
-            Assert.Equal(2, Directory.GetFiles(folder).Length);
+            Assert.Equal(2, Copies().Length);
             next.ClearRecovery(); // ordentliches Ende
-            Assert.Empty(Directory.GetFiles(folder));
+            Assert.Empty(Copies());
         }
     }
 }

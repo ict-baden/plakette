@@ -25,7 +25,7 @@ internal sealed class DocumentTab
     internal bool IsDirty { get; set; }
 
     /// <summary>Kennung für die Wiederherstellungsdatei des Reiters.</summary>
-    internal string RecoveryKey { get; } = Guid.NewGuid().ToString("N");
+    internal string RecoveryKey { get; set; } = Guid.NewGuid().ToString("N");
 }
 
 /// <summary>Mehrere offene Dateien in Reitern (B3, IC-337/IC-388) und die Ansichtsoptionen des Designers.</summary>
