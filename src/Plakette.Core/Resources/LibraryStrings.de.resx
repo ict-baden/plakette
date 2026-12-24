@@ -212,7 +212,7 @@ Exitcodes: 0 erledigt · 1 teilweise (einzelne Dateien gescheitert) · 2 gefunde
     <value>Aufruf: {0} vergleichen &lt;a&gt; &lt;b&gt; [--bild &lt;unterschied.png&gt;] [--bericht &lt;bericht.md&gt;] [--json]</value>
   </data>
   <data name="Library_Cli_UsageImport" xml:space="preserve">
-    <value>Aufruf: {0} importieren &lt;datei|ordner&gt; [&lt;ziel&gt;] [--ausgabe …] [--dpi 203|300|600] [--etikett &lt;n&gt;] [--rekursiv] [--ueberschreiben] [--bibliothek &lt;ordner&gt;] [--details|--bericht] [--json]</value>
+    <value>Aufruf: {0} importieren &lt;datei|ordner&gt; [&lt;ziel&gt;] [--ausgabe …] [--dpi 203|300|600] [--etikett &lt;n&gt;] [--einpassen 100x150 [--rand &lt;mm&gt;]] [--ausschnitt auto|seite|x,y,b,h] [--drehen auto|0|90|180|270] [--rekursiv] [--ueberschreiben] [--bibliothek &lt;ordner&gt;] [--details|--bericht] [--json]</value>
   </data>
   <data name="Library_Cli_UsageLibrary" xml:space="preserve">
     <value>Aufruf: {0} bibliothek &lt;befehl&gt; [angaben] [--bibliothek &lt;ordner&gt;] [--json] – Befehle: einrichten, liste, suche, info, hinzufuegen, auschecken, einchecken, verwerfen, entsperren, freigeben, widerrufen, verlauf, vergleichen, zurueckrollen, holen, schlagwoerter, beschreiben, verschieben, loeschen, papierkorb, wiederherstellen, leeren, verbindung</value>
@@ -920,5 +920,8 @@ Objekte werden über Name oder Kennung gefunden. Strg+Z nimmt jede Änderung zur
   </data>
   <data name="Library_Cli_BatchSummarySkipped" xml:space="preserve">
     <value>{0} Datei(en) umgewandelt, {1} übersprungen (gibt es schon), {2} gescheitert.</value>
+  </data>
+  <data name="Library_Cli_FitNeedsFile" xml:space="preserve">
+    <value>Etikettengröße, Ausschnitt, Drehung und Rand gelten für ein einzelnes PDF oder Bild; „{0}“ ist ein Ordner, und Ordner lassen PDF und Bilder aus.</value>
   </data>
 </root>

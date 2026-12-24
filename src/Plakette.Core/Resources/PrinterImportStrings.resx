@@ -887,4 +887,40 @@
   <data name="PrinterImport_Picture_FileImages" xml:space="preserve">
     <value>Images</value>
   </data>
+  <data name="PrinterImport_Fit_Error_Size" xml:space="preserve">
+    <value>Invalid label size “{0}”: width × height in mm, for example 100x150 (width {1} to {2}, height {3} to {4}); only the width, for example 62, for continuous media.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Crop" xml:space="preserve">
+    <value>Invalid section “{0}”: auto (the printed part), page (the whole page) or x,y,width,height in mm from the top left corner.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Rotate" xml:space="preserve">
+    <value>Invalid rotation “{0}”: possible are auto, 0, 90, 180 or 270.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Margin" xml:space="preserve">
+    <value>Invalid margin “{0}”: 0 to 50 mm, and the label must still have room for the picture.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_MarginAlone" xml:space="preserve">
+    <value>A margin needs the label size as well (command line: --fit).</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Outside" xml:space="preserve">
+    <value>The section is not on page {0} ({1} × {2} mm).</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_NotPicture" xml:space="preserve">
+    <value>Label size, section, rotation and margin can be given only when a PDF or an image is imported: “{0}” is neither.</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit" xml:space="preserve">
+    <value>Section {0} × {1} mm at {4} % on a label of {2} × {3} mm</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_turned" xml:space="preserve">
+    <value>Turned by {0}°</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_trimmed" xml:space="preserve">
+    <value>The section is {0} mm larger than the label: trimmed at the edges so that it keeps its original size</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_small" xml:space="preserve">
+    <value>Reduced to {0} %: check whether the barcodes can still be read</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_empty" xml:space="preserve">
+    <value>The page is empty</value>
+  </data>
 </root>

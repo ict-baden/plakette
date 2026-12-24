@@ -81,6 +81,9 @@ public static class LabelImport
             stream.ReadExactly(header);
             stream.Position = 0;
             var importer = catalog.FindImporter(path, header) ?? throw new LabelImportException(NoImporterMessage(catalog, path));
+            // Ausschnitt und Etikettengröße gibt es nur bei Seiten eines PDF oder Bildes – nie still übergehen
+            if (Import.Raster.PageFitOptions.IsRequested(options) && !string.Equals(importer.Id, Import.Raster.ImageFileImporter.ImporterId, StringComparison.OrdinalIgnoreCase))
+                throw new LabelImportException(string.Format(CultureInfo.CurrentCulture, PrinterImportStrings.PrinterImport_Fit_Error_NotPicture, name));
             var effective = options.SourcePath is null ? WithSource(options, Path.GetFullPath(path)) : options;
             var result = importer.Import(stream, name, effective, cancellationToken);
             LabelValidator.Normalize(result.Document);

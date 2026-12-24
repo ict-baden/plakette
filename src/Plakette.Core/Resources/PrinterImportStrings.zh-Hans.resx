@@ -889,4 +889,40 @@
   <data name="PrinterImport_Picture_FileImages" xml:space="preserve">
     <value>图像</value>
   </data>
+  <data name="PrinterImport_Fit_Error_Size" xml:space="preserve">
+    <value>标签尺寸“{0}”无效：宽 × 高（mm），例如 100x150（宽 {1} 到 {2}，高 {3} 到 {4}）；连续介质只写宽度，例如 62。</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Crop" xml:space="preserve">
+    <value>区域“{0}”无效：auto（有内容的部分）、page（整页）或 x,y,宽,高（mm，从左上角算起）。</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Rotate" xml:space="preserve">
+    <value>旋转“{0}”无效：可以是 auto、0、90、180 或 270。</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Margin" xml:space="preserve">
+    <value>边距“{0}”无效：0 到 50 mm，并且标签上必须留有图像的位置。</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_MarginAlone" xml:space="preserve">
+    <value>设置边距时还需要标签尺寸（命令行：--fit）。</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Outside" xml:space="preserve">
+    <value>该区域不在第 {0} 页上（{1} × {2} mm）。</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_NotPicture" xml:space="preserve">
+    <value>标签尺寸、区域、旋转和边距只能在导入 PDF 或图像时指定：“{0}”两者都不是。</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit" xml:space="preserve">
+    <value>区域 {0} × {1} mm 以 {4} % 放到 {2} × {3} mm 的标签上</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_turned" xml:space="preserve">
+    <value>已旋转 {0}°</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_trimmed" xml:space="preserve">
+    <value>区域比标签大 {0} mm：已裁掉边缘，以保持原始大小</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_small" xml:space="preserve">
+    <value>已缩小到 {0} %：请检查条形码是否仍可读取</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_empty" xml:space="preserve">
+    <value>该页为空</value>
+  </data>
 </root>

@@ -887,4 +887,40 @@
   <data name="PrinterImport_Picture_FileImages" xml:space="preserve">
     <value>Bilder</value>
   </data>
+  <data name="PrinterImport_Fit_Error_Size" xml:space="preserve">
+    <value>Ungültige Etikettengröße „{0}“: Breite × Höhe in mm, z. B. 100x150 (Breite {1} bis {2}, Höhe {3} bis {4}); nur die Breite, z. B. 62, bei Endlosmaterial.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Crop" xml:space="preserve">
+    <value>Ungültiger Ausschnitt „{0}“: auto (der bedruckte Teil), seite (die ganze Seite) oder x,y,breite,höhe in mm ab der oberen linken Ecke.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Rotate" xml:space="preserve">
+    <value>Ungültige Drehung „{0}“: möglich sind auto, 0, 90, 180 oder 270.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Margin" xml:space="preserve">
+    <value>Ungültiger Rand „{0}“: 0 bis 50 mm, und auf dem Etikett muss noch Platz für das Bild sein.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_MarginAlone" xml:space="preserve">
+    <value>Zu einem Rand gehört auch die Etikettengröße (Befehlszeile: --einpassen).</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Outside" xml:space="preserve">
+    <value>Der Ausschnitt liegt nicht auf Seite {0} ({1} × {2} mm).</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_NotPicture" xml:space="preserve">
+    <value>Etikettengröße, Ausschnitt, Drehung und Rand gibt es nur beim Import eines PDF oder Bildes: „{0}“ ist keins von beiden.</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit" xml:space="preserve">
+    <value>Ausschnitt {0} × {1} mm zu {4} % auf ein Etikett {2} × {3} mm gesetzt</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_turned" xml:space="preserve">
+    <value>Um {0}° gedreht</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_trimmed" xml:space="preserve">
+    <value>Der Ausschnitt ist {0} mm größer als das Etikett: an den Kanten beschnitten, damit er seine Originalgröße behält</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_small" xml:space="preserve">
+    <value>Auf {0} % verkleinert: Bitte prüfen, ob sich die Barcodes noch lesen lassen</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_empty" xml:space="preserve">
+    <value>Die Seite ist leer</value>
+  </data>
 </root>

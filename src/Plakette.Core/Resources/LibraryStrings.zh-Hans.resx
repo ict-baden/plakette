@@ -214,7 +214,7 @@
     <value>用法：{0} compare &lt;a&gt; &lt;b&gt; [--image &lt;差异.png&gt;] [--report &lt;报告.md&gt;] [--json]</value>
   </data>
   <data name="Library_Cli_UsageImport" xml:space="preserve">
-    <value>用法：{0} import &lt;文件|文件夹&gt; [&lt;目标&gt;] [--output …] [--dpi 203|300|600] [--label &lt;n&gt;] [--recursive] [--overwrite] [--library &lt;文件夹&gt;] [--details|--report] [--json]</value>
+    <value>用法：{0} import &lt;文件|文件夹&gt; [&lt;目标&gt;] [--output …] [--dpi 203|300|600] [--label &lt;n&gt;] [--fit 100x150 [--margin &lt;mm&gt;]] [--crop auto|page|x,y,w,h] [--rotate auto|0|90|180|270] [--recursive] [--overwrite] [--library &lt;文件夹&gt;] [--details|--report] [--json]</value>
   </data>
   <data name="Library_Cli_UsageLibrary" xml:space="preserve">
     <value>用法：{0} library &lt;命令&gt; [参数] [--library &lt;文件夹&gt;] [--json] – 命令：init、list、search、info、add、checkout、checkin、discard、unlock、approve、revoke、history、diff、rollback、get、tags、describe、move、delete、trash、restore、purge、test</value>
@@ -922,5 +922,8 @@ remove &lt;对象或变量&gt; – 删除
   </data>
   <data name="Library_Cli_BatchSummarySkipped" xml:space="preserve">
     <value>已转换 {0} 个文件，{1} 个因已存在而跳过，{2} 个失败。</value>
+  </data>
+  <data name="Library_Cli_FitNeedsFile" xml:space="preserve">
+    <value>标签尺寸、区域、旋转和边距只适用于单个 PDF 或图像；“{0}”是文件夹，处理文件夹时会跳过 PDF 和图像。</value>
   </data>
 </root>

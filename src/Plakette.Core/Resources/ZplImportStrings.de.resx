@@ -343,10 +343,12 @@
   {0} importieren &lt;datei&gt; [--ausgabe ZIEL.plakette] [--dpi 203|300|600] [--etikett N] [--bericht] [--ueberschreiben]
       Wandelt eine Datei eines anderen Formats (eingebaut: ZPL .zpl/.prn/.txt, EPL2 .epl, CPCL .cpcl, TSPL .tspl, DPL .dpl, SBPL .sbpl, cab JScript .jscript, Brother QL/P-touch .bin, Bilder .png/.jpg/.bmp/.gif/.tif/.webp/.pdf) in ein Etikett um und listet, was angenähert
       oder nicht übernommen wurde (--bericht: jeden Eintrag). Ohne --ausgabe entsteht das Etikett neben der Datei.
+      PDF und Bilder auf eine Etikettengröße: --einpassen 100x150 (bei Endlosmaterial nur die Breite), --ausschnitt auto|seite|x,y,breite,höhe in mm,
+      --drehen auto|0|90|180|270, --rand MM. Verkleinert wird der Ausschnitt nur, wenn er nicht passt, vergrößert nie.
   {0} mitschneiden [--port {1}] [--netz] [--ausgabe DATEI.zpl] [--weiterleiten HOST:PORT [--absender IP,…]] [--anzahl N] [--importieren] [--dpi 203|300|600]
       Nimmt Druckdaten wie ein Netzwerkdrucker entgegen (ohne --netz nur von diesem Rechner), schreibt sie in eine Datei und
       gibt sie mit --weiterleiten unverändert an den Drucker weiter. --importieren wandelt den Mitschnitt in ein Etikett um.
-  Englisch: import … (--output, --label, --report, --overwrite), capture … (--network, --forward, --count, --import).</value>
+  Englisch: import … (--output, --label, --fit, --crop, --rotate, --margin, --report, --overwrite), capture … (--network, --forward, --count, --import).</value>
   </data>
   <data name="ZplImport_Cli_Imported" xml:space="preserve">
     <value>{0} → {1}: {2} Etikett(en), {3} übernommen, {4} angenähert, {5} nicht übernommen</value>

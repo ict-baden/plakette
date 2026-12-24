@@ -68,7 +68,8 @@ are not sure about.
 
 1. `plakette_status` – what is allowed (operator mode, `ai.*` settings, folders for writing).
 2. Get a document ID: `label_new` (size or `stockId` from `stock_search`, optionally `printerId` from `printer_list`),
-   `label_open` (`.plakette`), `label_import` (printer code: ZPL `.zpl`, EPL2 `.epl`, CPCL `.cpcl`, TSPL `.tspl`, DPL `.dpl`, SBPL `.sbpl`, cab JScript `.jscript`, also `.prn`/`.txt`; Brother raster data `.bin`; images) or
+   `label_open` (`.plakette`), `label_import` (printer code: ZPL `.zpl`, EPL2 `.epl`, CPCL `.cpcl`, TSPL `.tspl`, DPL `.dpl`, SBPL `.sbpl`, cab JScript `.jscript`, also `.prn`/`.txt`; Brother raster data `.bin`; images and PDF –
+   a parcel label on an A4 page: `fit: "100x150"`, the size of the loaded labels, then read the scale in the report) or
    `library_open` (read-only template; find it with `library_list`). Keep the ID (`doc_…`).
 3. `label_get` with view `outline` – items with IDs, positions and bounds in mm. Other views: `items` (with `itemIds`),
    `setup`, `data`, `assets`, `full`. Long results come in pages: pass `nextCursor` as `cursor`.
@@ -178,7 +179,7 @@ with `status`, `messages` (fixed `code`) and `result`:
 - `check <file.plakette> --json` – data and label check (`--var Name=Value`, `--strict`);
 - `render <file.plakette> <image.png>` – the print image (1 bit) to look at;
 - `convert <file.plakette> <output> [--printer-language epl2|tspl|jscript|…] --json` – printer code into a file;
-- `import <file> <target.plakette> --json` – printer code (ZPL, EPL2, CPCL, TSPL, DPL, SBPL, cab JScript), Brother raster data or images to `.plakette` (`--report`);
+- `import <file> <target.plakette> --json` – printer code (ZPL, EPL2, CPCL, TSPL, DPL, SBPL, cab JScript), Brother raster data, PDF or images to `.plakette` (`--report`; PDF and images onto a label size: `--fit 100x150`);
 - `library list|search|history|get … --json` – template library (read; never approve, roll back or delete);
 - `export <file> <output.pdf|.png|.svg>` – PDF, PNG or SVG; no JSON output: exit code 0 and the message on stdout
   show success.

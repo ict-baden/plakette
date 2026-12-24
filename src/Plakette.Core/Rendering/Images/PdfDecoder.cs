@@ -12,7 +12,7 @@ namespace Plakette.Core.Rendering.Images;
 /// threadsicher: alle Aufrufe laufen unter einer Sperre. Formulare und JavaScript der PDF werden nie ausgeführt (PDFium
 /// ohne Formularumgebung).
 /// </summary>
-internal static class PdfDecoder
+internal static partial class PdfDecoder
 {
     private static readonly Lock s_gate = new();
     private static bool s_initialized;
@@ -151,7 +151,7 @@ internal static class PdfDecoder
     }
 
     /// <summary>Die verwendeten Funktionen von PDFium (fpdfview.h).</summary>
-    private static class Native
+    private static partial class Native
     {
         private const string Library = "pdfium";
         public const uint ErrorPassword = 4;

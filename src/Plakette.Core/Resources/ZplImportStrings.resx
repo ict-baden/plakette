@@ -343,10 +343,12 @@
   {0} import &lt;file&gt; [--output TARGET.plakette] [--dpi 203|300|600] [--label N] [--report] [--overwrite]
       Converts a file of another format (built in: ZPL .zpl/.prn/.txt, EPL2 .epl, CPCL .cpcl, TSPL .tspl, DPL .dpl, SBPL .sbpl, cab JScript .jscript, Brother QL/P-touch .bin, images .png/.jpg/.bmp/.gif/.tif/.webp/.pdf) into a label and lists what was approximated or not taken
       (--report: every entry). Without --output the label is written next to the file.
+      PDF and images on a label size: --fit 100x150 (only the width for continuous media), --crop auto|page|x,y,width,height in mm,
+      --rotate auto|0|90|180|270, --margin MM. The section is reduced only if it does not fit, and never enlarged.
   {0} capture [--port {1}] [--network] [--output FILE.zpl] [--forward HOST:PORT [--senders IP,…]] [--count N] [--import] [--dpi 203|300|600]
       Receives print data like a network printer (only from this computer unless --network), writes them to a file and, with
       --forward, passes them on unchanged to the printer. --import converts the capture into a label.
-  German: importieren … (--ausgabe, --etikett, --bericht, --ueberschreiben), mitschneiden … (--netz, --weiterleiten, --anzahl, --importieren).</value>
+  German: importieren … (--ausgabe, --etikett, --einpassen, --ausschnitt, --drehen, --rand, --bericht, --ueberschreiben), mitschneiden … (--netz, --weiterleiten, --anzahl, --importieren).</value>
   </data>
   <data name="ZplImport_Cli_Imported" xml:space="preserve">
     <value>{0} → {1}: {2} label(s), {3} taken, {4} approximated, {5} not taken</value>

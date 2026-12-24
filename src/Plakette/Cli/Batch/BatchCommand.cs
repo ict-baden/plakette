@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using Plakette.Core.Extensibility;
 using Plakette.Core.Format;
+using Plakette.Core.Import.Raster;
 using Plakette.Core.Library;
 using Plakette.Core.Model;
 using Plakette.Core.Resources;
@@ -18,7 +19,8 @@ namespace Plakette.Cli.Batch;
 /// <remarks>
 /// Zusammenführung B12/B14: <c>importieren</c> gibt es nur hier, mit den Optionen beider Bausteine – Ziel als Argument oder
 /// <c>--ausgabe</c>, <c>--dpi</c> und <c>--etikett</c> für den ZPL-Import (Einstellungen des Importers), <c>--bericht</c>
-/// gleich <c>--details</c>, Ordner, Bibliothek und <c>--json</c>. Der Mitschnitt (<c>mitschneiden --importieren</c>) ruft es auf.
+/// gleich <c>--details</c>, Ordner, Bibliothek und <c>--json</c>; <c>--einpassen</c>, <c>--ausschnitt</c>, <c>--drehen</c> und
+/// <c>--rand</c> bringen ein PDF oder Bild auf eine Etikettengröße. Der Mitschnitt (<c>mitschneiden --importieren</c>) ruft es auf.
 /// </remarks>
 internal static class BatchCommand
 {
@@ -33,6 +35,11 @@ internal static class BatchCommand
         new("output", true, false, "--ausgabe", "--output", "-o"),
         new("dpi", true, false, "--dpi"),
         new("label", true, false, "--etikett", "--label"),
+        // PDF und Bilder: auf die Etikettengröße bringen (PageFitOptions)
+        new(PageFitOptions.FitSetting, true, false, "--einpassen", "--fit"),
+        new(PageFitOptions.CropSetting, true, false, "--ausschnitt", "--crop"),
+        new(PageFitOptions.RotateSetting, true, false, "--drehen", "--rotate"),
+        new(PageFitOptions.MarginSetting, true, false, "--rand", "--margin"),
     ];
 
     private static readonly CliOption[] MigrateOptions =
@@ -66,6 +73,8 @@ internal static class BatchCommand
         var settings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (parsed.Value("dpi") is { } dpi) settings[Core.Import.Zpl.ZplImporter.DpiSetting] = dpi.Trim();
         if (parsed.Value("label") is { } label) settings[Core.Import.Zpl.ZplImporter.LabelSetting] = label.Trim();
+        foreach (var key in PageFitOptions.Settings)
+            if (parsed.Value(key) is { } value) settings[key] = value.Trim();
         var options = new ImportOptions { Secrets = context.Secrets(), Settings = settings };
         TemplateLibrary? library = null;
         if (parsed.Value("library") is { } libraryPath)
@@ -86,6 +95,13 @@ internal static class BatchCommand
         if (!Directory.Exists(source))
         {
             response.Error(CliCodes.FileMissing, string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_SourceMissing, source));
+            return response.Finish(CommandLine.ExitError);
+        }
+
+        // Ein Ordner lässt Bilder und PDF aus: Größe und Ausschnitt hätten keine Wirkung
+        if (PageFitOptions.IsRequested(options))
+        {
+            response.Error(CliCodes.ImportFailed, string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_FitNeedsFile, source));
             return response.Finish(CommandLine.ExitError);
         }
 

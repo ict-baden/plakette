@@ -346,10 +346,12 @@
   {0} import &lt;fichier&gt; [--output CIBLE.plakette] [--dpi 203|300|600] [--label N] [--report] [--overwrite]
       Convertit un fichier d’un autre format (intégré : ZPL .zpl/.prn/.txt, EPL2 .epl, CPCL .cpcl, TSPL .tspl, DPL .dpl, SBPL .sbpl, cab JScript .jscript, Brother QL/P-touch .bin, images .png/.jpg/.bmp/.gif/.tif/.webp/.pdf) en étiquette et liste ce qui a été approché ou non
       repris (--report : chaque entrée). Sans --output, l’étiquette est créée à côté du fichier.
+      PDF et images à la taille d’une étiquette : --fit 100x150 (seulement la largeur pour un support continu), --crop auto|page|x,y,largeur,hauteur en mm,
+      --rotate auto|0|90|180|270, --margin MM. La zone n’est réduite que si elle ne tient pas, et jamais agrandie.
   {0} capture [--port {1}] [--network] [--output FICHIER.zpl] [--forward HÔTE:PORT [--senders IP,…]] [--count N] [--import] [--dpi 203|300|600]
       Reçoit des données d’impression comme une imprimante réseau (sans --network uniquement depuis cet ordinateur), les écrit
       dans un fichier et, avec --forward, les transmet sans modification à l’imprimante. --import convertit la capture en étiquette.
-  Allemand : importieren … (--ausgabe, --etikett, --bericht, --ueberschreiben), mitschneiden … (--netz, --weiterleiten, --anzahl, --importieren).</value>
+  Allemand : importieren … (--ausgabe, --etikett, --einpassen, --ausschnitt, --drehen, --rand, --bericht, --ueberschreiben), mitschneiden … (--netz, --weiterleiten, --anzahl, --importieren).</value>
   </data>
   <data name="ZplImport_Cli_Imported" xml:space="preserve">
     <value>{0} → {1} : {2} étiquette(s), {3} repris, {4} approchés, {5} non repris</value>

@@ -214,7 +214,7 @@ Codes de sortie : 0 terminé · 1 partiel (certains fichiers en échec) · 2 tro
     <value>Utilisation : {0} compare &lt;a&gt; &lt;b&gt; [--image &lt;différence.png&gt;] [--report &lt;rapport.md&gt;] [--json]</value>
   </data>
   <data name="Library_Cli_UsageImport" xml:space="preserve">
-    <value>Utilisation : {0} import &lt;fichier|dossier&gt; [&lt;cible&gt;] [--output …] [--dpi 203|300|600] [--label &lt;n&gt;] [--recursive] [--overwrite] [--library &lt;dossier&gt;] [--details|--report] [--json]</value>
+    <value>Utilisation : {0} import &lt;fichier|dossier&gt; [&lt;cible&gt;] [--output …] [--dpi 203|300|600] [--label &lt;n&gt;] [--fit 100x150 [--margin &lt;mm&gt;]] [--crop auto|page|x,y,w,h] [--rotate auto|0|90|180|270] [--recursive] [--overwrite] [--library &lt;dossier&gt;] [--details|--report] [--json]</value>
   </data>
   <data name="Library_Cli_UsageLibrary" xml:space="preserve">
     <value>Utilisation : {0} library &lt;commande&gt; [arguments] [--library &lt;dossier&gt;] [--json] – commandes : init, list, search, info, add, checkout, checkin, discard, unlock, approve, revoke, history, diff, rollback, get, tags, describe, move, delete, trash, restore, purge, test</value>
@@ -922,5 +922,8 @@ Les objets sont trouvés par nom ou ID. Ctrl+Z annule chaque modification.</valu
   </data>
   <data name="Library_Cli_BatchSummarySkipped" xml:space="preserve">
     <value>{0} fichier(s) converti(s), {1} ignoré(s) car déjà présents, {2} en échec.</value>
+  </data>
+  <data name="Library_Cli_FitNeedsFile" xml:space="preserve">
+    <value>La taille de l’étiquette, la zone, la rotation et la marge s’appliquent à un seul PDF ou à une seule image ; « {0} » est un dossier, et les dossiers ignorent les PDF et les images.</value>
   </data>
 </root>

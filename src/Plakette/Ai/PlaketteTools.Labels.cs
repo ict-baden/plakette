@@ -6,6 +6,7 @@ using Plakette.Core.Automation;
 using Plakette.Core.Catalog;
 using Plakette.Core.Extensibility;
 using Plakette.Core.Format;
+using Plakette.Core.Import.Raster;
 using Plakette.Core.Model;
 using Plakette.Core.Printing;
 using Plakette.Core.Printing.Languages;
@@ -38,8 +39,8 @@ internal sealed partial class PlaketteTools
             null, readOnly: true, destructive: false, idempotent: false, openWorld: false), LabelOpenAsync));
 
         tools.Add(Define(Describe("label_import", "Import label",
-            "Imports a label from printer code (ZPL .zpl; EPL2 .epl; CPCL .cpcl; TSPL .tspl; DPL .dpl; SBPL .sbpl; cab JScript .jscript; also .prn and .txt, recognized by content), from Brother QL/P-touch raster data (.bin), from an image (PNG, JPEG, BMP, GIF, TIFF, WebP, PDF: a new label of its size) or from a format of an installed import module and returns a document ID, the import report (what was taken over, approximated or is missing) and the outline. Password-protected files are opened only with a password Plakette already knows; there is no password argument. If the result would be longer than 40 000 characters, outline is null and outlineTooLarge is true: read the outline with label_get (view outline, in pages with cursor). Then a long report is shortened (truncated: true, reportTotal).",
-            """{"type": "object", "properties": {"path": {"type": "string", "description": "Path of the file to import."}, "format": {"type": "string", "enum": ["auto", "zpl", "epl2", "cpcl", "tspl", "dpl", "sbpl", "jscript", "brotherRaster", "image"], "description": "Expected format (default auto: chosen from the file)."}}, "required": ["path"], "additionalProperties": false}""",
+            "Imports a label from printer code (ZPL .zpl; EPL2 .epl; CPCL .cpcl; TSPL .tspl; DPL .dpl; SBPL .sbpl; cab JScript .jscript; also .prn and .txt, recognized by content), from Brother QL/P-touch raster data (.bin), from an image (PNG, JPEG, BMP, GIF, TIFF, WebP, PDF: a new label of its size, or fitted to a label size with fit) or from a format of an installed import module and returns a document ID, the import report (what was taken over, approximated or is missing) and the outline. Password-protected files are opened only with a password Plakette already knows; there is no password argument. If the result would be longer than 40 000 characters, outline is null and outlineTooLarge is true: read the outline with label_get (view outline, in pages with cursor). Then a long report is shortened (truncated: true, reportTotal).",
+            """{"type": "object", "properties": {"path": {"type": "string", "description": "Path of the file to import."}, "format": {"type": "string", "enum": ["auto", "zpl", "epl2", "cpcl", "tspl", "dpl", "sbpl", "jscript", "brotherRaster", "image"], "description": "Expected format (default auto: chosen from the file)."}, "fit": {"type": "string", "description": "PDF and images only: label size in mm the page is put on, e.g. \"100x150\"; only the width, e.g. \"62\", for continuous media (the length follows the content). Never enlarged; reduced only if it does not fit. Use the loaded labels of the printer (printer_list)."}, "crop": {"type": "string", "description": "PDF and images only: part of the page to use: \"auto\" (the printed part of each page, default with fit), \"page\" (the whole page) or \"x,y,width,height\" in mm from the top left corner, the same on every page."}, "rotate": {"type": "string", "enum": ["auto", "0", "90", "180", "270"], "description": "PDF and images only: clockwise rotation (default auto: 90 only if the section then has to be reduced less)."}, "margin": {"type": "number", "minimum": 0, "maximum": 50, "description": "With fit: free margin in mm on every side (default: 2 only when the section has to be reduced)."}}, "required": ["path"], "additionalProperties": false}""",
             null, readOnly: true, destructive: false, idempotent: false, openWorld: false), LabelImportAsync));
 
         tools.Add(Define(Describe("label_get", "Get label",
@@ -197,14 +198,19 @@ internal sealed partial class PlaketteTools
     }
 
     /// <summary>Importiert eine geprüfte Datei mit dem passenden Modul; der Ordner relativer Pfade ist der der Datei.</summary>
-    private ImportResult Import(string full, ToolCall call, string? expectedImporter)
+    /// <param name="full">Der geprüfte Pfad.</param>
+    /// <param name="call">Der Aufruf.</param>
+    /// <param name="expectedImporter">Kennung des erwarteten Importers; null = egal.</param>
+    /// <param name="settings">Einstellungen des Importers (Größe und Ausschnitt bei PDF und Bildern); null = keine.</param>
+    private ImportResult Import(string full, ToolCall call, string? expectedImporter, IReadOnlyDictionary<string, string>? settings = null)
     {
         var catalog = _env.Modules();
         if (!LabelImport.HasImporterFor(catalog, full))
             throw new AutomationException(AutomationCodes.ImportNoImporter,
                 string.Format(CultureInfo.CurrentCulture, Strings.Core_Import_NoImporter, Path.GetFileName(full)));
         // Geheime Werte eines Moduls nur aus der geschützten Ablage – nie als Argument (SEC-041)
-        var options = new ImportOptions { SourcePath = full, Secrets = _env.Secrets() };
+        var options = settings is null ? new ImportOptions { SourcePath = full, Secrets = _env.Secrets() }
+            : new ImportOptions { SourcePath = full, Secrets = _env.Secrets(), Settings = settings };
         ImportResult result;
         try
         {
@@ -347,10 +353,16 @@ internal sealed partial class PlaketteTools
         var path = call.Arguments.RequiredText("path");
         call.LoggedPath = path;
         var format = call.Arguments.Choice("format", ["auto", "zpl", "epl2", "cpcl", "tspl", "dpl", "sbpl", "jscript", "brotherRaster", "image"], "auto");
+        var fit = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in new[] { PageFitOptions.FitSetting, PageFitOptions.CropSetting })
+            if (call.Arguments.Text(key) is { } text) fit[key] = text;
+        if (call.Arguments.Has(PageFitOptions.RotateSetting)) fit[PageFitOptions.RotateSetting] = call.Arguments.Choice(PageFitOptions.RotateSetting, ["auto", "0", "90", "180", "270"]);
+        if (call.Arguments.Number(PageFitOptions.MarginSetting, 0, PageFitOptions.MaxMarginMm) is { } margin)
+            fit[PageFitOptions.MarginSetting] = margin.ToString(CultureInfo.InvariantCulture);
         var full = policy.PrepareRead(path, ModuleExtensions());
         call.LoggedPath = full;
         if (LabelFile.IsLabelPath(full)) throw ToolArguments.Error(AiStrings.Ai_Import_UseOpen, Path.GetFileName(full));
-        var result = Import(full, call, format == "auto" ? null : format);
+        var result = Import(full, call, format == "auto" ? null : format, fit.Count == 0 ? null : fit);
         RefuseDisabled(result.Document, full, policy.Settings);
         var entry = _workspace.Open(result.Document, WorkspaceOrigin.Import, full);
         call.LoggedDocument = entry.Id;

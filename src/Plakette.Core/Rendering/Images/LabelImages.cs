@@ -89,7 +89,7 @@ public static class LabelImages
         }
     }
 
-    private static ImageInfo InfoOf(DecodedImage image) =>
+    internal static ImageInfo InfoOf(DecodedImage image) =>
         new(image.Format, image.PixelWidth, image.PixelHeight, image.WidthMm, image.HeightMm, image.PageCount, image.IsVector);
 
     /// <summary>

@@ -346,10 +346,12 @@
   {0} import &lt;archivo&gt; [--output DESTINO.plakette] [--dpi 203|300|600] [--label N] [--report] [--overwrite]
       Convierte un archivo de otro formato (integrado: ZPL .zpl/.prn/.txt, EPL2 .epl, CPCL .cpcl, TSPL .tspl, DPL .dpl, SBPL .sbpl, cab JScript .jscript, Brother QL/P-touch .bin, imágenes .png/.jpg/.bmp/.gif/.tif/.webp/.pdf) en una etiqueta y lista lo aproximado o no adoptado
       (--report: cada entrada). Sin --output la etiqueta se crea junto al archivo.
+      PDF e imágenes al tamaño de una etiqueta: --fit 100x150 (solo el ancho con material continuo), --crop auto|page|x,y,ancho,alto en mm,
+      --rotate auto|0|90|180|270, --margin MM. El recorte solo se reduce si no cabe, y nunca se amplía.
   {0} capture [--port {1}] [--network] [--output ARCHIVO.zpl] [--forward HOST:PUERTO [--senders IP,…]] [--count N] [--import] [--dpi 203|300|600]
       Recibe datos de impresión como una impresora de red (sin --network solo desde este equipo), los escribe en un archivo y,
       con --forward, los reenvía sin cambios a la impresora. --import convierte la captura en una etiqueta.
-  Alemán: importieren … (--ausgabe, --etikett, --bericht, --ueberschreiben), mitschneiden … (--netz, --weiterleiten, --anzahl, --importieren).</value>
+  Alemán: importieren … (--ausgabe, --etikett, --einpassen, --ausschnitt, --drehen, --rand, --bericht, --ueberschreiben), mitschneiden … (--netz, --weiterleiten, --anzahl, --importieren).</value>
   </data>
   <data name="ZplImport_Cli_Imported" xml:space="preserve">
     <value>{0} → {1}: {2} etiqueta(s), {3} adoptados, {4} aproximados, {5} no adoptados</value>

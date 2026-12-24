@@ -889,4 +889,40 @@
   <data name="PrinterImport_Picture_FileImages" xml:space="preserve">
     <value>Images</value>
   </data>
+  <data name="PrinterImport_Fit_Error_Size" xml:space="preserve">
+    <value>Taille d’étiquette non valide « {0} » : largeur × hauteur en mm, par ex. 100x150 (largeur de {1} à {2}, hauteur de {3} à {4}) ; seulement la largeur, par ex. 62, pour un support continu.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Crop" xml:space="preserve">
+    <value>Zone non valide « {0} » : auto (la partie imprimée), page (la page entière) ou x,y,largeur,hauteur en mm depuis le coin supérieur gauche.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Rotate" xml:space="preserve">
+    <value>Rotation non valide « {0} » : les valeurs possibles sont auto, 0, 90, 180 ou 270.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Margin" xml:space="preserve">
+    <value>Marge non valide « {0} » : de 0 à 50 mm, et l’étiquette doit garder de la place pour l’image.</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_MarginAlone" xml:space="preserve">
+    <value>Une marge demande aussi la taille de l’étiquette (ligne de commande : --fit).</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_Outside" xml:space="preserve">
+    <value>La zone n’est pas sur la page {0} ({1} × {2} mm).</value>
+  </data>
+  <data name="PrinterImport_Fit_Error_NotPicture" xml:space="preserve">
+    <value>La taille de l’étiquette, la zone, la rotation et la marge ne s’indiquent que pour importer un PDF ou une image : « {0} » n’est ni l’un ni l’autre.</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit" xml:space="preserve">
+    <value>Zone de {0} × {1} mm à {4} % sur une étiquette de {2} × {3} mm</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_turned" xml:space="preserve">
+    <value>Tourné de {0}°</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_trimmed" xml:space="preserve">
+    <value>La zone dépasse l’étiquette de {0} mm : rognée sur les bords pour garder sa taille d’origine</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_small" xml:space="preserve">
+    <value>Réduit à {0} % : vérifiez que les codes-barres restent lisibles</value>
+  </data>
+  <data name="PrinterImport_Image_Report_fit_empty" xml:space="preserve">
+    <value>La page est vide</value>
+  </data>
 </root>

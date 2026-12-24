@@ -35,6 +35,9 @@ public static class ImageEditing
     /// <summary>Höchstens so viele Pixel hat das Ergebnis (16 Mio.).</summary>
     private const long MaxResultPixels = 16_000_000;
 
+    /// <summary>Pixel je Streifen beim Zuschneiden (etwa 16 MB).</summary>
+    private const int CropStripPixels = 4 * 1024 * 1024;
+
     /// <summary>
     /// Bearbeitet <paramref name="data"/>; mit <paramref name="maxSide"/> wird für eine schnelle Vorschau verkleinert.
     /// </summary>
@@ -82,6 +85,56 @@ public static class ImageEditing
         return WithResolution(png, dpi);
     }
 
+    /// <summary>
+    /// Schneidet <paramref name="pixels"/> aus einem Rasterbild und dreht den Ausschnitt um Vierteldrehungen im Uhrzeigersinn –
+    /// Pixel für Pixel, ohne Umrechnen. Ergebnis: ein PNG in Graustufen auf Weiß (gedruckt wird ohnehin schwarz-weiß) mit der
+    /// Auflösung <paramref name="mmPerPixelX"/> × <paramref name="mmPerPixelY"/> der Quelle.
+    /// </summary>
+    internal static byte[] Crop(RasterImage image, SKRectI pixels, int quarterTurns, double mmPerPixelX, double mmPerPixelY)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        pixels.Intersect(new SKRectI(0, 0, image.PixelWidth, image.PixelHeight));
+        if (pixels.Width <= 0 || pixels.Height <= 0) throw new ArgumentOutOfRangeException(nameof(pixels));
+        int turns = ((quarterTurns % 4) + 4) % 4;
+        var matrix = ImageDecoder.Orientation(turns switch
+        {
+            1 => SKEncodedOrigin.RightTop,
+            2 => SKEncodedOrigin.BottomRight,
+            3 => SKEncodedOrigin.LeftBottom,
+            _ => SKEncodedOrigin.TopLeft,
+        }, pixels.Width, pixels.Height);
+        int width = turns % 2 == 1 ? pixels.Height : pixels.Width, height = turns % 2 == 1 ? pixels.Width : pixels.Height;
+        using var gray = new SKBitmap(new SKImageInfo(width, height, SKColorType.Gray8, SKAlphaType.Opaque));
+        if (gray.GetPixels() == IntPtr.Zero) throw new InsufficientMemoryException(ImageLimits.TooManyPixels(width, height));
+        // In Streifen: Das ganze Bild in Farbe bräuchte noch einmal den vierfachen Speicher
+        int strip = Math.Clamp(CropStripPixels / width, 1, height);
+        using (var buffer = LabelRenderer.Allocate(width, strip, SKAlphaType.Opaque))
+        using (var canvas = new SKCanvas(buffer))
+        {
+            var target = gray.GetPixelSpan();
+            for (int top = 0; top < height; top += strip)
+            {
+                canvas.Clear(SKColors.White);
+                canvas.SetMatrix(matrix.PostConcat(SKMatrix.CreateTranslation(0, -top)));
+                canvas.DrawImage(image.Image, new SKRect(pixels.Left, pixels.Top, pixels.Right, pixels.Bottom), new SKRect(0, 0, pixels.Width, pixels.Height),
+                    new SKSamplingOptions(SKFilterMode.Nearest));
+                canvas.Flush();
+                var source = buffer.GetPixelSpan();
+                for (int y = 0; y < Math.Min(strip, height - top); y++)
+                {
+                    var from = source.Slice(y * buffer.RowBytes, width * 4);
+                    var to = target.Slice((top + y) * gray.RowBytes, width);
+                    for (int x = 0; x < width; x++) to[x] = (byte)MonochromeImage.Luminance(from[x * 4 + 2], from[x * 4 + 1], from[x * 4]);
+                }
+            }
+        }
+        gray.NotifyPixelsChanged();
+        using var result = SKImage.FromBitmap(gray);
+        using var encoded = result.Encode(SKEncodedImageFormat.Png, 100);
+        double dpiX = 25.4 / mmPerPixelX, dpiY = 25.4 / mmPerPixelY;
+        return turns % 2 == 1 ? WithResolution(encoded.ToArray(), dpiY, dpiX) : WithResolution(encoded.ToArray(), dpiX, dpiY);
+    }
+
     private static double Percent(double value) => double.IsFinite(value) ? Math.Clamp(value, 0, 95) : 0;
 
     /// <summary>Helligkeit, Kontrast, Graustufen, Umkehren je Pixel (auf nicht vormultiplizierten Farben).</summary>
@@ -122,16 +175,19 @@ public static class ImageEditing
         bitmap.NotifyPixelsChanged();
     }
 
-    /// <summary>Fügt dem PNG einen pHYs-Abschnitt (Pixel je Meter) nach dem Kopf hinzu.</summary>
-    internal static byte[] WithResolution(byte[] png, double dpi)
+    /// <summary>
+    /// Fügt dem PNG einen pHYs-Abschnitt (Pixel je Meter) nach dem Kopf hinzu; <paramref name="dpiY"/> nur, wenn die Auflösung
+    /// senkrecht eine andere ist.
+    /// </summary>
+    internal static byte[] WithResolution(byte[] png, double dpi, double? dpiY = null)
     {
-        if (!double.IsFinite(dpi) || dpi < 1 || png.Length < 33) return png;
-        uint perMeter = (uint)Math.Round(dpi / 0.0254);
+        double vertical = dpiY ?? dpi;
+        if (!double.IsFinite(dpi) || dpi < 1 || !double.IsFinite(vertical) || vertical < 1 || png.Length < 33) return png;
         var chunk = new byte[21];
         BinaryPrimitives.WriteInt32BigEndian(chunk, 9);
         "pHYs"u8.CopyTo(chunk.AsSpan(4));
-        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(8), perMeter);
-        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(12), perMeter);
+        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(8), (uint)Math.Round(dpi / 0.0254));
+        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(12), (uint)Math.Round(vertical / 0.0254));
         chunk[16] = 1;
         BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(17), Crc(chunk.AsSpan(4, 13)));
         // Signatur (8) + IHDR (4 Länge, 4 Typ, 13 Daten, 4 CRC) = 33
