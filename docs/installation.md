@@ -75,12 +75,14 @@ msiexec /i Plakette-1.7.0-x64.msi /qn
 msiexec /i Plakette-1.7.0-x64.msi /qn DESKTOPSHORTCUT=1 ASSOCIATEZPL=1 LANGUAGE=de UPDATECHECK=0 /l*v plakette.log
 ```
 
-Exit code 0 means installed, 3010 installed but a restart is pending. To uninstall silently, address the installed product rather than an MSI file: every build has its own product code, so `msiexec /x` with a newer download than the installed one fails with error 1605. Plakette's upgrade code stays the same for all versions, and Windows Installer finds the installed product by it:
+Exit code 0 means installed, 3010 installed but a restart is pending because a file was in use. Since 1.7.0 the MSI never restarts the computer by itself; add `/norestart` when you install or uninstall a version up to 1.6.0, otherwise `/qn` can restart Windows at once and without asking (exit code 1641).
+
+To uninstall silently, address the installed product rather than an MSI file: every build has its own product code, so `msiexec /x` with a newer download than the installed one fails with error 1605. Plakette's upgrade code stays the same for all versions, and Windows Installer finds the installed product by it:
 
 ```powershell
 $installer = New-Object -ComObject WindowsInstaller.Installer
 foreach ($product in $installer.RelatedProducts('{7F56A9FF-C112-4B33-9DB0-F54A8F2B410C}')) {
-    (Start-Process msiexec.exe "/x $product /qn" -Wait -PassThru).ExitCode    # 0 = removed
+    (Start-Process msiexec.exe "/x $product /qn /norestart" -Wait -PassThru).ExitCode    # 0 = removed, 3010 = removed, restart pending
 }
 ```
 
