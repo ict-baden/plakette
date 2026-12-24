@@ -395,7 +395,21 @@ Direct thermal, 203 dpi, USB; the data sheet names TSPL, EPL, ZPL and DPL. Plake
 | 21.3 | **Gap and calibration.** 10 labels 100 × 150 mm with 3 mm gap in TSPL; then with another gap. | Every label starts at the gap, no drift. | Note the calibration step (feed button) in `printers.md`. |
 | 21.4 | **Darkness and speed.** Darkness 0, 20, 30 and speed 2/4/6 ips in TSPL. | Lighter/darker as set; no smearing at 6 ips. | Adjust the darkness mapping (14.15). |
 
-**Pass:** 21.1 … 21.4 on the XP-DT426B.
+| 21.5 | **Office printer.** On a Mac or Linux computer connect a USB office printer without a queue (for example HP) and open *Printers*. | The printer is listed without a suggested language, *Set up* works only after choosing one. Do not set it up here, but in the system settings. | Write down the device URI from `lpinfo --include-schemes usb -v`. |
+
+**Pass:** 21.1 … 21.4 on the XP-DT426B, 21.5 with one office printer.
+
+## 22 · All labels of a file
+
+A PDF with five different pages, imported as labels (*Print › Label of the file › All labels of the file*, or `print --label all`).
+
+| # | Step | Expected | Fallback if it fails |
+|---|---|---|---|
+| 22.1 | **Network printer.** Print all labels with quantity 1, then with quantity 2. | Five (ten) labels in the order of the pages, no empty label in between, no pause that makes the printer feed back. | Write down where it stops and the message; print the labels one at a time. |
+| 22.2 | **Paper out in between.** Take the roll out so that only two labels print. | With the status query on, Plakette stops at the next label and says how many were sent. | Note what the printer reports (`status`). |
+| 22.3 | **Printer group** of two printers, the first switched off. | All labels come out of the second printer in the right order. | Print to the second printer directly. |
+
+**Pass:** 22.1 on one network printer, 22.2 and 22.3 where the printers are available.
 
 <p align="center"><sub>
 <a href="installation.md">Installation</a> · <a href="usage.md">Using the app</a> · <a href="command-line.md">Command line</a> · <a href="settings.md">Settings</a> · <a href="file-format.md">File format</a> · <a href="zpl-output.md">ZPL output</a> · <a href="how-it-works.md">How it works</a> · <a href="data-and-privacy.md">Data &amp; privacy</a> · <a href="limitations.md">Limitations</a> · <a href="development.md">Development</a><br>

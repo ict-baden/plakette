@@ -36,7 +36,7 @@ The page *History* shows the log as a tree by day; open an entry for its details
 
 On the page *History*, card *Open template*, ***Approve …*** signs the saved version of the open label (E-signature light): the dialog shows the template, its version (first 12 characters of the hash) and your login name; you enter the meaning of the signature (default *Approved for production*) and type your **login name** again. Plakette has no passwords of its own – the operating system's sign-in counts. The approval goes into the approval list (`freigaben.json` next to the log, or a file of your choice – for example on a share for all workstations) and into the log. ***Withdraw approval …*** needs a reason and the login name again.
 
-With the **approval lock** on, only approved versions print – in the app, on the command line, from hotfolders and through the print API. The version is the SHA-256 of the template as Plakette writes it, so any change – even moving one object – needs a new approval. With the **four-eyes principle**, whoever saved a version last cannot approve it.
+With the **approval lock** on, only approved versions print – in the app, on the command line, from hotfolders and through the print API. The version is the SHA-256 of the template as Plakette writes it, so any change – even moving one object – needs a new approval. An approval covers the whole file: if it holds several labels, each of them prints on its own or [together](usage.md#all-labels-of-a-file), as long as it is unchanged; settings for one job only (darkness, speed, print mode) change the label and are refused. With the **four-eyes principle**, whoever saved a version last cannot approve it.
 
 ### Signed approvals and file permissions
 
