@@ -282,7 +282,7 @@
     <value>输入文本……</value>
   </data>
   <data name="Canvas_Markers_Name" xml:space="preserve">
-    <value>对象名称</value>
+    <value>所有对象的名称</value>
   </data>
   <data name="Canvas_Markers_PrinterElement" xml:space="preserve">
     <value>打印机元素或图形</value>

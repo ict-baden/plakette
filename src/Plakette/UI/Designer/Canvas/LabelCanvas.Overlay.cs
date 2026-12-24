@@ -136,10 +136,6 @@ internal sealed partial class LabelCanvas
         var lockedPen = new Pen(SelectionBrush, 1.5, new DashStyle([2, 2], 0));
         var groupPen = new Pen(SelectionBrush, 1, new DashStyle([5, 3], 0));
         var selected = new List<Rect>();
-        // UX-002: bei sehr vielen Objekten Namen nur an der Auswahl und Marker nur an den ersten gewählten Objekten –
-        // 2.000 Beschriftungen je Bild kosteten Sekunden und verdecken das Etikett ohnehin
-        bool many = analysis.Items.Count > ManyItems;
-        int decorated = 0;
         foreach (var info in analysis.Items)
         {
             var rect = ToScreen(info.BoundsMm).Inflate(1.5);
@@ -160,9 +156,10 @@ internal sealed partial class LabelCanvas
                 context.DrawRectangle(null, info.IsGroup ? groupPen : session.IsLocked(info.Item) ? lockedPen : selectionPen, info.IsGroup ? rect.Inflate(2) : rect);
                 selected.Add(rect);
             }
-            if (view.ShowNames && info.Depth == 0 && (!many || isSelected && decorated++ < MaxDecorated)) DrawName(context, session.DisplayName(info.Item), rect.TopLeft);
             if (view.ShowLocked && info.Depth == 0 && session.IsLocked(info.Item) && !isSelected) DrawMarkers(context, info, rect, lockedOnly: true);
         }
+        // Nach allen Rahmen, damit keiner durch einen Namen läuft
+        foreach (var info in NamedItems()) DrawName(context, session.DisplayName(info.Item), ToScreen(info.BoundsMm).Inflate(1.5).TopLeft);
         // Gemeinsamer Rahmen der Mehrfachauswahl (UI-523)
         if (selected.Count > 1)
         {
@@ -210,6 +207,22 @@ internal sealed partial class LabelCanvas
         }
     }
 
+    /// <summary>
+    /// An welchen Objekten der Name steht: am gewählten und an dem unter der Maus immer, an allen anderen nur mit dem
+    /// Objektmarker dafür – sonst verdecken die Namen das Etikett. UX-002: bei sehr vielen Objekten auch dann nur an der
+    /// Auswahl (2.000 Beschriftungen je Bild kosteten Sekunden) und höchstens an <see cref="MaxDecorated"/> gewählten.
+    /// </summary>
+    internal IEnumerable<ItemInfo> NamedItems()
+    {
+        if (_session is not { } session) yield break;
+        var items = session.Analysis.Items;
+        bool all = session.State.View.ShowNames && items.Count <= ManyItems;
+        int selected = 0;
+        foreach (var info in items)
+            if (all && info.Depth == 0 || session.IsSelected(info.Item) && selected++ < MaxDecorated || _mode == Mode.None && ReferenceEquals(info.Item, _hover))
+                yield return info;
+    }
+
     /// <summary>Rotes Fehlerzeichen (Kreis mit „!“) an der Ecke des Objekts.</summary>
     private void DrawErrorBadge(DrawingContext context, Point at)
     {
@@ -240,7 +253,7 @@ internal sealed partial class LabelCanvas
         }
     }
 
-    /// <summary>Ab so vielen Objekten zeigt die Fläche Namen nur an der Auswahl (UX-002).</summary>
+    /// <summary>Ab so vielen Objekten zeigt die Fläche Namen auch mit dem Objektmarker nur an der Auswahl (UX-002).</summary>
     internal const int ManyItems = 500;
 
     /// <summary>Höchstens so viele gewählte Objekte bekommen Namen und Marker (UX-002).</summary>

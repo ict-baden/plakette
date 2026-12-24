@@ -279,7 +279,7 @@
     <value>Type text …</value>
   </data>
   <data name="Canvas_Markers_Name" xml:space="preserve">
-    <value>Object name</value>
+    <value>Names of all objects</value>
   </data>
   <data name="Canvas_Markers_PrinterElement" xml:space="preserve">
     <value>Printer element or graphic</value>

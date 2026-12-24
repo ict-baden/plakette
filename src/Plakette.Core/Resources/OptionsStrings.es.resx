@@ -80,7 +80,7 @@
     <value>Los puntos de la cuadrícula pueden tener otra distancia vertical (0,1 a 20 mm).</value>
   </data>
   <data name="Options_Desc_Markers" xml:space="preserve">
-    <value>Pequeñas indicaciones en la superficie de diseño; nunca se imprimen.</value>
+    <value>Pequeñas indicaciones en la superficie de diseño; nunca se imprimen. El nombre siempre aparece en el objeto seleccionado y en el que está bajo el ratón.</value>
   </data>
   <data name="Options_Desc_NewLabel" xml:space="preserve">
     <value>Tamaño y resolución para Nuevo (Ctrl+N); la página Inicio recuerda el último tamaño creado.</value>
@@ -320,7 +320,7 @@
     <value>Marcador: bloqueado</value>
   </data>
   <data name="Options_Field_ShowNameMarker" xml:space="preserve">
-    <value>Marcador: nombre del objeto</value>
+    <value>Marcador: nombres de todos los objetos</value>
   </data>
   <data name="Options_Field_ShowPrinterElementMarker" xml:space="preserve">
     <value>Marcador: elemento de impresora</value>
@@ -745,7 +745,7 @@ La página Acerca de muestra la versión, las licencias y los módulos cargados.
     <value>Bloqueado</value>
   </data>
   <data name="Options_Marker_Name" xml:space="preserve">
-    <value>Nombre</value>
+    <value>Todos los nombres</value>
   </data>
   <data name="Options_Marker_PrinterElement" xml:space="preserve">
     <value>Elemento de impresora</value>

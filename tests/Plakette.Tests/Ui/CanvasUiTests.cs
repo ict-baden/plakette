@@ -461,6 +461,63 @@ public sealed class CanvasUiTests
     private static string PositionTextPrefix() => "X ";
 
     [Fact]
+    public void Namen_stehen_nur_an_Auswahl_und_Maus_oder_mit_dem_Marker_an_allen() => Run((state, window, page) =>
+    {
+        string[] Named() => page.Canvas.NamedItems().Select(i => page.Session.DisplayName(i.Item)).Order().ToArray();
+        var a = Box(page, 10, 10);
+        var b = Box(page, 50, 10);
+        var c = Box(page, 10, 30);
+        page.Session.Edit(_ => { a.Name = "A"; b.Name = "B"; c.Name = "C"; });
+        page.Session.Select([]);
+        window.MouseMove(At(window, page, 90, 45));
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(state.View.ShowNames);
+        Assert.Empty(Named());
+
+        page.Session.Select([b.Id]);
+        Assert.Equal(["B"], Named());
+        window.MouseMove(At(window, page, 15, 35));
+        Assert.Equal(["B", "C"], Named());
+        window.MouseMove(At(window, page, 55, 15)); // die Maus über dem gewählten: einmal
+        Assert.Equal(["B"], Named());
+
+        // In einer Gruppe bekommt das gewählte Objekt seinen Namen, die übrigen nicht
+        window.MouseMove(At(window, page, 90, 45));
+        page.Session.Select([a.Id, b.Id]);
+        page.Session.GroupSelection();
+        page.Session.EnterGroup((GroupItem)page.Session.SingleItem!);
+        page.Session.Select([a.Id]);
+        Assert.Equal(["A"], Named());
+
+        // Mit dem Marker (Ansicht › Objektmarker) an allen der obersten Ebene
+        page.Session.Select([]);
+        state.View.ShowNames = true;
+        state.View.Notify();
+        Assert.True(state.Settings.ShowNameMarker);
+        Assert.Equal(2, Named().Length); // Gruppe und C
+        // Wer den Marker eingeschaltet hat oder ihn vorgegeben bekommt, behält ihn
+        state.UpdateSettings(s => s with { ShowNameMarker = false });
+        Assert.Empty(Named());
+    });
+
+    [Fact]
+    public void Beim_Demo_Etikett_verdeckt_kein_Name_das_Etikett() => UiSession.Run(() =>
+    {
+        using var state = AppState.OpenDemo(strict: false);
+        var window = new MainWindow(state) { Width = 1400, Height = 900 };
+        window.Show();
+        window.ShowPage("designer");
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            var page = (DesignerPage)window.PageFor("designer");
+            Assert.True(page.Session.Items.Count > 5);
+            Assert.Empty(page.Canvas.NamedItems());
+        }
+        finally { window.CloseDiscarding(); }
+    });
+
+    [Fact]
     public void Objektbaum_zeigt_Ebenen_Gruppen_und_Schalter_und_ordnet_per_Ziehen() => Run((state, window, page) =>
     {
         var a = Box(page, 10, 10);

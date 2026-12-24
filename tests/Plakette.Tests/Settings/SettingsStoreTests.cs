@@ -80,7 +80,7 @@ public sealed class SettingsStoreTests : IDisposable
         GridOffsetYMm = 0.5,
         SnapToObjects = false,
         RubberBand = RubberBandMode.Touching,
-        ShowNameMarker = false,
+        ShowNameMarker = true,
         ShowPrinterElementMarker = false,
         ShowDataSourceMarker = false,
         ShowCounterMarker = false,

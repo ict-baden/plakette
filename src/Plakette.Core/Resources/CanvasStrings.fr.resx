@@ -282,7 +282,7 @@
     <value>Saisissez le texte …</value>
   </data>
   <data name="Canvas_Markers_Name" xml:space="preserve">
-    <value>Nom de l’objet</value>
+    <value>Noms de tous les objets</value>
   </data>
   <data name="Canvas_Markers_PrinterElement" xml:space="preserve">
     <value>Élément d’imprimante ou graphique</value>

@@ -77,7 +77,7 @@
     <value>Grid points can have a different vertical distance (0.1 to 20 mm).</value>
   </data>
   <data name="Options_Desc_Markers" xml:space="preserve">
-    <value>Small hints on the design surface; they are never printed.</value>
+    <value>Small hints on the design surface; they are never printed. The name is always shown on the selected object and on the one under the mouse.</value>
   </data>
   <data name="Options_Desc_NewLabel" xml:space="preserve">
     <value>Size and resolution for New (Ctrl+N); the page Start remembers the last size it created.</value>
@@ -317,7 +317,7 @@
     <value>Marker: locked</value>
   </data>
   <data name="Options_Field_ShowNameMarker" xml:space="preserve">
-    <value>Marker: object name</value>
+    <value>Marker: names of all objects</value>
   </data>
   <data name="Options_Field_ShowPrinterElementMarker" xml:space="preserve">
     <value>Marker: printer element</value>
@@ -742,7 +742,7 @@ The page About shows version, licences and loaded modules. Technical support and
     <value>Locked</value>
   </data>
   <data name="Options_Marker_Name" xml:space="preserve">
-    <value>Name</value>
+    <value>All names</value>
   </data>
   <data name="Options_Marker_PrinterElement" xml:space="preserve">
     <value>Printer element</value>

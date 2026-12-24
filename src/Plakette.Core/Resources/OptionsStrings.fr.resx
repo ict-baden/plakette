@@ -80,7 +80,7 @@
     <value>Les points de la grille peuvent avoir un autre pas vertical (0,1 à 20 mm).</value>
   </data>
   <data name="Options_Desc_Markers" xml:space="preserve">
-    <value>Petites indications sur la surface de conception ; jamais imprimées.</value>
+    <value>Petites indications sur la surface de conception ; jamais imprimées. Le nom est toujours affiché sur l’objet sélectionné et sur celui sous la souris.</value>
   </data>
   <data name="Options_Desc_NewLabel" xml:space="preserve">
     <value>Taille et résolution pour Nouveau (Ctrl+N) ; la page Accueil mémorise la dernière taille créée.</value>
@@ -320,7 +320,7 @@
     <value>Repère : verrouillé</value>
   </data>
   <data name="Options_Field_ShowNameMarker" xml:space="preserve">
-    <value>Repère : nom de l’objet</value>
+    <value>Repère : noms de tous les objets</value>
   </data>
   <data name="Options_Field_ShowPrinterElementMarker" xml:space="preserve">
     <value>Repère : élément d’imprimante</value>
@@ -745,7 +745,7 @@ La page À propos indique la version, les licences et les modules chargés. L’
     <value>Verrouillé</value>
   </data>
   <data name="Options_Marker_Name" xml:space="preserve">
-    <value>Nom</value>
+    <value>Tous les noms</value>
   </data>
   <data name="Options_Marker_PrinterElement" xml:space="preserve">
     <value>Élément d’imprimante</value>

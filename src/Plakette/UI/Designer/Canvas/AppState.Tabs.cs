@@ -242,7 +242,7 @@ internal sealed class DesignerViewOptions
         }
     }
 
-    /// <summary>Objektmarker: Name des Objekts.</summary>
+    /// <summary>Objektmarker: Namen aller Objekte (am gewählten und an dem unter der Maus steht der Name immer).</summary>
     public bool ShowNames { get; set; }
 
     /// <summary>Objektmarker: Datenquelle (Platzhalter im Inhalt).</summary>

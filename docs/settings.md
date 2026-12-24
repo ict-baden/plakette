@@ -35,7 +35,7 @@ Changes apply and are saved **immediately**; there is no *Save* or *OK* button. 
 | | *New labels*: width, height, resolution | 100 × 50 mm, 203 dpi | `NewLabelWidthMm`, `NewLabelHeightMm`, `NewLabelDpi` |
 | | *Name prefix for new variables* | by kind | `VariablePrefix` |
 | *Designer* | *Selection frame* | objects completely inside | `RubberBand` |
-| | *Markers on objects* (name, printer element, data source, counter, locked, events) | all on | `ShowNameMarker`, `ShowPrinterElementMarker`, `ShowDataSourceMarker`, `ShowCounterMarker`, `ShowLockedMarker`, `ShowEventsMarker` |
+| | *Markers on objects* (all names, printer element, data source, counter, locked, events) | all on except *All names* | `ShowNameMarker`, `ShowPrinterElementMarker`, `ShowDataSourceMarker`, `ShowCounterMarker`, `ShowLockedMarker`, `ShowEventsMarker` |
 | | *Toolbox labels* | on | `ShowToolboxLabels` |
 | | *Printer fonts only* | off | `PrinterFontsOnly` |
 | *Printing* | *Printer for new labels* | none | `NewLabelPrinterId` |
@@ -126,7 +126,7 @@ New objects get their font, line and fill from here. With the defaults, a new ob
 ## Designer
 
 - ***Selection frame*** – a frame drawn on an empty area selects the objects *completely inside* it (default) or every object it *touches*.
-- ***Markers on objects*** – small hints on the work surface (name, printer element, data source, counter, locked, events); they are never printed. The view menu of the designer switches the same settings.
+- ***Markers on objects*** – small hints on the work surface (all names, printer element, data source, counter, locked, events); they are never printed. The name is always shown on the selected object and on the one under the mouse; *All names* (off by default) shows it on every object, which covers small labels. The view menu of the designer switches the same settings.
 - ***Toolbox labels*** – names of the tools next to their symbols.
 - ***Printer fonts only*** – the font choice offers only the fonts built into the printer; the same switch as *Show printer fonts only* in the font list.
 - ***Label check*** and ***ZPL view*** (`ShowLabelCheck` on, `ShowZplView` off) – whether the designer shows the [label check](usage.md#label-check) below and the [live ZPL view](usage.md#live-zpl-view) next to the work surface; the buttons *Check* and *ZPL* switch them and the choice is remembered.

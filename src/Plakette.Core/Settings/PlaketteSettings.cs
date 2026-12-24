@@ -191,8 +191,11 @@ public sealed record PlaketteSettings
     /// <summary>Auswahlrahmen: Objekte ganz eingeschlossen oder nur berührt.</summary>
     public RubberBandMode RubberBand { get; init; } = RubberBandMode.Enclosed;
 
-    /// <summary>Marker am Objekt: Name.</summary>
-    public bool ShowNameMarker { get; init; } = true;
+    /// <summary>
+    /// Marker am Objekt: Namen aller Objekte (bis 1.6.0 war das die Vorgabe; am gewählten und an dem unter der Maus steht der
+    /// Name immer).
+    /// </summary>
+    public bool ShowNameMarker { get; init; }
 
     /// <summary>Marker am Objekt: Druckerelement (statt Grafik).</summary>
     public bool ShowPrinterElementMarker { get; init; } = true;

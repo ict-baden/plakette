@@ -80,7 +80,7 @@
     <value>网格点的垂直间距可以不同（0.1 至 20 毫米）。</value>
   </data>
   <data name="Options_Desc_Markers" xml:space="preserve">
-    <value>设计区域上的小提示；从不打印。</value>
+    <value>设计区域上的小提示；从不打印。选中的对象和鼠标所指的对象始终显示名称。</value>
   </data>
   <data name="Options_Desc_NewLabel" xml:space="preserve">
     <value>“新建”（Ctrl+N）的尺寸和分辨率；“开始”页面会记住最近创建的尺寸。</value>
@@ -320,7 +320,7 @@
     <value>标记：已锁定</value>
   </data>
   <data name="Options_Field_ShowNameMarker" xml:space="preserve">
-    <value>标记：对象名称</value>
+    <value>标记：所有对象的名称</value>
   </data>
   <data name="Options_Field_ShowPrinterElementMarker" xml:space="preserve">
     <value>标记：打印机元素</value>
@@ -745,7 +745,7 @@ Plakette 以打印机的语言（默认 ZPL）直接发送打印数据：发送�
     <value>已锁定</value>
   </data>
   <data name="Options_Marker_Name" xml:space="preserve">
-    <value>名称</value>
+    <value>所有名称</value>
   </data>
   <data name="Options_Marker_PrinterElement" xml:space="preserve">
     <value>打印机元素</value>
