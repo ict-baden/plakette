@@ -78,7 +78,7 @@ public sealed record PlaketteSettings
 
     /// <summary>Systemschriften in der Schriftliste: wahlweise, immer ausblenden oder nie ausblenden (B5).</summary>
     public SystemFontsMode SystemFonts { get; init; } = SystemFontsMode.Optional;
-    /// <summary>Datei der globalen Variablen (B8); "" = Standard im gemeinsamen Programmdatenordner (<c>Data.GlobalVariableStore.DefaultPath</c>).</summary>
+    /// <summary>Datei der globalen Variablen (B8); "" = Standard (<c>Data.GlobalVariableStore.DefaultPath</c>).</summary>
     public string GlobalVariablesPath { get; init; } = "";
 
     // ===== B18 Optionen: alle weiteren Einstellungen (hinten angefügt; ohne Eintrag gilt das Verhalten von 0.1) =====

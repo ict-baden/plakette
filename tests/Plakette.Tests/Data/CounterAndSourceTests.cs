@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using Plakette.Core.Data;
 using Plakette.Core.Model;
+using Plakette.Tests.TestSupport;
 using static Plakette.Tests.Data.DataTestSupport;
 
 namespace Plakette.Tests.Data;
@@ -182,6 +183,36 @@ public sealed class CounterAndSourceTests
 
         var missing = Engine(Doc(new GlobalVariableReference { Name = "X" }), context: new DataContext { Globals = globals });
         Assert.Equal(["Variable „X“: Eine globale Variable „X“ gibt es nicht."], Messages(missing.Validate()));
+    }
+
+    [Fact]
+    public void Standardort_der_globalen_Variablen_je_System()
+    {
+        string shared = Path.Combine("/usr/share", "Plakette", "global-variables.json"), own = Path.Combine("/home/anna/.local/share/plakette", "global-variables.json");
+        string Default(bool windows, params string[] existing) =>
+            GlobalVariableStore.ResolveDefaultPath(windows, "/usr/share", "/home/anna/.local/share/plakette", existing.Contains);
+        Assert.Equal(own, Default(windows: false));
+        // Vom Administrator für eine frühere Version angelegt: gilt weiter
+        Assert.Equal(shared, Default(windows: false, shared));
+        Assert.Equal(shared, Default(windows: true));
+        Assert.Equal(shared, Default(windows: true, own));
+    }
+
+    [WindowsFact]
+    public void Unter_Windows_liegen_globale_Variablen_im_gemeinsamen_Programmdatenordner() =>
+        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Plakette", "global-variables.json"), GlobalVariableStore.DefaultPath);
+
+    [NotWindowsFact]
+    public void Unter_Linux_und_macOS_liegen_globale_Variablen_im_Datenordner_des_Benutzers()
+    {
+        if (File.Exists("/usr/share/Plakette/global-variables.json")) return;
+        Assert.Equal(Path.Combine(Core.Settings.AppPaths.DataDirectory, "global-variables.json"), GlobalVariableStore.DefaultPath);
+        // Lesen und Speichern in einem Datenordner, den es noch nicht gibt (nie in den echten Variablen des Benutzers)
+        using var temp = new TempFolder();
+        var store = new GlobalVariableStore(GlobalVariableStore.ResolveDefaultPath(windows: false, "/usr/share", temp.File("daten", "plakette"), File.Exists));
+        Assert.Empty(store.Load());
+        store.Save([new GlobalVariable { Name = "Serie", Kind = GlobalVariableKind.Counter, Value = "7" }]);
+        Assert.Equal("7", store.Load().Single().Value);
     }
 
     [Fact]

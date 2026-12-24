@@ -106,7 +106,7 @@ public sealed class GlobalVariableException(string message, Exception? inner = n
 
 /// <summary>
 /// Der Speicher der globalen Variablen (Kapitel 14 DA-293 … DA-296, IC-507/508): eine JSON-Datei (Standard
-/// <c>Plakette/global-variables.json</c> im gemeinsamen Programmdatenordner, Pfad einstellbar, auch auf einer Freigabe).
+/// <see cref="DefaultPath"/>, Pfad einstellbar, auch auf einer Freigabe).
 /// Jeder Zugriff sperrt die Datei für andere Prozesse (Lesen, Ändern, Schreiben in einem Schritt), damit zwei
 /// Druckaufträge nie dieselbe Nummer vergeben: Ein Auftrag reserviert die Werte vor dem Druck und gibt sie zurück, wenn
 /// der Druck scheitert und niemand weitergezählt hat.
@@ -140,10 +140,26 @@ public sealed class GlobalVariableStore
     /// <summary>Der Pfad der Datei.</summary>
     public string Path { get; }
 
-    /// <summary>Der Standardpfad: <c>Plakette/global-variables.json</c> im gemeinsamen Programmdatenordner.</summary>
+    private const string FileName = "global-variables.json";
+
+    /// <summary>
+    /// Der Standardpfad: unter Windows <c>Plakette/global-variables.json</c> im gemeinsamen Programmdatenordner, unter Linux und
+    /// macOS die Datei im Datenordner des Benutzers (<see cref="Settings.AppPaths.DataDirectory"/>). Mehrere Benutzer stellen
+    /// dort einen gemeinsamen Pfad ein.
+    /// </summary>
     public static string DefaultPath =>
-        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData, Environment.SpecialFolderOption.DoNotVerify),
-            "Plakette", "global-variables.json");
+        ResolveDefaultPath(OperatingSystem.IsWindows(), Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+            Settings.AppPaths.DataDirectory, File.Exists);
+
+    /// <summary>
+    /// Wählt den Standardpfad. Unter Linux und macOS ist der gemeinsame Ordner <c>/usr/share</c>, in dem nur der Administrator
+    /// schreiben darf; eine Datei, die er dort für frühere Versionen angelegt hat, gilt weiter.
+    /// </summary>
+    internal static string ResolveDefaultPath(bool windows, string commonDirectory, string dataDirectory, Func<string, bool> exists)
+    {
+        var common = System.IO.Path.Combine(commonDirectory, "Plakette", FileName);
+        return windows || exists(common) ? common : System.IO.Path.Combine(dataDirectory, FileName);
+    }
 
     /// <summary>Alle Variablen (Kopie); eine fehlende Datei ist ein leerer Speicher.</summary>
     /// <exception cref="GlobalVariableException">Datei gesperrt, unlesbar oder kaputt.</exception>
