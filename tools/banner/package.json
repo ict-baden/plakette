@@ -3,6 +3,6 @@
   "private": true,
   "description": "Rendert das README-Banner (der Rest kommt aus make-assets.ps1)",
   "dependencies": {
-    "playwright-core": "1.65.1"
+    "playwright-core": "1.66.1"
   }
 }
