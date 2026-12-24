@@ -116,7 +116,7 @@
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="ZXingCpp" Version="0.5.3" />
     <!-- Textformung (rechts nach links, Ligaturschriften) für die Grafikschrift, Version wie Avalonia.HarfBuzz 12.2.2 -->
-    <PackageReference Include="HarfBuzzSharp" Version="8.3.1.3" />
+    <PackageReference Include="HarfBuzzSharp" Version="8.3.1.5" />
   </ItemGroup>
 
   <!-- B7 Bilder: SVG (Svg.Skia, MIT, passend zu SkiaSharp 3.119), TIFF und Fax (LibTiff.Net, BSD-3-Clause), JPEG 2000
@@ -147,6 +147,7 @@
   <!-- B17 Druckwege und Hardware: serielle Schnittstellen (Waage, Scanner, serielle und Bluetooth-Drucker) unter allen
        Systemen (MIT, THIRD-PARTY-NOTICES.txt) -->
   <ItemGroup>
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.Linux" Version="8.3.1.5" />
     <PackageReference Include="System.IO.Ports" Version="10.0.16" />
   </ItemGroup>
 
