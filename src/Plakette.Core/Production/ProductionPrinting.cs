@@ -120,6 +120,8 @@ public static class Reprint
     private static Archived ArchivedLanguage(ProductionMonitor monitor, ProductionEvent original)
     {
         var document = original.TemplateHash is null ? null : monitor.Archive.LoadTemplate(original.TemplateHash);
+        // Die abgelegte Vorlage mit mehreren Etiketten: das gedruckte
+        if (original.Label is { } label && document is not null && label >= 1 && label <= document.Labels.Count) document = Printing.Jobs.JobPreparation.ForLabel(document, label - 1);
         var device = OriginalPrinter(original);
         string printerName = original.Printer ?? original.PrinterAddress ?? "";
         // C13: Das Protokoll nennt die Sprache der Daten (ab 0.3, einzelne Drucker): sie gilt, auch wenn der Drucker gelöscht

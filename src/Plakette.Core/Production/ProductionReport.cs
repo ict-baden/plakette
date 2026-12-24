@@ -156,9 +156,17 @@ public static class ProductionReport
         e.Id,
     ];
 
+    /// <summary>„Etikett 2“ beim Druck eines Etiketts einer Vorlage mit mehreren (<see cref="ProductionEvent.Label"/>), sonst null.</summary>
+    public static string? LabelName(ProductionEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return e.Label is { } number ? Format(JobStrings.Job_Page_LabelNumber, number) : null;
+    }
+
     private static string Details(ProductionEvent e)
     {
         var parts = new List<string>();
+        if (LabelName(e) is { } label) parts.Add(label);
         if (e.Reason is { Length: > 0 }) parts.Add(Format(ProductionStrings.Production_Describe_Reason, e.Reason));
         if (e.Comment is { Length: > 0 }) parts.Add(e.Comment);
         if (e.ReprintOf is { Length: > 0 }) parts.Add(Format(ProductionStrings.Production_Describe_ReprintOf, e.ReprintOf));

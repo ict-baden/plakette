@@ -238,12 +238,12 @@ public partial class PrintPage
         new(() => LabelAt(index), index, AllLabels ? LabelSequence.Title(document, index) : null, DataJob.PreviewContext(document, DataOptions()) with { Databases = _databaseJob }, prompts);
 
     /// <summary>
-    /// Die Datei zu einem einzelnen Etikett, wenn die Freigabesperre gilt (sie gibt Dateien frei); sonst null. Eine Kopie, denn der
-    /// Designer darf während des Drucks weiterarbeiten.
+    /// Die Datei zu einem einzelnen Etikett für Freigabesperre (sie gibt Dateien frei) und Druckprotokoll (es legt Dateien ab); sonst
+    /// null. Eine Kopie, denn der Designer darf während des Drucks weiterarbeiten.
     /// </summary>
-    private JobSource? ApprovalSource() =>
-        _labelIndex > 0 && Core.Production.ProductionMonitor.Current?.Settings.ApprovalLock == true
-            ? new JobSource(JobPreparation.Snapshot(State.Document, LabelFile.Serialize(State.Document)), _labelIndex) : null;
+    private JobSource? FileOfLabel() =>
+        _labelIndex > 0 && Core.Production.ProductionMonitor.Current?.Settings is { ApprovalLock: true } or { LogEnabled: true }
+            ? new JobSource(JobPreparation.Copy(State.Document), _labelIndex) : null;
 
     /// <summary>Alle Etiketten, vorbereitet; <paramref name="Content"/> nennt den Stand der Datei, aus dem sie stammen.</summary>
     private sealed record PreparedLabels(LabelSequence Sequence, LabelDocument File, IClock Clock, byte[] Content);

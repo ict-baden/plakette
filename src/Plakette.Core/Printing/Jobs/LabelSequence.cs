@@ -13,7 +13,8 @@ namespace Plakette.Core.Printing.Jobs;
 
 /// <summary>
 /// Woher das Etikett eines Auftrags stammt, wenn die Datei mehrere hat: Die Freigabesperre gibt ganze Dateien frei
-/// (<see cref="Production.ProductionMonitor.Check"/>), gedruckt und protokolliert wird das einzelne Etikett.
+/// (<see cref="Production.ProductionMonitor.Check"/>), und das Protokoll legt die ganze Datei einmal ab; gedruckt wird das einzelne
+/// Etikett.
 /// </summary>
 /// <param name="File">Die ganze Datei.</param>
 /// <param name="Index">Stelle des Etiketts in der Datei (0-basiert, <see cref="JobPreparation.ForLabel"/>).</param>
@@ -31,13 +32,19 @@ public sealed record LabelSequenceItem(string Title, PrintJob Job, DataJob Data,
 }
 
 /// <summary>
-/// Die Dateien, in die eine Folge schon geschrieben hat (<see cref="PrintJob.Files"/>): Ein weiteres Etikett hängt dort an, sonst
-/// ersetzte es das vorige; die erste Ausgabe ersetzt die Datei wie immer. Entschieden wird erst beim Schreiben, denn welches
-/// Mitglied einer Druckergruppe schreibt, steht vorher nicht fest. Nicht für mehrere Threads zugleich.
+/// Was sich die Aufträge einer Folge beim Senden teilen (<see cref="PrintJob.Sequence"/>). Nicht für mehrere Threads zugleich.
 /// </summary>
-public sealed class SequenceFiles
+/// <remarks>
+/// Die Dateien, in die sie schon geschrieben hat: Ein weiteres Etikett hängt dort an, sonst ersetzte es das vorige; die erste
+/// Ausgabe ersetzt die Datei wie immer. Entschieden wird erst beim Schreiben, denn welches Mitglied einer Druckergruppe schreibt,
+/// steht vorher nicht fest.
+/// </remarks>
+public sealed class SequenceState
 {
     private readonly Dictionary<string, PrinterLanguage> _written = new(SettingsStore.PathComparer);
+
+    /// <summary>Die gedruckte Datei für das Druckprotokoll: einmal geschrieben statt je Etikett.</summary>
+    internal Production.PrintedFile? Printed { get; set; }
 
     /// <summary>Steht in der Datei schon ein Etikett dieser Folge?</summary>
     /// <param name="address">Adresse des Datei-Druckers.</param>
@@ -158,7 +165,7 @@ public sealed class LabelSequence
     /// Warum sich die Etiketten nicht auf einmal drucken lassen (übersetzt); null = sie lassen sich. Bekommt eine Datei mehrere
     /// Etiketten, muss sie Rohdaten in einer Sprache enthalten: Ein PDF (Raster) ersetzte jedes Mal die Datei, und gemischte
     /// Sprachen druckt kein Drucker. Von einer Druckergruppe zählen die Mitglieder, die drucken, solange keines ausfällt; springt
-    /// ein anderes ein, prüft <see cref="SequenceFiles"/> beim Schreiben.
+    /// ein anderes ein, prüft <see cref="SequenceState"/> beim Schreiben.
     /// </summary>
     /// <param name="jobs">Je Etikett sein Drucker.</param>
     /// <param name="directory">Die eingerichteten Drucker (Mitglieder von Gruppen); null = die des Programms.</param>
@@ -167,9 +174,9 @@ public sealed class LabelSequence
         ArgumentNullException.ThrowIfNull(jobs);
         var files = new Dictionary<string, List<(PrinterDefinition Printer, PrinterLanguage Language)>>(SettingsStore.PathComparer);
         foreach (var (label, printer) in jobs)
-            foreach (var target in Receivers(printer, directory).Where(p => p.Kind == PrinterKind.File).DistinctBy(p => SequenceFiles.Key(p.Address), SettingsStore.PathComparer))
+            foreach (var target in Receivers(printer, directory).Where(p => p.Kind == PrinterKind.File).DistinctBy(p => SequenceState.Key(p.Address), SettingsStore.PathComparer))
             {
-                string key = SequenceFiles.Key(target.Address);
+                string key = SequenceState.Key(target.Address);
                 if (!files.TryGetValue(key, out var written)) files[key] = written = [];
                 written.Add((target, PrinterLanguages.Resolve(label, target)));
             }
@@ -264,7 +271,7 @@ public sealed class LabelSequence
 
     /// <summary>
     /// Sendet die Etiketten der Reihe nach mit <paramref name="print"/>, jedes an seinen Drucker, und schließt es danach ab. Eine
-    /// Datei, die schon ein Etikett der Folge enthält, bekommt die weiteren dahinter (<see cref="SequenceFiles"/>). Wirft nicht bei
+    /// Datei, die schon ein Etikett der Folge enthält, bekommt die weiteren dahinter (<see cref="SequenceState"/>). Wirft nicht bei
     /// Abbruch (steht im Ergebnis).
     /// </summary>
     /// <param name="print">Der Druckweg eines Auftrags (<see cref="IPrintService.PrintAsync"/>).</param>
@@ -274,7 +281,7 @@ public sealed class LabelSequence
     {
         ArgumentNullException.ThrowIfNull(print);
         var sent = new List<PrintResult>(_items.Count);
-        var files = new SequenceFiles();
+        var shared = new SequenceState();
         try
         {
             for (int i = 0; i < _items.Count; i++)
@@ -286,7 +293,7 @@ public sealed class LabelSequence
                 {
                     ct.ThrowIfCancellationRequested();
                     sending?.Invoke(i);
-                    result = await print(item.Job with { Files = files }, printer, ct).ConfigureAwait(false);
+                    result = await print(item.Job with { Sequence = shared }, printer, ct).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
                 {

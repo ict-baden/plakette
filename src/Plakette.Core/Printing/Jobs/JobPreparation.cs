@@ -129,11 +129,40 @@ public static class JobPreparation
     public static LabelDocument ApplyOverrides(LabelDocument document, PrinterOverrides? overrides)
     {
         ArgumentNullException.ThrowIfNull(document);
-        bool ignore = document.Setup.Printer?.IgnoreStoredSettings == true;
-        if (!ignore && (overrides is null || overrides.IsEmpty)) return document;
-        var copy = Snapshot(document, LabelFile.Serialize(document));
-        var setup = copy.Setup;
-        if (ignore)
+        if (!Changes(document.Setup, overrides)) return document;
+        var copy = Copy(document);
+        ApplyOverrides(copy.Setup, overrides);
+        return copy;
+    }
+
+    /// <summary>
+    /// Wie <see cref="ApplyOverrides(LabelDocument, PrinterOverrides?)"/> für jedes Etikett der Datei: Jedes einzelne daraus
+    /// (<see cref="ForLabel"/>) ist das, das mit diesen Einstellungen gedruckt wurde.
+    /// </summary>
+    internal static LabelDocument ApplyOverridesToAll(LabelDocument document, PrinterOverrides? overrides)
+    {
+        if (!(document.Labels ?? []).Any(l => l?.Setup is { } setup && Changes(setup, overrides))) return document;
+        var copy = Copy(document);
+        foreach (var label in copy.Labels.Where(l => l?.Setup is not null)) ApplyOverrides(label.Setup, overrides);
+        return copy;
+    }
+
+    private static bool Changes(LabelSetup setup, PrinterOverrides? overrides) => setup.Printer?.IgnoreStoredSettings == true || overrides is { IsEmpty: false };
+
+    /// <summary>
+    /// Eine Kopie des Dokuments, die sich die eingebetteten Dateien mit ihm teilt: Bei „Alle Etiketten“ trägt jedes die ganze Datei
+    /// (z. B. ein PDF mit allen Seiten), und alle Aufträge liegen zugleich im Speicher.
+    /// </summary>
+    internal static LabelDocument Copy(LabelDocument document)
+    {
+        var copy = Snapshot(document, LabelFile.Serialize(document.WithAssets([])));
+        copy.Assets = [.. document.Assets ?? []];
+        return copy;
+    }
+
+    private static void ApplyOverrides(LabelSetup setup, PrinterOverrides? overrides)
+    {
+        if (setup.Printer?.IgnoreStoredSettings == true)
         {
             setup.Darkness = null;
             setup.SpeedIps = null;
@@ -142,7 +171,19 @@ public static class JobPreparation
             setup.LeftShiftMm = null;
         }
         overrides?.ApplyTo(setup);
-        return copy;
+    }
+
+    /// <summary>
+    /// Haben zwei Dokumente denselben Inhalt? Eingebettete Dateien vergleicht es direkt, statt sie zu schreiben (sie teilen sich
+    /// meist dieselben Daten).
+    /// </summary>
+    internal static bool SameContent(LabelDocument one, LabelDocument other)
+    {
+        static bool Same(LabelAsset? a, LabelAsset? b) => ReferenceEquals(a, b)
+            || a is { Extra: null } && b is { Extra: null } && a.Id == b.Id && a.MediaType == b.MediaType && a.FileName == b.FileName && a.Data == b.Data;
+        List<LabelAsset> first = one.Assets ?? [], second = other.Assets ?? [];
+        return ReferenceEquals(one, other) || first.Count == second.Count && first.Zip(second).All(p => Same(p.First, p.Second))
+            && string.Equals(LabelFile.Serialize(one.WithAssets([])), LabelFile.Serialize(other.WithAssets([])), StringComparison.Ordinal);
     }
 
     /// <summary>

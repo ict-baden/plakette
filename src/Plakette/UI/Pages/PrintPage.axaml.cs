@@ -1044,7 +1044,7 @@ public partial class PrintPage : UserControl, IPage
             State.Report(NoticeKind.Error, PrintStrings.Print_Page_FixErrors);
             return null;
         }
-        return new Prepared(new PrintJob(snapshot, quantity, copies, prompts, starts) { Data = dataJob.Context, Databases = databases, Settings = settings, Source = ApprovalSource() },
+        return new Prepared(new PrintJob(snapshot, quantity, copies, prompts, starts) { Data = dataJob.Context, Databases = databases, Settings = settings, Source = FileOfLabel() },
             engine, clock, source, content, dataJob);
     }
 

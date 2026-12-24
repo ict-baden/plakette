@@ -280,7 +280,7 @@ public sealed class PrintService : IPrintService
         Settings = Settings,
         JobName = JobName(job),
         AppendToFile = job.Settings?.AppendToFile == true,
-        Files = job.Files,
+        Sequence = job.Sequence,
         CheckStatus = CheckStatus,
         StatusQuery = StatusQuery,
         StatusTimeout = StatusTimeout,

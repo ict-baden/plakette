@@ -222,6 +222,43 @@ public sealed class ProductionUiTests : IDisposable
     }
 
     [Fact]
+    public void Protokoll_legt_eine_Datei_mit_mehreren_Etiketten_einmal_ab_und_der_Verlauf_nennt_das_Etikett()
+    {
+        var monitor = Monitor(new ProductionSettings());
+        var path = _temp.File("drei.plakette");
+        LabelFile.Save(LabelValidator.Normalize(Printing.AllLabelsTests.Three()), path);
+        UiSession.Run(async () =>
+        {
+            using var state = AppState.OpenDemo(strict: false);
+            state.UpdateSettings(s => s with { Printers = [new PrinterDefinition("d", "Ablage", PrinterKind.File, _temp.File("aus.zpl"))], DefaultPrinterId = "d" });
+            Assert.True(state.OpenFile(path));
+            var window = Show(state, "drucken");
+            try
+            {
+                var print = (PrintPage)window.PageFor("drucken");
+                foreach (int? label in new int?[] { 1, null })
+                {
+                    print.ChooseLabel(label);
+                    Dispatcher.UIThread.RunJobs();
+                    await print.PrintAsync();
+                }
+                Assert.Equal([2, 1, 2, 3], monitor.Log.Read().Select(e => e.Label));
+                Assert.All(monitor.Log.Read(), e => Assert.Equal(TemplateHash.OfFile(path), e.TemplateHash));
+                Assert.Single(Directory.GetFiles(Path.Combine(monitor.Log.Folder, "vorlagen")));
+
+                window.ShowPage("verlauf");
+                Dispatcher.UIThread.RunJobs();
+                var lines = window.PageFor("verlauf").GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+                Assert.Equal(2, lines.Count(l => l == path + " · Etikett 2"));
+            }
+            finally
+            {
+                window.CloseDiscarding();
+            }
+        });
+    }
+
+    [Fact]
     public void Nur_lesen_zeigt_den_Hinweis_auf_der_Seite_Drucken()
     {
         Monitor(new ProductionSettings { ReadOnly = true });

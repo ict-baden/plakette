@@ -86,6 +86,12 @@ public sealed record ProductionEvent
     /// <summary>SHA-256 der Vorlage im gedruckten bzw. gespeicherten Stand (<see cref="TemplateHash"/>).</summary>
     public string? TemplateHash { get; init; }
 
+    /// <summary>
+    /// Druck eines Etiketts einer Vorlage mit mehreren: seine Nummer darin (ab 1); <see cref="TemplateHash"/> gilt dann für die ganze
+    /// Vorlage. null = das erste bzw. einzige (wird nicht geschrieben – Protokolle bleiben für ältere Plakette lesbar).
+    /// </summary>
+    public int? Label { get; init; }
+
     /// <summary>Gespeichert: SHA-256 der Fassung davor; null = neu.</summary>
     public string? PreviousHash { get; init; }
 

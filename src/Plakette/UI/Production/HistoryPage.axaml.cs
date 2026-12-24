@@ -275,7 +275,8 @@ public partial class HistoryPage : UserControl, IPage
         var details = new StackPanel { Spacing = 2 };
         details.Children.Add(Line(string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Ui_EntryDetails, entry.Sequence, entry.Id, entry.User, entry.Machine,
             ProductionReport.SourceName(entry.Source), TemplateHash.Short(entry.TemplateHash), entry.Labels)));
-        if (entry.Template is { } template) details.Children.Add(Line(template));
+        string template = string.Join(" · ", new[] { entry.Template, ProductionReport.LabelName(entry) }.OfType<string>());
+        if (template.Length > 0) details.Children.Add(Line(template));
         if (entry.Values is { Count: > 0 } values) details.Children.Add(Line(string.Join(", ", values.Select(v => v.Key + " = " + v.Value))));
         if (entry.Message is { Length: > 0 } message) details.Children.Add(Line(message, caution: !entry.Success));
         foreach (var change in entry.Changes ?? []) details.Children.Add(Line(TemplateDiff.Describe(change)));

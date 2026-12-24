@@ -221,6 +221,95 @@ public sealed class AllLabelsTests : IDisposable
         Assert.False(File.Exists(target));
     }
 
+    // ================= Druckprotokoll =================
+
+    /// <summary>Drei Etiketten, die auf dasselbe eingebettete Bild verweisen (wie die Seiten eines importierten PDF auf das PDF).</summary>
+    private static LabelDocument WithPicture()
+    {
+        var document = Three();
+        string id = LabelAssets.Add(document, Rendering.Images.ImageFixtures.Png(), "image/png", "bild.png");
+        foreach (var label in document.Labels) label.MainPage.Items.Add(new ImageItem { Id = "p", X = 20, Y = 20, AssetId = id });
+        return document;
+    }
+
+    [Fact]
+    public void Protokoll_legt_die_Datei_einmal_ab_und_nennt_das_Etikett()
+    {
+        var path = Save(WithPicture());
+        var folder = _temp.File("protokoll");
+        Settings(new PlaketteSettings { Production = new ProductionSettings { LogFolder = folder } });
+        string[] print = ["drucken", path, "--datei", _temp.File("aus.zpl"), "--etikett"];
+        var (code, _, error) = Run([.. print, "alle"]);
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(CommandLine.ExitOk, Run([.. print, "2"]).Code);
+        var log = new ProductionLog(folder);
+        Assert.Equal([1, 2, 3, 2], log.Read().Select(e => e.Label));
+        Assert.All(log.Read(), e => Assert.Equal(TemplateHash.OfFile(path), e.TemplateHash));
+        var stored = Assert.Single(Directory.GetFiles(Path.Combine(folder, "vorlagen")));
+        Assert.Equal(File.ReadAllBytes(path), File.ReadAllBytes(stored));
+
+        // Einstellungen nur für diesen Druck: eine zweite Fassung, nicht je Etikett eine; jedes Etikett darin ist das gedruckte
+        Assert.Equal(CommandLine.ExitOk, Run([.. print, "alle", "--schwaerzung", "12"]).Code);
+        Assert.Equal(2, Directory.GetFiles(Path.Combine(folder, "vorlagen")).Length);
+        var dark = Assert.Single(log.Read().Skip(4).Select(e => e.TemplateHash).Distinct());
+        var version = new ProductionArchive(folder).LoadTemplate(dark)!;
+        Assert.Equal([12, 12, 12], version.Labels.Select(l => l.Setup.Darkness));
+        Assert.Contains("Etikett 3", ProductionReport.Write(log.Read(), log.Verify(), ReportFormat.Csv, Clock.Now), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Ein_fuer_den_Druck_geaendertes_Etikett_steht_fuer_sich_im_Protokoll()
+    {
+        // Mit Einstellungen nur für diesen Druck ist das Etikett eine Kopie; --setzen ändert nur sie, nicht die Datei
+        var path = Save(WithPicture());
+        var folder = _temp.File("protokoll");
+        Settings(new PlaketteSettings { Production = new ProductionSettings { LogFolder = folder } });
+        var (code, _, error) = Run("drucken", path, "--datei", _temp.File("aus.zpl"), "--etikett", "2", "--schwaerzung", "12", "--setzen", "Text=Seite 9");
+        Assert.True(code == CommandLine.ExitOk, error);
+        var entry = Assert.Single(new ProductionLog(folder).Read());
+        Assert.Null(entry.Label);
+        var version = new ProductionArchive(folder).LoadTemplate(entry.TemplateHash)!;
+        Assert.Equal("Seite 9", Assert.IsType<TextItem>(Assert.Single(version.Labels).MainPage.Items[0]).Content);
+    }
+
+    [Fact]
+    public void Einstellungen_fuer_den_Druck_verdoppeln_die_eingebetteten_Dateien_nicht()
+    {
+        var document = WithPicture();
+        var labels = LabelSequence.Split(document).Select(l => JobPreparation.ApplyOverrides(l, new PrinterOverrides { Darkness = 12 })).ToList();
+        Assert.All(labels, l => Assert.Same(document.Assets[0].Data, Assert.Single(l.Assets).Data));
+        Assert.All(labels, l => Assert.Equal(12, l.Setup.Darkness));
+        Assert.All(document.Labels, l => Assert.Null(l.Setup.Darkness));
+        // Die Liste ist eine eigene: Eine Datei mehr in der Kopie kommt nicht ins Original
+        LabelAssets.Add(labels[0], [1, 2, 3], "image/png");
+        Assert.Single(document.Assets);
+    }
+
+    [Fact]
+    public async Task Nachdruck_an_eine_Gruppe_nimmt_die_Sprache_des_gedruckten_Etiketts()
+    {
+        var path = Save(Three((label, i) =>
+        {
+            label.Setup.Printer = new PrinterBinding { Language = i == 2 ? PrinterLanguage.Epl2 : PrinterLanguage.Cpcl };
+        }));
+        var monitor = new ProductionMonitor(new ProductionSettings { LogFolder = _temp.File("protokoll"), ReprintReasonRequired = false }, Clock, "anna", "PC1");
+        var member = new PrinterDefinition("m", "Mitglied", PrinterKind.File, _temp.File("aus.prn"));
+        var group = new PrinterDefinition("g", "Gruppe", PrinterKind.Group, "") { Members = ["m"] };
+        Settings(new PlaketteSettings { Printers = [member, group], Production = monitor.Settings });
+        Assert.Equal(CommandLine.ExitOk, Run("drucken", path, "--etikett", "2", "--drucker", "Gruppe").Code);
+        byte[] printed = File.ReadAllBytes(member.Address);
+        File.Delete(member.Address);
+
+        // Das Protokoll nennt bei einer Gruppe keine Sprache; sie kommt aus Etikett 2 der abgelegten Datei, nicht aus dem ersten
+        var original = Assert.Single(monitor.Log.Read());
+        Assert.Equal((2, null), (original.Label, original.Language));
+        using var settings = PrintGate.UseSettings(() => new PlaketteSettings { Printers = [member with { Language = PrinterLanguage.Epl2 }, group] }, local: true);
+        var result = await Reprint.RunAsync(monitor, original, group, null, () => new UnsupportedPlatform(), CancellationToken.None, checkStatus: false);
+        Assert.True(result.Success, result.Message);
+        Assert.Equal(printed, File.ReadAllBytes(member.Address));
+        Assert.Equal(2, monitor.Log.Read()[^1].Label);
+    }
+
     // ================= Freigabesperre =================
 
     [Fact]
@@ -239,6 +328,8 @@ public sealed class AllLabelsTests : IDisposable
         Assert.Equal(CommandLine.ExitOk, Run("drucken", path, "--etikett", "alle", "--datei", target).Code);
         Assert.Equal(["Seite 1", "Seite 2", "Seite 3"], Pages(File.ReadAllText(target)));
         Assert.Equal(CommandLine.ExitOk, Run("drucken", path, "--etikett", "2", "--datei", target).Code);
+        // Auch der Nachdruck eines Etiketts gehört zur freigegebenen Datei
+        Assert.Null(monitor.CheckReprint(monitor.Log.Read()[^1], new PrinterDefinition("d", "Datei", PrinterKind.File, target), "verschmutzt"));
 
         // Nur unverändert aus der freigegebenen Datei: ein geänderter Inhalt bleibt gesperrt
         Assert.Equal(CommandLine.ExitRefused, Run("drucken", path, "--etikett", "2", "--datei", target, "--schwaerzung", "30").Code);

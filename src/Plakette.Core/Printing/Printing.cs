@@ -123,10 +123,10 @@ public sealed record PrintJob(LabelDocument Document, int Quantity, int Copies,
     public Jobs.JobSettings? Settings { get; init; }
     /// <summary>B19: Herkunft des Auftrags (Protokoll, Nachdruck, Auslöser); null = Oberfläche ohne Angaben.</summary>
     public Production.PrintOrigin? Origin { get; init; }
-    /// <summary>Die Datei mit mehreren Etiketten, aus der <see cref="Document"/> stammt (Freigabesperre); null = das Dokument ist die ganze Datei.</summary>
+    /// <summary>Die Datei mit mehreren Etiketten, aus der <see cref="Document"/> stammt (Freigabesperre, Druckprotokoll); null = das Dokument ist die ganze Datei.</summary>
     public Jobs.JobSource? Source { get; init; }
-    /// <summary>„Alle Etiketten einer Datei“: die Dateien, in die frühere Etiketten der Folge schon geschrieben haben; null = ein einzelner Auftrag.</summary>
-    public Jobs.SequenceFiles? Files { get; init; }
+    /// <summary>„Alle Etiketten einer Datei“: was sich die Aufträge der Folge beim Senden teilen; null = ein einzelner Auftrag.</summary>
+    public Jobs.SequenceState? Sequence { get; init; }
     /// <summary>SEC-006: Nachweis der beantworteten Rückfragen (<see cref="PrintGate.ApproveAsync"/>); null = noch keine.</summary>
     public PrintApproval? Approval { get; init; }
 }

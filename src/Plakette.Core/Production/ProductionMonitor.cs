@@ -43,6 +43,16 @@ public sealed record PrintOrigin
 }
 
 /// <summary>
+/// Die Vorlage eines Drucks für Protokoll und Archiv, einmal geschrieben (<see cref="SequenceState.Printed"/>).
+/// </summary>
+/// <param name="Source">Die Datei des Auftrags.</param>
+/// <param name="Overrides">Einstellungen nur für den Auftrag.</param>
+/// <param name="Document">Die gedruckte Fassung: die Datei mit diesen Einstellungen.</param>
+/// <param name="Serialized">Ihr Text (<see cref="LabelFile.Serialize"/>).</param>
+/// <param name="Hash">Ihr Fingerabdruck.</param>
+internal sealed record PrintedFile(LabelDocument Source, PrinterOverrides? Overrides, LabelDocument Document, string Serialized, string Hash);
+
+/// <summary>
 /// Produktionsereignisse (Spezifikation §8.2, B19 an <see cref="PrintService"/>): prüft vor jedem Druck Nur-lesen-Modus,
 /// Freigabesperre, Begründung beim Nachdruck und ob das Protokoll beschreibbar ist, und hält nach jedem Druck das Ergebnis im
 /// hash-verketteten Protokoll fest (mit Archiv für den Nachdruck). Dazu Speichern, Freigeben und Zurückziehen von Vorlagen.
@@ -119,9 +129,13 @@ public sealed class ProductionMonitor
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(printer);
         var origin = job.Origin ?? new PrintOrigin();
-        string? hash = job.Document is null ? null : SafeHash(job.Document);
-        string? reason = Refusal(origin.ReprintOf, origin.Reason, Settings.ApprovalLock ? ApprovedHash(job, hash) : hash, DocumentPath(job));
-        if (reason is not null) Write(Base(job, printer, ProductionEventKind.Blocked) with { Message = reason, TemplateHash = hash });
+        string? hash = Settings.ApprovalLock && job.Document is not null ? ApprovedHash(job, SafeHash(job.Document)) : null;
+        string? reason = Refusal(origin.ReprintOf, origin.Reason, hash, DocumentPath(job));
+        if (reason is not null)
+        {
+            var version = VersionOf(job);
+            Write(Base(job, printer, ProductionEventKind.Blocked) with { Message = reason, TemplateHash = version?.File.Hash, Label = version?.Label });
+        }
         return reason;
     }
 
@@ -131,6 +145,40 @@ public sealed class ProductionMonitor
     /// </summary>
     private static string? ApprovedHash(PrintJob job, string? hash) =>
         job.Source is { } source && hash is not null && hash == SafeHash(JobPreparation.ForLabel(source.File, source.Index)) ? SafeHash(source.File) : hash;
+
+    /// <summary>
+    /// Die gedruckte Vorlage für das Protokoll. Stammt das Etikett aus einer Datei mit mehreren (<see cref="PrintJob.Source"/>), ist es
+    /// die ganze Datei mit der Nummer des Etiketts: Je Etikett eine eigene Fassung legte die eingebetteten Dateien (z. B. ein PDF mit
+    /// allen Seiten) jedes Mal neu ab. Einstellungen nur für diesen Auftrag stehen darin an jedem Etikett. Ein sonst geändertes
+    /// Etikett steht für sich. null = keine Vorlage bzw. nicht lesbar.
+    /// </summary>
+    private static (PrintedFile File, int? Label)? VersionOf(PrintJob job)
+    {
+        if (job.Document is not { } document) return null;
+        try
+        {
+            if (job.Source is { } source)
+            {
+                var overrides = job.Settings?.Overrides;
+                var file = job.Sequence?.Printed is { } known && ReferenceEquals(known.Source, source.File) && Equals(known.Overrides, overrides)
+                    ? known : Written(source.File, overrides, JobPreparation.ApplyOverridesToAll(source.File, overrides));
+                if (job.Sequence is { } sequence) sequence.Printed = file;
+                if (JobPreparation.SameContent(document, JobPreparation.ForLabel(file.Document, source.Index))) return (file, source.Index + 1);
+            }
+            return (Written(document, null, document), null);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or NotSupportedException or InvalidOperationException or LabelFileException)
+        {
+            Trace.TraceWarning($"Plakette: Fassung für das Protokoll nicht lesbar: {ex.Message}");
+            return null;
+        }
+
+        static PrintedFile Written(LabelDocument source, PrinterOverrides? overrides, LabelDocument document)
+        {
+            string serialized = LabelFile.Serialize(document);
+            return new PrintedFile(source, overrides, document, serialized, TemplateHash.Of(serialized));
+        }
+    }
 
     /// <summary>
     /// Hält einen Druck fest: Ergebnis, Menge, Drucker, Vorlage (Fassung im Archiv) und – mit
@@ -144,9 +192,12 @@ public sealed class ProductionMonitor
         ArgumentNullException.ThrowIfNull(result);
         var origin = job.Origin ?? new PrintOrigin();
         var kind = KindOf(result, origin.ReprintOf is null ? ProductionEventKind.Printed : ProductionEventKind.Reprinted);
+        var version = VersionOf(job);
         var entry = Base(job, printer, kind) with
         {
             Id = ProductionLog.NewId(),
+            TemplateHash = version?.File.Hash,
+            Label = version?.Label,
             Success = result.Success,
             Labels = result.LabelCount,
             Bytes = result.ByteCount,
@@ -158,7 +209,7 @@ public sealed class ProductionMonitor
             // C13: Sprache der Daten für den Nachdruck
             Language = LanguageKey(job, printer),
         };
-        return Store(entry, job.Document, result.Success ? sent : null);
+        return Store(entry, version?.File.Serialized, result.Success ? sent : null);
     }
 
     /// <summary>Hält einen abgebrochenen Druck fest.</summary>
@@ -166,7 +217,14 @@ public sealed class ProductionMonitor
     {
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(printer);
-        return Store(Base(job, printer, ProductionEventKind.Cancelled) with { Id = ProductionLog.NewId(), Message = PrintStrings.Print_Page_PrintCancelled }, job.Document, null);
+        var version = VersionOf(job);
+        return Store(Base(job, printer, ProductionEventKind.Cancelled) with
+        {
+            Id = ProductionLog.NewId(),
+            TemplateHash = version?.File.Hash,
+            Label = version?.Label,
+            Message = PrintStrings.Print_Page_PrintCancelled,
+        }, version?.File.Serialized, null);
     }
 
     /// <summary>
@@ -289,7 +347,7 @@ public sealed class ProductionMonitor
                 Trace.TraceWarning($"Plakette: Fassung vor dem Speichern nicht archiviert: {ex.Message}");
             }
         }
-        return Store(entry, after, null, serialized);
+        return Store(entry, serialized, null);
     }
 
     /// <summary>
@@ -338,7 +396,7 @@ public sealed class ProductionMonitor
                 TemplateHash = hash,
                 Comment = approval.Comment,
                 Success = true,
-            }, document, null, serialized);
+            }, serialized, null);
         return approval;
     }
 
@@ -530,6 +588,7 @@ public sealed class ProductionMonitor
         Machine = Machine,
         Template = original.Template,
         TemplateHash = original.TemplateHash,
+        Label = original.Label,
         Printer = PrinterName(printer),
         PrinterKind = printer.Kind.ToString().ToLowerInvariant(),
         PrinterAddress = printer.Address,
@@ -545,20 +604,17 @@ public sealed class ProductionMonitor
     };
 
     /// <summary>Archiviert Fassung und ZPL, schreibt den Eintrag und meldet ihn.</summary>
-    private string? Store(ProductionEvent entry, LabelDocument? document, byte[]? sent, string? serialized = null)
+    /// <param name="entry">Der Eintrag.</param>
+    /// <param name="serialized">Der Text der Fassung mit <see cref="ProductionEvent.TemplateHash"/>; null = keine.</param>
+    /// <param name="sent">Die gesendeten Daten; null = keine.</param>
+    private string? Store(ProductionEvent entry, string? serialized, byte[]? sent)
     {
         string? warning = null;
         if (Settings.LogEnabled)
         {
             try
             {
-                if (document is not null)
-                {
-                    serialized ??= LabelFile.Serialize(document);
-                    string hash = TemplateHash.Of(serialized);
-                    entry = entry with { TemplateHash = entry.TemplateHash ?? hash };
-                    if (entry.TemplateHash == hash) Archive.StoreTemplate(hash, serialized);
-                }
+                if (serialized is not null && entry.TemplateHash is { } hash) Archive.StoreTemplate(hash, serialized);
                 if (sent is not null && Settings.StoreValues)
                     entry = entry with
                     {
@@ -570,14 +626,6 @@ public sealed class ProductionMonitor
             {
                 warning = ex.Message;
             }
-            catch (Exception ex) when (ex is System.Text.Json.JsonException or NotSupportedException)
-            {
-                Trace.TraceWarning($"Plakette: Fassung für das Protokoll nicht lesbar: {ex.Message}");
-            }
-        }
-        else if (document is not null && entry.TemplateHash is null)
-        {
-            entry = entry with { TemplateHash = SafeHash(document) };
         }
         return Write(entry) ?? warning;
     }

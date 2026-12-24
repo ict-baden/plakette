@@ -56,6 +56,14 @@ public sealed class LabelDocument
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
 
+    /// <summary>Dasselbe Dokument (geteilte Etiketten und Formulare) mit anderen eingebetteten Dateien.</summary>
+    internal LabelDocument WithAssets(List<LabelAsset> assets)
+    {
+        var copy = (LabelDocument)MemberwiseClone();
+        copy.Assets = assets;
+        return copy;
+    }
+
     /// <summary>Das erste Etikett; fehlt es, wird eines angelegt.</summary>
     [JsonIgnore]
     public LabelDefinition PrimaryLabel
