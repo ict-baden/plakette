@@ -641,6 +641,21 @@ internal static class LabelCommand
             WriteError(context, refusal);
             return CommandLine.ExitError;
         }
+        // Rückfragen (nur über Schalter) und gesperrte Drucker vor dem ersten Etikett: Beim Senden abgelehnt, wären die vorigen schon gedruckt
+        var confirmation = new CliPrintConfirmation(options.Job, context);
+        var route = new PrintRoute { Platform = context.Platform, Settings = devices, Restrictions = () => UI.Devices.DeviceSettings.Restrictions(devices), Directory = () => devices.Printers };
+        for (int i = 0; i < sequence.Items.Count; i++)
+        {
+            var item = sequence.Items[i];
+            var (denied, approved) = Task.Run(() => PrintGate.ApproveAsync(item.Job, confirmation, ct, devices), ct).GetAwaiter().GetResult();
+            if ((denied ?? PrintGate.Blocked(item.Printer!, route)) is { } reason)
+            {
+                context.Error.WriteLine(Format(CliStrings.Cli_Error, CliStrings.Cli_NotPrinted));
+                WriteIndented(context, At(item.Title, Format(PrintStrings.Print_Service_Failed, item.Printer!.Name, reason)));
+                return CommandLine.ExitError;
+            }
+            sequence.Approve(i, approved);
+        }
         var problems = Task.Run(() => sequence.Check(devices.Printers, null, ct), ct).GetAwaiter().GetResult();
         if (problems.Count > 0)
         {

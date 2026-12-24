@@ -59,6 +59,48 @@ public sealed class AllLabelsCommandTests : IDisposable
         label.MainPage.Items.Add(new TextItem { Id = "s", X = 2, Y = 10, Content = "SN{Serie}", FontHeightMm = 3 });
     }
 
+    // ================= Erst alle prüfen =================
+
+    [Fact]
+    public void Eigene_Befehle_im_letzten_Etikett_ohne_Schalter_drucken_nichts()
+    {
+        Printers(FilePrinter("A", "a.zpl"));
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            Asked(label);
+            if (i == 3) label.Setup.ZplBefore = new CustomCode { Enabled = true, Code = "^FXhallo" };
+        }));
+        var (code, output, error) = Run("drucken", path, "--etikett", "alle");
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Equal("", output);
+        Assert.False(File.Exists(_temp.File("a.zpl")));
+        Assert.Contains("Es wurde nichts gedruckt:", error, StringComparison.Ordinal);
+        Assert.Contains("Etikett 3 „Blatt 3“: ", error, StringComparison.Ordinal);
+        Assert.Contains("--eigene-zpl-erlauben", error, StringComparison.Ordinal);
+
+        // Mit dem Schalter drucken alle, und der abgelehnte Lauf hat keine Nummer verbraucht
+        (code, _, error) = Run("drucken", path, "--etikett", "alle", "--eigene-zpl-erlauben");
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1 SN100", "Seite 2 SN101", "Seite 3 SN102"], Pages("a.zpl"));
+        Assert.Contains("^FXhallo", File.ReadAllText(_temp.File("a.zpl")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Gesperrter_Drucker_eines_Etiketts_druckt_auch_die_uebrigen_nicht()
+    {
+        var blocked = FilePrinter("B", "b.zpl");
+        SettingsStore.Save(new PlaketteSettings { Printers = [FilePrinter("A", "a.zpl"), blocked], DefaultPrinterId = "A", CheckPrinterStatus = false, BlockedPrinters = [blocked.Name] }, _temp.File("einstellungen.json"));
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            if (i == 3) label.Setup.Printer = new PrinterBinding { PrinterId = "B", PrinterName = blocked.Name };
+        }));
+        var (code, output, error) = Run("drucken", path, "--etikett", "alle");
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Equal("", output);
+        Assert.Contains("Etikett 3 „Blatt 3“: ", error, StringComparison.Ordinal);
+        Assert.False(File.Exists(_temp.File("a.zpl")));
+    }
+
     // ================= Startwerte =================
 
     [Theory]
