@@ -122,7 +122,11 @@ internal sealed class ExportArguments
 internal static class ExportCommand
 {
     /// <summary>Exportiert den geprüften Auftrag; Exitcode 0 oder 3.</summary>
-    public static int Run(LabelCommandOptions options, LabelDataEngine engine, int quantity, int copies, LabelDocument document, CliContext context)
+    /// <param name="options">Die Angaben der Befehlszeile.</param>
+    /// <param name="document">Das Etikett bzw. bei <c>--etikett alle</c> die Datei.</param>
+    /// <param name="jobs">Daten und Menge je Etikett von <paramref name="document"/>, in seiner Reihenfolge.</param>
+    /// <param name="context">Umgebung.</param>
+    public static int Run(LabelCommandOptions options, LabelDocument document, IReadOnlyList<(LabelDataEngine Engine, int Quantity)> jobs, CliContext context)
     {
         var ct = context.CancellationToken;
         var arguments = options.Export!;
@@ -144,19 +148,24 @@ internal static class ExportCommand
             return CommandLine.ExitError;
         }
 
-        long total = (long)quantity * copies;
+        int copies = options.Copies;
+        long total = jobs.Sum(j => (long)j.Quantity * copies);
         if (total > LabelExport.MaxLabels)
         {
             WriteError(context, string.Format(CultureInfo.CurrentCulture, ExportStrings.Export_TooManyLabels, total, LabelExport.MaxLabels));
             return CommandLine.ExitError;
         }
         var labels = new List<ExportLabel>((int)total);
-        ResolvedLabel? same = engine.DependsOnIndex ? null : engine.Resolve(0);
-        for (int i = 0; i < quantity; i++)
+        for (int label = 0; label < jobs.Count; label++)
         {
-            ct.ThrowIfCancellationRequested();
-            var data = same ?? engine.Resolve(i);
-            for (int c = 0; c < copies; c++) labels.Add(new ExportLabel(0, data));
+            var (engine, quantity) = jobs[label];
+            ResolvedLabel? same = engine.DependsOnIndex ? null : engine.Resolve(0);
+            for (int i = 0; i < quantity; i++)
+            {
+                ct.ThrowIfCancellationRequested();
+                var data = same ?? engine.Resolve(i);
+                for (int c = 0; c < copies; c++) labels.Add(new ExportLabel(label, data));
+            }
         }
         var exportOptions = new ExportOptions { Dpi = arguments.Dpi, Settings = arguments.Settings, Labels = labels };
 

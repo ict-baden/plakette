@@ -29,7 +29,7 @@
       A file an import module can open (e.g. ZPL) is exported the same way.
   --format &lt;pdf|png|svg&gt;      format (otherwise from the extension; required with “-”)
   --dpi &lt;203|300|600&gt;         resolution (default: the label's)
-  --label &lt;n&gt;                 label n of the file (default 1)
+  --label &lt;n&gt;|all             label n of the file (default 1) or all of them
   --mode &lt;vector|printed&gt;     PDF/SVG as vector (fonts embedded) or as printed (1-bit raster)
   --color &lt;#RRGGBB&gt;, --background &lt;#RRGGBB&gt;   colours of print and background (PDF, PNG)
   --sheet &lt;label|single|A4|A5|A3|Letter|Legal|&lt;w&gt;x&lt;h&gt;&gt;   sheet for PDF (default: as the label is set up)
@@ -59,7 +59,7 @@ Example:
     <value>{0} holds one label; for {1} labels give an output file (one file each) or use PDF.</value>
   </data>
   <data name="Export_Cli_Usage" xml:space="preserve">
-    <value>Usage: {0} export &lt;file&gt; &lt;output.pdf|.png|.svg|-&gt; [--format &lt;id&gt;] [--dpi &lt;n&gt;] [--label &lt;n&gt;] [--mode vector|printed] [--sheet &lt;sheet&gt;] [--quantity &lt;n&gt;] [--copies &lt;n&gt;] [--var &lt;name&gt;=&lt;value&gt;]… [--start &lt;counter&gt;=&lt;n&gt;]… [--values &lt;file&gt;]</value>
+    <value>Usage: {0} export &lt;file&gt; &lt;output.pdf|.png|.svg|-&gt; [--format &lt;id&gt;] [--dpi &lt;n&gt;] [--label &lt;n&gt;|all] [--mode vector|printed] [--sheet &lt;sheet&gt;] [--quantity &lt;n&gt;] [--copies &lt;n&gt;] [--var &lt;name&gt;=&lt;value&gt;]… [--start &lt;counter&gt;=&lt;n&gt;]… [--values &lt;file&gt;]</value>
   </data>
   <data name="Export_Data_BadName" xml:space="preserve">
     <value>{0}: the name is missing or not a valid name.</value>

@@ -54,7 +54,7 @@ German: `exportieren`. The data options of `convert` apply (`--quantity`, `--cop
 |---|---|---|
 | `--format` | | `pdf`, `png`, `svg` or the ID of an exporter of a module; otherwise from the extension |
 | `--dpi` | | 203, 300 or 600 |
-| `--label <n>` | `--etikett` | label n of the file (default 1) |
+| `--label <n>\|all` | `--etikett` | label n of the file (default 1), or all labels: one PDF with a page for each, PNG and SVG with one file per label (`name-0001.png` …) |
 | `--mode` | `--modus` | `vector`/`vektor` or `printed`/`gedruckt` |
 | `--color`, `--background` | `--farbe`, `--hintergrund` | `#RRGGBB` |
 | `--sheet` | `--bogen` | `label`, `single`/`einzeln`, `A4` … or `<w>x<h>` |

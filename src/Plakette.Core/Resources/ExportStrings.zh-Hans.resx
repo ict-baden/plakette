@@ -32,7 +32,7 @@
       导入模块能打开的文件（如 ZPL）也可同样导出。
   --format &lt;pdf|png|svg&gt;      格式（否则按扩展名；使用“-”时必填）
   --dpi &lt;203|300|600&gt;         分辨率（默认：标签的分辨率）
-  --label &lt;n&gt;                 文件中的第 n 个标签（默认 1）
+  --label &lt;n&gt;|all             文件中的第 n 个标签（默认 1）或全部标签
   --mode &lt;vector|printed&gt;     PDF/SVG 为矢量（嵌入字体）或按打印效果（1 位栅格）
   --color &lt;#RRGGBB&gt;、--background &lt;#RRGGBB&gt;   打印颜色和背景颜色（PDF、PNG）
   --sheet &lt;label|single|A4|A5|A3|Letter|Legal|&lt;宽&gt;x&lt;高&gt;&gt;   PDF 的纸张（默认：按标签设置）
@@ -62,7 +62,7 @@
     <value>{0} 只包含一个标签；对于 {1} 个标签，请指定输出文件（每个标签一个文件）或使用 PDF。</value>
   </data>
   <data name="Export_Cli_Usage" xml:space="preserve">
-    <value>用法：{0} export &lt;文件&gt; &lt;输出.pdf|.png|.svg|-&gt; [--format &lt;标识&gt;] [--dpi &lt;n&gt;] [--label &lt;n&gt;] [--mode vector|printed] [--sheet &lt;纸张&gt;] [--quantity &lt;n&gt;] [--copies &lt;n&gt;] [--var &lt;名称&gt;=&lt;值&gt;]… [--start &lt;计数器&gt;=&lt;n&gt;]… [--values &lt;文件&gt;]</value>
+    <value>用法：{0} export &lt;文件&gt; &lt;输出.pdf|.png|.svg|-&gt; [--format &lt;标识&gt;] [--dpi &lt;n&gt;] [--label &lt;n&gt;|all] [--mode vector|printed] [--sheet &lt;纸张&gt;] [--quantity &lt;n&gt;] [--copies &lt;n&gt;] [--var &lt;名称&gt;=&lt;值&gt;]… [--start &lt;计数器&gt;=&lt;n&gt;]… [--values &lt;文件&gt;]</value>
   </data>
   <data name="Export_Data_BadName" xml:space="preserve">
     <value>{0}：缺少名称或名称无效。</value>

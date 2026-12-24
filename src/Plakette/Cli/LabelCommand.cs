@@ -593,7 +593,8 @@ internal static class LabelCommand
 
     /// <summary>
     /// <c>--etikett alle</c>: erst alle Etiketten der Datei vorbereiten und prüfen – ein Fehler druckt bzw. schreibt nichts und
-    /// nennt das Etikett –, dann der Reihe nach drucken (<see cref="LabelSequence"/>) bzw. in eine Ausgabe schreiben.
+    /// nennt das Etikett –, dann der Reihe nach drucken (<see cref="LabelSequence"/>), in eine Ausgabe schreiben bzw. zusammen
+    /// exportieren.
     /// </summary>
     private static int RunAll(LabelCommandOptions options, LabelDocument file, CliContext context)
     {
@@ -622,7 +623,12 @@ internal static class LabelCommand
                 prepared.Add(one!);
                 sequence.Add(new LabelSequenceItem(title, one!.Job, one.Data, one.Printer));
             }
-            return options.Kind == LabelCommandKind.Print ? PrintAll(options, prepared, sequence, context) : ConvertAll(options, prepared, context);
+            return options.Kind switch
+            {
+                LabelCommandKind.Print => PrintAll(options, prepared, sequence, context),
+                LabelCommandKind.Export => ExportAll(options, file, prepared, context),
+                _ => ConvertAll(options, prepared, context),
+            };
         }
         finally
         {
@@ -691,6 +697,21 @@ internal static class LabelCommand
         return result.Sent.Any(r => r.PrinterState == PrinterState.Error) ? CommandLine.ExitPartial : CommandLine.ExitOk;
     }
 
+    /// <summary>Exportiert alle Etiketten zusammen: ein PDF mit allen Seiten, PNG und SVG je Etikett eine Datei.</summary>
+    private static int ExportAll(LabelCommandOptions options, LabelDocument file, List<PreparedLabel> prepared, CliContext context)
+    {
+        // Die vorbereiteten Etiketten, nicht die der Datei: --setzen und Einstellungen nur für diesen Lauf stehen in ihnen
+        var document = new LabelDocument
+        {
+            Labels = [.. prepared.Select(p => p.Job.Document.PrimaryLabel)],
+            Assets = file.Assets,
+            Forms = file.Forms,
+            SolutionVariables = file.SolutionVariables,
+        };
+        Core.Rendering.Images.LabelImages.SetBaseDirectory(document, Core.Rendering.Images.LabelImages.BaseDirectory(file));
+        return ExportCommand.Run(options, document, [.. prepared.Select(p => (p.Data.Engine, p.Job.Quantity))], context);
+    }
+
     /// <summary>Wandelt alle Etiketten um: erst alle Daten erzeugen, dann hintereinander in die Ausgabe schreiben.</summary>
     private static int ConvertAll(LabelCommandOptions options, List<PreparedLabel> prepared, CliContext context)
     {
@@ -718,7 +739,7 @@ internal static class LabelCommand
         return options.Kind switch
         {
             LabelCommandKind.Convert => Convert(options, prepared!, context),
-            LabelCommandKind.Export => ExportCommand.Run(options, prepared!.Data.Engine, prepared.Job.Quantity, options.Copies, prepared.Job.Document, context),
+            LabelCommandKind.Export => ExportCommand.Run(options, prepared!.Job.Document, [(prepared.Data.Engine, prepared.Job.Quantity)], context),
             _ => Print(options, prepared!, context),
         };
     }

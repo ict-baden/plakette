@@ -29,7 +29,7 @@
       Eine Datei, die ein Importmodul öffnen kann (z. B. ZPL), wird genauso exportiert.
   --format &lt;pdf|png|svg&gt;      Format (sonst aus der Endung; bei „-“ nötig)
   --dpi &lt;203|300|600&gt;         Auflösung (Standard: die des Etiketts)
-  --etikett &lt;n&gt;               Etikett n der Datei (Standard 1)
+  --etikett &lt;n&gt;|alle          Etikett n der Datei (Standard 1) oder alle
   --modus &lt;vektor|gedruckt&gt;   PDF/SVG als Vektor (Schriften eingebettet) oder wie gedruckt (1-Bit-Raster)
   --farbe &lt;#RRGGBB&gt;, --hintergrund &lt;#RRGGBB&gt;   Farbe von Druck und Hintergrund (PDF, PNG)
   --bogen &lt;label|einzeln|A4|A5|A3|Letter|Legal|&lt;B&gt;x&lt;H&gt;&gt;   Bogen für PDF (Standard: wie das Etikett eingerichtet ist)
@@ -59,7 +59,7 @@ Beispiel:
     <value>{0} enthält ein Etikett; für {1} Etiketten eine Ausgabedatei angeben (je eine Datei) oder PDF verwenden.</value>
   </data>
   <data name="Export_Cli_Usage" xml:space="preserve">
-    <value>Aufruf: {0} exportieren &lt;Datei&gt; &lt;Ausgabe.pdf|.png|.svg|-&gt; [--format &lt;Kennung&gt;] [--dpi &lt;n&gt;] [--etikett &lt;n&gt;] [--modus vektor|gedruckt] [--bogen &lt;Bogen&gt;] [--menge &lt;n&gt;] [--kopien &lt;n&gt;] [--var &lt;Name&gt;=&lt;Wert&gt;]… [--start &lt;Zähler&gt;=&lt;n&gt;]… [--werte &lt;Datei&gt;]</value>
+    <value>Aufruf: {0} exportieren &lt;Datei&gt; &lt;Ausgabe.pdf|.png|.svg|-&gt; [--format &lt;Kennung&gt;] [--dpi &lt;n&gt;] [--etikett &lt;n&gt;|alle] [--modus vektor|gedruckt] [--bogen &lt;Bogen&gt;] [--menge &lt;n&gt;] [--kopien &lt;n&gt;] [--var &lt;Name&gt;=&lt;Wert&gt;]… [--start &lt;Zähler&gt;=&lt;n&gt;]… [--werte &lt;Datei&gt;]</value>
   </data>
   <data name="Export_Data_BadName" xml:space="preserve">
     <value>{0}: Der Name fehlt oder ist kein gültiger Name.</value>

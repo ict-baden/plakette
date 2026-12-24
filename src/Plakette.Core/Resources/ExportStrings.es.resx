@@ -32,7 +32,7 @@
       Un archivo que un módulo de importación puede abrir (p. ej. ZPL) se exporta igual.
   --format &lt;pdf|png|svg&gt;      formato (si no, según la extensión; necesario con «-»)
   --dpi &lt;203|300|600&gt;         resolución (por defecto: la de la etiqueta)
-  --label &lt;n&gt;                 etiqueta n del archivo (por defecto 1)
+  --label &lt;n&gt;|all             etiqueta n del archivo (por defecto 1) o todas
   --mode &lt;vector|printed&gt;     PDF/SVG como vector (fuentes incrustadas) o como impreso (trama de 1 bit)
   --color &lt;#RRGGBB&gt;, --background &lt;#RRGGBB&gt;   colores de impresión y fondo (PDF, PNG)
   --sheet &lt;label|single|A4|A5|A3|Letter|Legal|&lt;an&gt;x&lt;al&gt;&gt;   hoja para PDF (por defecto: según la configuración de la etiqueta)
@@ -62,7 +62,7 @@ Ejemplo:
     <value>{0} contiene una etiqueta; para {1} etiquetas indique un archivo de salida (uno por etiqueta) o use PDF.</value>
   </data>
   <data name="Export_Cli_Usage" xml:space="preserve">
-    <value>Uso: {0} export &lt;archivo&gt; &lt;salida.pdf|.png|.svg|-&gt; [--format &lt;id&gt;] [--dpi &lt;n&gt;] [--label &lt;n&gt;] [--mode vector|printed] [--sheet &lt;hoja&gt;] [--quantity &lt;n&gt;] [--copies &lt;n&gt;] [--var &lt;nombre&gt;=&lt;valor&gt;]… [--start &lt;contador&gt;=&lt;n&gt;]… [--values &lt;archivo&gt;]</value>
+    <value>Uso: {0} export &lt;archivo&gt; &lt;salida.pdf|.png|.svg|-&gt; [--format &lt;id&gt;] [--dpi &lt;n&gt;] [--label &lt;n&gt;|all] [--mode vector|printed] [--sheet &lt;hoja&gt;] [--quantity &lt;n&gt;] [--copies &lt;n&gt;] [--var &lt;nombre&gt;=&lt;valor&gt;]… [--start &lt;contador&gt;=&lt;n&gt;]… [--values &lt;archivo&gt;]</value>
   </data>
   <data name="Export_Data_BadName" xml:space="preserve">
     <value>{0}: falta el nombre o no es un nombre válido.</value>

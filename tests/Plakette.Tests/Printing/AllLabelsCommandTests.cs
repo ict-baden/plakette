@@ -137,6 +137,67 @@ public sealed class AllLabelsCommandTests : IDisposable
         Assert.Equal(["Seite 1 SN700", "Seite 2 SN700", "Seite 3 SN701"], Pages("aus.zpl"));
     }
 
+    // ================= Exportieren =================
+
+    private int PdfPages(string file) =>
+        System.Text.RegularExpressions.Regex.Count(System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(_temp.File(file))), "/Type\\s*/Page[^s]");
+
+    [Fact]
+    public void Export_schreibt_alle_Etiketten_in_ein_PDF()
+    {
+        var path = Save(AllLabelsTests.Three((label, _) => Asked(label)));
+        File.WriteAllText(_temp.File("alle.pdf"), "altes PDF");
+        var (code, output, error) = Run("exportieren", path, _temp.File("alle.pdf"), "--etikett", "alle", "--menge", "2", "--dpi", "300", "--start", "Serie=700");
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.StartsWith("%PDF", File.ReadAllText(_temp.File("alle.pdf")), StringComparison.Ordinal);
+        Assert.Equal(6, PdfPages("alle.pdf"));
+        Assert.StartsWith("6 Etikett(en) exportiert", output, StringComparison.Ordinal);
+
+        // Die Angaben des Exports gelten: auf Bogen A4, je Größe ein Bogen (Menge 2 passt zusammen darauf)
+        (code, _, error) = Run("exportieren", path, _temp.File("alle.pdf"), "--etikett", "alle", "--menge", "2", "--bogen", "A4");
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(3, PdfPages("alle.pdf"));
+    }
+
+    [Theory]
+    [InlineData(".svg", "<svg")]
+    [InlineData(".png", "PNG")]
+    public void Export_schreibt_je_Etikett_ein_Bild_mit_seinem_Inhalt(string extension, string mark)
+    {
+        var path = Save(AllLabelsTests.Three());
+        var (code, output, error) = Run("export", path, _temp.File("blatt" + extension), "--label", "all", "--set", "Text=Neu");
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.StartsWith("3 Etikett(en) als 3 Dateien exportiert", output, StringComparison.Ordinal);
+        Assert.False(File.Exists(_temp.File("blatt" + extension)));
+        for (int i = 1; i <= 3; i++)
+        {
+            // Genau das, was der Export des einzelnen Etiketts ergibt
+            Assert.Equal(CommandLine.ExitOk, Run("export", path, _temp.File("eins" + extension), "--label", i.ToString(System.Globalization.CultureInfo.InvariantCulture), "--set", "Text=Neu").Code);
+            var one = File.ReadAllText(_temp.File($"blatt-000{i}{extension}"));
+            Assert.Contains(mark, one, StringComparison.Ordinal);
+            // Die Nummern der Ausschnitte im SVG zählt SkiaSharp über das ganze Programm
+            static string Same(string text) => System.Text.RegularExpressions.Regex.Replace(text, "cl_[0-9a-f]+", "cl");
+            Assert.Equal(Same(File.ReadAllText(_temp.File("eins" + extension))), Same(one));
+        }
+    }
+
+    [Fact]
+    public void Export_eines_fehlerhaften_Etiketts_laesst_die_Datei_wie_sie_war()
+    {
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            if (i == 2) label.MainPage.Items.Add(new BarcodeItem { Id = "b", Symbology = Symbology.Ean13, Content = "ABC", X = 2, Y = 20 });
+        }));
+        File.WriteAllText(_temp.File("alle.pdf"), "altes PDF");
+        Assert.Equal(CommandLine.ExitError, Run("exportieren", path, _temp.File("alle.pdf"), "--etikett", "alle").Code);
+        Assert.Equal("altes PDF", File.ReadAllText(_temp.File("alle.pdf")));
+        // Mehrere Bilder passen nicht nach stdout
+        var (code, output, error) = Run("exportieren", path, "-", "--format", "svg", "--etikett", "alle");
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Equal("", output);
+        Assert.Contains("3", error, StringComparison.Ordinal);
+    }
+
     // ================= Drucker =================
 
     [Fact]

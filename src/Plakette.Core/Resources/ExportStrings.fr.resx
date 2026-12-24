@@ -32,7 +32,7 @@
       Un fichier qu’un module d’importation sait ouvrir (p. ex. ZPL) est exporté de la même façon.
   --format &lt;pdf|png|svg&gt;      format (sinon d’après l’extension ; obligatoire avec « - »)
   --dpi &lt;203|300|600&gt;         résolution (par défaut : celle de l’étiquette)
-  --label &lt;n&gt;                 étiquette n du fichier (par défaut 1)
+  --label &lt;n&gt;|all             étiquette n du fichier (par défaut 1) ou toutes
   --mode &lt;vector|printed&gt;     PDF/SVG en vectoriel (polices incorporées) ou tel qu’imprimé (trame 1 bit)
   --color &lt;#RRGGBB&gt;, --background &lt;#RRGGBB&gt;   couleurs d’impression et de fond (PDF, PNG)
   --sheet &lt;label|single|A4|A5|A3|Letter|Legal|&lt;l&gt;x&lt;h&gt;&gt;   planche pour le PDF (par défaut : selon la configuration de l’étiquette)
@@ -62,7 +62,7 @@ Exemple :
     <value>{0} contient une étiquette ; pour {1} étiquettes, indiquez un fichier de sortie (un par étiquette) ou utilisez le PDF.</value>
   </data>
   <data name="Export_Cli_Usage" xml:space="preserve">
-    <value>Utilisation : {0} export &lt;fichier&gt; &lt;sortie.pdf|.png|.svg|-&gt; [--format &lt;id&gt;] [--dpi &lt;n&gt;] [--label &lt;n&gt;] [--mode vector|printed] [--sheet &lt;planche&gt;] [--quantity &lt;n&gt;] [--copies &lt;n&gt;] [--var &lt;nom&gt;=&lt;valeur&gt;]… [--start &lt;compteur&gt;=&lt;n&gt;]… [--values &lt;fichier&gt;]</value>
+    <value>Utilisation : {0} export &lt;fichier&gt; &lt;sortie.pdf|.png|.svg|-&gt; [--format &lt;id&gt;] [--dpi &lt;n&gt;] [--label &lt;n&gt;|all] [--mode vector|printed] [--sheet &lt;planche&gt;] [--quantity &lt;n&gt;] [--copies &lt;n&gt;] [--var &lt;nom&gt;=&lt;valeur&gt;]… [--start &lt;compteur&gt;=&lt;n&gt;]… [--values &lt;fichier&gt;]</value>
   </data>
   <data name="Export_Data_BadName" xml:space="preserve">
     <value>{0} : le nom manque ou n’est pas un nom valide.</value>
