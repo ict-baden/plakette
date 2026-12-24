@@ -316,9 +316,11 @@ jobs:
         run: dotnet build Plakette.sln -c Release --no-restore
 
       - name: Tests
-        # Beide Test-Ziele (net10.0-windows und net10.0) nacheinander; Nur-Linux/macOS-Tests überspringen sich selbst.
-        # Ein hängender Test bricht nach 4 min ab und wird benannt.
-        run: dotnet test Plakette.sln -c Release --no-build -p:TestTfmsInParallel=false --blame-hang-timeout 4m --blame-hang-dump-type none --logger "trx;LogFileName=tests.trx" --results-directory TestResults
+        # Beide Test-Ziele (net10.0-windows und net10.0) nacheinander, jedes in mehreren Prozessen; Nur-Linux/macOS-Tests
+        # überspringen sich selbst. Das Skript bricht ab, wenn ein Test aus der Testliste nicht gelaufen ist.
+        shell: bash
+        timeout-minutes: 45
+        run: tools/tests.sh -o TestResults
 
       - name: Testergebnisse
         if: always()
@@ -327,7 +329,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: Testergebnisse-windows
-          path: TestResults/*.trx
+          # Je Ziel und Teil ein Ordner
+          path: TestResults/*/*/*.trx
           if-no-files-found: ignore
           retention-days: 3
 
@@ -514,7 +517,8 @@ jobs:
               Stop-Process -Id $left.Id -Force -ErrorAction SilentlyContinue
             }
             # /norestart: verlangt Windows Installer einen Neustart (Dateien in Benutzung), startet er sonst mit /qn den
-            # Runner neu – der Job endet dann als „runner lost communication“ statt mit Log. So kommt 3010/1641 als Fehler.
+            # Runner neu; so kommt 3010/1641 als Fehler. Nur eine Vermutung ist, dass die im Dezember 2026 abgebrochenen
+            # Läufe („runner lost communication“) daher kamen; gemessen ist, dass der ungeteilte Testlauf über 11 GB brauchte.
             $code = Start-Bounded msiexec.exe @($action, "`"$item`"", '/qn', '/norestart', '/l*v', $log) 600 $what $log
             if ($code -in 1641, 3010) {
               Select-String -Path $log -Pattern 'in use|FilesInUse|RMFilesInUse|reboot' -SimpleMatch:$false | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }
@@ -690,9 +694,9 @@ jobs:
 
       - name: Tests
         # Plattformneutrale Tests, Linux-Tests (CUPS-Argumente) und die Oberfläche ohne Bildschirm (Avalonia.Headless).
-        # Ein hängender Test bricht nach 4 min ab und wird benannt.
-        timeout-minutes: 20
-        run: dotnet test tests/Plakette.Tests -c Release -f net10.0 --no-build --blame-hang-timeout 4m --blame-hang-dump-type none --logger "console;verbosity=normal" --logger "trx;LogFileName=tests-linux.trx" --results-directory TestResults
+        # In mehreren Prozessen; das Skript bricht ab, wenn ein Test aus der Testliste nicht gelaufen ist.
+        timeout-minutes: 25
+        run: tools/tests.sh -o TestResults net10.0
 
       - name: Windows-Ziel übersetzen (ohne Tests)
         # Die Nur-Windows-Tests und der PLAKETTE_WINDOWS-Code der App würden sonst nur im vollen Build übersetzt; dank
@@ -707,7 +711,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: Testergebnisse-linux
-          path: TestResults/*.trx
+          path: TestResults/*/*/*.trx
           if-no-files-found: ignore
           retention-days: 3
 
@@ -880,10 +884,9 @@ jobs:
 
       - name: Tests
         timeout-minutes: 20
-        # --blame-hang-timeout: ein hängender Test bricht ab und wird benannt
         # Die Oberflächentests (Plakette.Tests.Ui, Avalonia.Headless) laufen unter Windows und Linux; auf dem macOS-Runner
         # blockiert der gemeinsame UI-Thread einzelne Tests bis zum Zeitlimit. Die übrigen Tests laufen auch hier.
-        run: dotnet test tests/Plakette.Tests -c Release -f net10.0 --no-build --blame-hang-timeout 4m --blame-hang-dump-type none --logger "console;verbosity=normal" --logger "trx;LogFileName=tests-macos.trx" --results-directory TestResults --filter "FullyQualifiedName!~Plakette.Tests.Ui."
+        run: tools/tests.sh --ohne-ui -o TestResults net10.0
 
       - name: Testergebnisse
         if: always()
@@ -892,7 +895,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: Testergebnisse-macos
-          path: TestResults/*.trx
+          path: TestResults/*/*/*.trx
           if-no-files-found: ignore
           retention-days: 3
 

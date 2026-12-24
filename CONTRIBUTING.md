@@ -10,8 +10,8 @@ Please open an issue first and describe your plan.
 ## Pull Requests
 
 - Ein Thema pro Pull Request, mit Tests.
-- `dotnet build Plakette.sln -c Release` ohne Fehler und ohne neue Warnungen, `dotnet test Plakette.sln -c Release` grün.
-  Build without errors or new warnings, tests green.
+- `dotnet build Plakette.sln -c Release` ohne Fehler und ohne neue Warnungen, `tools/tests.sh` (alle Tests, unter Windows in Git Bash) grün.
+  Build without errors or new warnings, all tests green (`tools/tests.sh`, on Windows in Git Bash).
 - Keine Texte fest im Code: neue Texte in alle fünf Sprachdateien (en, de, es, fr, zh-Hans), Fachbegriffe aus `docs/glossary.csv`.
   No hard-coded texts: new texts in all five language files, terms from `docs/glossary.csv`.
 - Jede neue `.cs`-Datei beginnt mit `// SPDX-License-Identifier: MIT`, jede `.axaml` mit `<!-- SPDX-License-Identifier: MIT -->`.

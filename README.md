@@ -292,7 +292,7 @@ Everything else: **[Limitations →](docs/limitations.md)**
 
 ```powershell
 dotnet build Plakette.sln -c Release
-dotnet test Plakette.sln -c Release
+tools/tests.sh                                                               # all tests; on Windows in Git Bash
 dotnet run --project src/Plakette -f net10.0-windows10.0.19041.0 -- --demo   # Windows
 dotnet run --project src/Plakette -f net10.0 -- --demo                       # Linux, macOS
 ```

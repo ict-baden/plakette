@@ -8,11 +8,11 @@ Projekt der ICT Baden GmbH, Open Source unter MIT. Plakette baut auf der Vorlage
 
 ```powershell
 dotnet build Plakette.sln -c Release
-dotnet test Plakette.sln -c Release
+tools/tests.sh   # alle Tests; unter Windows in Git Bash
 dotnet run --project src/Plakette -f net10.0-windows10.0.19041.0 -- --demo
 ```
 
-Unter Linux und macOS gibt es nur das Ziel `net10.0`: `dotnet test tests/Plakette.Tests -c Release -f net10.0`.
+`tools/tests.sh` (unter Windows in Git Bash) startet alle Tests je Ziel in sechs Prozessen nebeneinander – `kern` und `ui1` bis `ui5` – und bricht ab, wenn ein Test aus der Testliste nicht gelaufen ist; die CI nimmt dasselbe Skript. Einzelne Bereiche beim Entwickeln: `dotnet test tests/Plakette.Tests -c Release -f net10.0 --filter "FullyQualifiedName~Plakette.Tests.Zpl"`. Unter Linux und macOS gibt es nur das Ziel `net10.0` (dort die Vorgabe des Skripts).
 
 „Fertig“ heißt für jede Änderung: Build ohne Fehler und **ohne neue Warnungen**, Tests grün, keine Texte fest im Code, SPDX-Kopf in jeder neuen Datei, öffentliche Typen und Methoden mit deutscher `<summary>`, kein `TODO` ohne Eintrag in `docs/limitations.md`.
 
@@ -33,6 +33,7 @@ Unter Linux und macOS gibt es nur das Ziel `net10.0`: `dotnet test tests/Plakett
 - `src/Plakette` – Oberfläche (Avalonia) und Befehlszeile: `Program.cs`, `App.axaml`, `AppState.cs`, `UI/` (Hauptfenster, `Pages/`, `Designer/Symbols/` – Symbolbibliothek mit Suche und Vorschau, `Theme/`, `Ai/` – Live-Server, Zustimmung, Anzeige „KI verbunden“, `PrinterUx/` – Neues Etikett „Drucker zuerst“, Medium im Designer, Druckerarten auf der Seite Drucker, Übersicht „Unterstützte Drucker“, eigene Gerätesymbole als Geometrien), `Cli/`, `Demo/`, `Services/`; `Ai/` – MCP-Server über stdio (`McpEntry`, Werkzeuge `PlaketteTools*.cs`, Live-Client; Paket `ModelContextProtocol.Core`, nur hier)
 - `integrations/claude-code/plakette` – Claude-Code-Plugin (`.claude-plugin/plugin.json`, `.mcp.json`) mit den Skills `etiketten` und `einrichten` (Einrichtung durch die KI: Drucker suchen und eintragen, geladene Rolle, Testdruck; Werkzeuge in `src/Plakette/Ai/PlaketteTools.Setup.cs`); die Version im Plugin folgt der Produktversion
 - `tests/Plakette.Tests` – xUnit, Oberflächentests ohne Bildschirm (`Ui/`, Avalonia.Headless); `tests/Plakette.Import.Sample` – Beispielmodul für die Tests der Erweiterungspunkte
+- `tools/tests.sh` – alle Tests in mehreren Prozessen, mit Abgleich gegen die Testliste
 - `tools/make-icon.py` – zeichnet `src/Plakette/Assets/plakette.png` und `plakette.ico` (Pillow)
 - `docs/` – Doku; `docs/glossary.csv` mit den Fachbegriffen aller Sprachen, `docs/limitations.md` mit den bekannten Einschränkungen, `docs/hardware-test-plan.md` mit dem, was nur an echten Druckern klärbar ist, `docs/ai.md` für KI-Assistenten (englisch)
 - `packaging/` – Paketierung, Richtlinienvorlagen (ADMX/ADML), Rauchtest `smoke.sh` (auch MCP-Handshake), `check-notices.py`, `sbom.py`; `installer/` – MSI (WiX)

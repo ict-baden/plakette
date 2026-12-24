@@ -33,12 +33,14 @@ The version comes from `<Version>` in `src/Plakette/Plakette.csproj`. The publis
 
 ## Tests
 
-```powershell
-dotnet test Plakette.sln -c Release
-dotnet test tests/Plakette.Tests -c Release -f net10.0      # Linux, macOS
+```bash
+dotnet build Plakette.sln -c Release
+tools/tests.sh                 # everything; on Windows in Git Bash, both target frameworks one after the other
+tools/tests.sh net10.0         # one target framework (the default on Linux and macOS)
+tools/tests.sh -j 3 -o out     # at most three parts at the same time, results into the folder out
 ```
 
-The xUnit project `tests/Plakette.Tests` has about 1,600 test cases per target framework. `tests/Plakette.Import.Sample` is a small optional module that the tests load like a real import module (it is never shipped). Tests that need something the machine may not have **skip themselves** with a reason instead of failing – check the skipped count before you trust a green run:
+The xUnit project `tests/Plakette.Tests` has about 7,000 test cases per target framework. `tools/tests.sh` runs them **in six processes side by side** – `kern` (everything outside `Plakette.Tests.Ui`) and `ui1` to `ui5` –, because all UI tests of a process share one UI thread; the CI runs the same script. It spreads the UI test classes over the parts itself, compares what ran with the test list (`dotnet test --list-tests`) and fails if a test is missing or ran twice, so no test drops out unnoticed. For every part it prints the number of tests, the time and the peak memory of the test process; results (`.trx`) and logs are in `TestResults/<target framework>/<part>/`. A part in which no test finishes for 8 minutes is stopped and names the tests that were running. For one area while you work, use a filter: `dotnet test tests/Plakette.Tests -c Release -f net10.0 --filter "FullyQualifiedName~Plakette.Tests.Zpl"`. A plain `dotnet test Plakette.sln -c Release` still works, it only takes much longer. `tests/Plakette.Import.Sample` is a small optional module that the tests load like a real import module (it is never shipped). Tests that need something the machine may not have **skip themselves** with a reason instead of failing – check the skipped count before you trust a green run:
 
 | Attribute | Runs only … | Skipped … |
 |---|---|---|
@@ -137,6 +139,7 @@ flowchart TB
 | `src/Plakette` | `Program.cs` (entry: command line, window or headless screenshots), `App.axaml`, `AppState` (document, settings, printers, messages), `UI/` (`MainWindow`, `Pages/`, `Designer/`, `Print/`, `Printers/`, `Theme/`, `Screenshots`), `Cli/` (`CommandLine`, `LabelCommand`, `ConsoleSession`), `Demo/`, `Services/` |
 | `tests/Plakette.Tests` | xUnit tests, see above |
 | `tools/make-icon.py` | draws `src/Plakette/Assets/plakette.png` and `plakette.ico` (Pillow) and writes the same motif as `docs/assets/logo.svg` |
+| `tools/tests.sh` | runs all tests in several processes and checks that none is missing, see [Tests](#tests) |
 | `tools/banner` | `make-assets.ps1` renders the documentation screenshots and the README banner `docs/assets/banner.png` (`banner.html` through Chrome with `playwright-core`) |
 
 Core dependencies: `SkiaSharp` 3.119.4 and `ZXingCpp` 0.5.3; the app uses Avalonia 12.1.6. Licence texts of all third-party components are in [`THIRD-PARTY-NOTICES.txt`](../THIRD-PARTY-NOTICES.txt) – update it together with a package. Code comments, log and trace messages and some identifiers are in German; user-facing text is in the language files.
@@ -219,7 +222,7 @@ Without `-p:ProductVersion=…` the MSI takes `<Version>` from `src/Plakette/Pla
 
 The rules for every change – also in [CONTRIBUTING.md](../CONTRIBUTING.md):
 
-- **Done** means: `dotnet build Plakette.sln -c Release` with no errors and no new warnings, `dotnet test Plakette.sln -c Release` green, the `net10.0` target compiles.
+- **Done** means: `dotnet build Plakette.sln -c Release` with no errors and no new warnings, `tools/tests.sh` green, the `net10.0` target compiles.
 - No hard-coded user-visible text; new texts in all five languages (see [Languages](#languages)).
 - Every `.cs` file starts with `// SPDX-License-Identifier: MIT`, every `.axaml` file with `<!-- SPDX-License-Identifier: MIT -->`; scripts carry the SPDX comment of their language.
 - Public types and methods have a `<summary>` (in German, like the code comments).
