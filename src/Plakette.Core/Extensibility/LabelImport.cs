@@ -92,6 +92,16 @@ public static class LabelImport
         {
             throw new LabelImportException(string.Format(CultureInfo.CurrentCulture, Strings.Core_Import_Failed, name, FileProblems.Describe(ex)), ex);
         }
+        catch (LabelFileException ex)
+        {
+            throw new LabelImportException(ex.Message, ex);
+        }
+        catch (Exception ex) when (ex is not (LabelImportException or OperationCanceledException or OutOfMemoryException))
+        {
+            // Unerwarteter Fehler eines Importers: nur der Typ, seine Meldung ist nicht übersetzt und kann Geheimnisse enthalten
+            Trace.TraceWarning($"Plakette: Import von {name} gescheitert: {ex.GetType().Name}{Environment.NewLine}{ex.StackTrace}");
+            throw new LabelImportException(string.Format(CultureInfo.CurrentCulture, Strings.Core_Import_Failed, name, ex.GetType().Name));
+        }
     }
 
     /// <summary>

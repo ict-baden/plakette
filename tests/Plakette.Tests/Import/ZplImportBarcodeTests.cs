@@ -22,6 +22,7 @@ public sealed class ZplImportBarcodeTests
     [Theory]
     [InlineData("^BCN,80,Y,N,N^FD12345", Symbology.Code128)]
     [InlineData("^B3N,N,80,Y,N^FDABC", Symbology.Code39)]
+    [InlineData("^BLN,80,N^FDABC", Symbology.Code39)]
     [InlineData("^BAN,80,Y,N^FDABC", Symbology.Code93)]
     [InlineData("^BEN,80,Y,N^FD400638133393", Symbology.Ean13)]
     [InlineData("^B8N,80,Y,N^FD5512345", Symbology.Ean8)]
@@ -44,6 +45,24 @@ public sealed class ZplImportBarcodeTests
     {
         var item = Barcode(field);
         Assert.Equal(expected, item.Symbology);
+    }
+
+    [Fact]
+    public void Logmars_ist_Code39_mit_Pruefzeichen_und_Klarschrift()
+    {
+        var below = Barcode("^BLN,100,N^FDAIRCRAFT");
+        Assert.Equal((Symbology.Code39, "AIRCRAFT"), (below.Symbology, below.Content));
+        Assert.True(below.CheckDigit);
+        Assert.Equal(CheckDigits.Mod43, below.CheckDigitAlgorithm);
+        Assert.Equal(Mm(100), below.HeightMm, 9);
+        Assert.Equal(HumanReadablePosition.Below, below.HumanReadable);
+        Assert.Equal(HumanReadablePosition.Above, Barcode("^BLN,100,Y^FDAIRCRAFT").HumanReadable);
+        Assert.Equal(HumanReadablePosition.Below, Barcode("^BL^FDAIRCRAFT").HumanReadable);
+
+        // Der Befehl hält die übrigen Etiketten der Datei nicht auf
+        var document = ImportZpl("^XA^FO50,50^BLN,100,N^FDAIRCRAFT^FS^XZ^XA^FO50,50^A0N,30,30^FDZwei^FS^XZ").Document;
+        Assert.Equal(2, document.Labels.Count);
+        Assert.Equal("Zwei", Assert.IsType<TextItem>(Assert.Single(document.Labels[1].MainPage.Items)).Content);
     }
 
     [Fact]

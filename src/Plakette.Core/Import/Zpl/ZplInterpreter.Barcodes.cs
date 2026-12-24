@@ -109,6 +109,7 @@ internal sealed partial class ZplInterpreter
                 item.CheckDigit = true;
                 item.CheckDigitAlgorithm = CheckDigits.Mod43;
                 Height(1);
+                // ^BLo,h,g: die Klarschrift gehört immer dazu, wählbar ist nur ihre Lage
                 Text(-1, 2);
                 Approx("LOGMARS");
                 break;

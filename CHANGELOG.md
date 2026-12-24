@@ -22,6 +22,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 - Forms accept a date in the regional format (`28.11.2026`) in a date field without its own input format, like the page *Print* does; before, it was refused.
 - **`--json` on Windows was not valid JSON in a pipe** when the console uses code page 850 or 437 (the usual case) and a message contains typographic quotes such as „ “: they were replaced by `"` in the middle of a text. Now the answer of every command with `--json` (also `log show --json` and `mcp --setup --json`) is plain ASCII with `\uXXXX`, and a file it is redirected to no longer starts with a byte order mark, which many JSON readers refuse. A JSON reader gets the same texts as before.
 - **Job files in the Windows encoding (“ANSI”)** lost `€`, `„ “`, `–` and a few other characters: `run` and the hotfolders read them as control characters, which then stood in the text or barcode of the label. UTF-16 files with a byte order mark were not readable at all. Now job files are read like text databases (UTF-8, UTF-16 with byte order mark, otherwise Windows-1252). The print API reads a body that is not valid UTF-8 the same way instead of replacing the characters.
+- **The ZPL import failed on every file with a LOGMARS barcode** (`^BL`) with an English system message. Now it becomes a Code 39 barcode with check digit and human-readable line. If an importer stops with an unexpected error, the message is translated and names the file.
 
 ### Security
 

@@ -74,6 +74,39 @@ public sealed class ModuleTests : IDisposable
         Assert.StartsWith("„gross.sample“ ist größer als", tooLarge.Message);
     }
 
+    /// <summary>Ein Importer mit einem Programmfehler.</summary>
+    private sealed class BrokenImporter(Exception error) : ILabelImporter
+    {
+        public string Id => "broken";
+        public string DisplayName => "Broken";
+        public IReadOnlyList<string> Extensions => [".kaputt"];
+        public IImportMessages? Messages => null;
+        public bool CanImport(string fileName, ReadOnlySpan<byte> header) => true;
+        public ImportResult Import(Stream input, string sourceName, ImportOptions options, CancellationToken cancellationToken) => throw error;
+    }
+
+    [Fact]
+    public void Programmfehler_eines_Importers_wird_uebersetzt_gemeldet_ohne_seine_Meldung()
+    {
+        var path = _temp.File("alt.kaputt");
+        File.WriteAllText(path, "x");
+        ImportResult Import(Exception error)
+        {
+            var catalog = new ModuleCatalog();
+            catalog.AddImporter(new BrokenImporter(error));
+            return LabelImport.ImportFile(catalog, path, new ImportOptions(), CancellationToken.None);
+        }
+
+        var ex = Assert.Throws<LabelImportException>(() => Import(new IndexOutOfRangeException("Kennwort geheim")));
+        Assert.Equal("„alt.kaputt“ ließ sich nicht importieren: IndexOutOfRangeException", ex.Message);
+        Assert.Null(ex.InnerException);
+        // Übersetzte Meldungen, Abbruch und Speichermangel bleiben, was sie sind
+        var known = new LabelImportException("Kein Etikett");
+        Assert.Same(known, Assert.Throws<LabelImportException>(() => Import(known)));
+        Assert.Throws<OperationCanceledException>(() => Import(new OperationCanceledException()));
+        Assert.Equal("Etikett zu neu", Assert.Throws<LabelImportException>(() => Import(new LabelFileException("Etikett zu neu"))).Message);
+    }
+
     [Fact]
     public void Geheimer_Wert_erreicht_nur_das_Modul()
     {

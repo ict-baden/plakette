@@ -700,8 +700,9 @@ internal sealed partial class ZplInterpreter
             : null;
     }
 
+    /// <summary>Erster Buchstabe der Angabe, groß; null = leer oder ein Befehl ohne diese Angabe (<paramref name="index"/> −1).</summary>
     private static char? Upper(string[] p, int index) =>
-        index < p.Length && p[index].Trim().Length > 0 ? char.ToUpperInvariant(p[index].Trim()[0]) : null;
+        index >= 0 && index < p.Length && p[index].Trim().Length > 0 ? char.ToUpperInvariant(p[index].Trim()[0]) : null;
 
     private static char? Orientation(string[] p, int index) => Upper(p, index) is { } c && c is 'N' or 'R' or 'I' or 'B' ? c : null;
 
