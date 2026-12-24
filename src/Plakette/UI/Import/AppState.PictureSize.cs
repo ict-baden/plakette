@@ -18,6 +18,13 @@ internal sealed partial class AppState
     internal string? PendingPicture { get; set; }
 
     /// <summary>
+    /// Öffnet <see cref="PendingPicture"/>, sobald das Fenster fragen kann: im leeren Reiter vom Start, sonst in einem neuen. Vorher
+    /// kann die Wiederherstellung nach einem Absturz den ersten Reiter belegt haben – ihre Etiketten bleiben offen.
+    /// </summary>
+    internal Task<bool> OpenPendingPictureAsync(string path) =>
+        IsDirty || DocumentPath is not null || Document.Items.Count > 0 ? OpenInNewTabAskingAsync(path) : OpenPathAsync(path);
+
+    /// <summary>
     /// Wie <see cref="OpenFile"/>; passt ein PDF oder Bild nicht auf die Etiketten des aktiven Druckers, kommt vorher die Frage
     /// nach der Größe. Abbrechen lässt das offene Etikett unberührt (false).
     /// </summary>

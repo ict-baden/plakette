@@ -472,6 +472,63 @@ public sealed class PictureSizeUiTests : IDisposable
         finally { PlaketteModules.Use(previous); }
     }
 
+    [Fact]
+    public void Datei_vom_Start_nach_einem_Absturz_oeffnet_neben_dem_wiederhergestellten_Etikett()
+    {
+        var path = Pdf("paket.pdf", ShippingSheet.A4());
+        var settings = _temp.File("einstellungen.json");
+        var recovery = _temp.File("Wiederherstellung");
+        var previous = PlaketteModules.Current;
+        PlaketteModules.Use(AppModules.Catalog());
+        try
+        {
+            UiSession.Run(async () =>
+            {
+                using (var crashed = AppState.OpenWith(settings))
+                {
+                    UsePrinter(crashed, Labels(102, 152));
+                    crashed.Document.Items.Add(new TextItem { Content = "Arbeit vor dem Absturz" });
+                    crashed.MarkEdited();
+                    crashed.EnableRecovery(recovery, startTimer: false);
+                    Assert.Equal(1, crashed.SaveRecovery());
+                }
+                // Der nächste Start mit einem PDF, in der Reihenfolge von App: Datei, Wiederherstellung, Fenster
+                using var state = AppState.OpenWith(settings);
+                state.OpenOnStart(path);
+                state.EnableRecovery(recovery, startTimer: false);
+                Assert.Equal(path, state.PendingPicture);
+                var window = new MainWindow(state) { Width = 1200, Height = 800 };
+                int asked = 0;
+                state.AskUnsaved = () =>
+                {
+                    asked++;
+                    return Task.FromResult(UnsavedChoice.Discard);
+                };
+                window.Show();
+                try
+                {
+                    Click(Find<Button>(Dialog(window), "SizeImport"));
+                    Dispatcher.UIThread.RunJobs();
+                    await Task.Yield();
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(0, asked);
+                    Assert.Equal(2, state.Tabs.Count);
+                    Assert.Equal(101.6, state.Document.Setup.WidthMm);
+                    Assert.Equal("Arbeit vor dem Absturz", Assert.IsType<TextItem>(Assert.Single(state.Tabs[0].Document.Items)).Content);
+                    // Die Sicherung der geretteten Arbeit bleibt, bis sie gespeichert oder geschlossen ist
+                    state.SaveRecovery();
+                    Assert.Contains(Directory.GetFiles(recovery, "reiter-*.plakette", SearchOption.AllDirectories),
+                        f => File.ReadAllText(f).Contains("Arbeit vor dem Absturz", StringComparison.Ordinal));
+                }
+                finally
+                {
+                    window.CloseDiscarding();
+                }
+            });
+        }
+        finally { PlaketteModules.Use(previous); }
+    }
+
     [Theory]
     [InlineData("de")]
     [InlineData("en")]

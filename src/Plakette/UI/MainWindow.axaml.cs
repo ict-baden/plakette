@@ -116,7 +116,7 @@ public partial class MainWindow : Window
             if (prompt is not null || picture is not null) Ui.Run(state, async () =>
             {
                 if (prompt is not null) await prompt();
-                if (picture is not null && await state.OpenPathAsync(picture)) ShowPage("designer");
+                if (picture is not null && await state.OpenPendingPictureAsync(picture)) ShowPage("designer");
             }, Strings.App_Command_Open);
         };
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);

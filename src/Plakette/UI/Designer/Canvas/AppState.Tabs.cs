@@ -170,9 +170,14 @@ internal sealed partial class AppState
     public async Task<bool> OpenInNewTabAsync()
     {
         var path = await PickOpenPathAsync();
-        // Die Frage nach der Größe eines PDF kommt vor dem neuen Reiter: Abbrechen lässt alles, wie es ist
-        return path is not null && await AskSizeAsync(path) is { } open && OpenInNewTab(path, open);
+        return path is not null && await OpenInNewTabAskingAsync(path);
     }
+
+    /// <summary>
+    /// Öffnet <paramref name="path"/> in einem neuen Reiter. Die Frage nach der Größe eines PDF kommt vor dem neuen Reiter: Abbrechen
+    /// lässt alles, wie es ist.
+    /// </summary>
+    private async Task<bool> OpenInNewTabAskingAsync(string path) => await AskSizeAsync(path) is { } open && OpenInNewTab(path, open);
 
     /// <summary>
     /// Öffnet <paramref name="path"/> in einem neuen Reiter (bzw. wechselt zu dem, in dem die Datei schon offen ist). Scheitert
