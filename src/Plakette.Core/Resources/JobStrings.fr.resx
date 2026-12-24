@@ -1060,6 +1060,9 @@ N’imprimez que si vous faites confiance à l’origine du fichier. Imprimer ?<
   <data name="Job_All_MixedLanguages" xml:space="preserve">
     <value>Les étiquettes du fichier utilisent des langages d’imprimante différents et ne vont pas dans un seul fichier. Choisissez une seule étiquette.</value>
   </data>
+  <data name="Job_All_Counter" xml:space="preserve">
+    <value>Le compteur « {0} » mémorise sa dernière valeur et continue de compter sur toutes les étiquettes du fichier, mais il compte dans {1} autrement que dans {2} : {3}. Pour éviter les numéros en double, ces étiquettes ne s’impriment que séparément. Choisissez une seule étiquette ou réglez le compteur de la même façon dans toutes les étiquettes.</value>
+  </data>
   <data name="Job_All_MoreNotes" xml:space="preserve">
     <value>… et {0} autres remarques</value>
   </data>

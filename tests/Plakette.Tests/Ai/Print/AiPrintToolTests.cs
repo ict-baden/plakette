@@ -135,6 +135,25 @@ public sealed class AiPrintToolTests : IDisposable
     }
 
     [Fact]
+    public async Task Alle_Etiketten_zaehlen_gemerkte_Zaehler_durch_oder_drucken_nichts()
+    {
+        var printer = _print.FilePrinter();
+        await using var host = await _print.StartAsync(_print.Settings(printer));
+        string Save(Action<CounterVariable, int> change) => _print.Save(Printing.AllLabelsTests.Three((label, i) =>
+        {
+            Printing.AllLabelsCommandTests.Asked(label);
+            change((CounterVariable)label.Variables[0], i);
+        }));
+        await host.OkAsync("print", new { path = Save((c, i) => (c.PromptForStart, c.Description) = (i > 1, "Blatt " + i)), printerId = "datei", quantity = 1, allLabels = true });
+        Assert.Equal(["Seite 1 SN100", "Seite 2 SN101", "Seite 3 SN102"], Printing.AllLabelsTests.Pages(File.ReadAllText(printer.Address)));
+
+        File.Delete(printer.Address);
+        var failed = await host.FailAsync("print", new { path = Save((c, i) => c.Step = i), printerId = "datei", quantity = 1, allLabels = true });
+        Assert.Equal(AutomationCodes.Argument, Code(failed));
+        Assert.False(File.Exists(printer.Address));
+    }
+
+    [Fact]
     public async Task Hinweis_auf_eine_andere_eingelegte_Rolle_steht_in_warnings_und_in_label_check()
     {
         var printer = _print.FilePrinter() with { LoadedMedia = new LoadedMedia { WidthMm = 100, LengthMm = 150, Media = MediaType.Gap } };

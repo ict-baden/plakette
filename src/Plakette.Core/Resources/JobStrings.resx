@@ -1057,6 +1057,10 @@ Only print if you trust the source of the file. Print?</value>
   <data name="Job_All_MixedLanguages" xml:space="preserve">
     <value>The labels of the file use different printer languages and do not fit into one file. Choose a single label.</value>
   </data>
+  <data name="Job_All_Counter" xml:space="preserve">
+    <value>Counter “{0}” remembers its last value and counts on through all labels of the file, but {1} counts differently from {2}: {3}. To avoid duplicate numbers, these labels print only on their own. Choose a single label, or set up the counter in the same way in every label.</value>
+    <comment>{0} = counter name, {1} and {2} = labels, {3} = settings that differ</comment>
+  </data>
   <data name="Job_All_MoreNotes" xml:space="preserve">
     <value>… and {0} more hints</value>
   </data>

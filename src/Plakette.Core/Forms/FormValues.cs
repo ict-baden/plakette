@@ -11,10 +11,16 @@ namespace Plakette.Core.Forms;
 /// Groß-/Kleinschreibung). Mehrere Objekte auf derselben Variable sehen denselben Wert (FO-324); Sondervariablen lassen sich
 /// nicht überschreiben (FO-325); die Regeln der Variablen prüft <see cref="Validate"/> (FO-326).
 /// </summary>
+/// <remarks>
+/// Ein Zähler, der nach dem Startwert fragt und seinen letzten Wert merkt, zeigt die nächste Nummer. Solange niemand eine andere
+/// eingibt (<see cref="IsEntered"/>), ist sie kein Startwert: Sonst begänne jeder Druck wieder damit, und die Nummer käme doppelt vor.
+/// </remarks>
 public sealed class FormValues
 {
     private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Variable> _definitions = new(StringComparer.OrdinalIgnoreCase);
+    // Gemerkte Zähler mit abgefragtem Startwert: Name → die gezeigte nächste Nummer
+    private readonly Dictionary<string, string> _next = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
 
     /// <summary>Werte aus den Variablen der Solution und den Variablen aller Etiketten (Solution zuerst).</summary>
@@ -24,6 +30,8 @@ public sealed class FormValues
         foreach (var variable in document.SolutionVariables ?? []) Define(variable);
         foreach (var label in document.Labels ?? [])
             foreach (var variable in label?.Variables ?? []) Define(variable);
+        foreach (var counter in (document.Labels ?? []).SelectMany(l => l?.Variables ?? []).OfType<CounterVariable>().Where(c => c is { RememberLastValue: true, PromptForStart: true }))
+            if (_definitions.GetValueOrDefault(counter.Name ?? "") is CounterVariable) _next[counter.Name!] = _values[counter.Name!];
     }
 
     private void Define(Variable? variable)
@@ -91,11 +99,44 @@ public sealed class FormValues
         return true;
     }
 
-    /// <summary>Setzt eine Variable auf ihren Anfangswert zurück (bzw. leert einen Namen ohne Variable).</summary>
+    /// <summary>
+    /// Setzt eine Variable auf ihren Anfangswert zurück (bzw. leert einen Namen ohne Variable), einen gemerkten Zähler auf seine
+    /// nächste Nummer.
+    /// </summary>
     public void Reset(string name)
     {
         var definition = Definition(name);
-        Set(name, definition is null ? "" : InitialValue(definition));
+        string? next;
+        lock (_gate) next = _next.GetValueOrDefault(name);
+        Set(name, next ?? (definition is null ? "" : InitialValue(definition)));
+    }
+
+    /// <summary>Hat jemand (Bediener, Aktion, Befehlsdatei) den Wert gesetzt? Nein nur bei einem gemerkten Zähler, der noch seine nächste Nummer zeigt.</summary>
+    public bool IsEntered(string name)
+    {
+        lock (_gate) return !_next.TryGetValue(name, out var next) || _values.GetValueOrDefault(name) != next;
+    }
+
+    /// <summary>Gibt es gemerkte Zähler, die nach dem Startwert fragen?</summary>
+    internal bool HasNext => _next.Count > 0;
+
+    /// <summary>
+    /// Zeigt die nächste Nummer der gemerkten Zähler: beim Öffnen und nach jedem Druck. Eine eingegebene Nummer ist damit verbraucht.
+    /// </summary>
+    /// <param name="remembered">Die gemerkten Werte.</param>
+    /// <param name="now">Ein Zähler, den Datum oder Uhrzeit bis dahin zurücksetzen, zeigt weiter seinen Startwert.</param>
+    internal void ShowNext(IEnumerable<KeyValuePair<string, RememberedValue>> remembered, DateTimeOffset now)
+    {
+        foreach (var (name, value) in remembered)
+        {
+            lock (_gate)
+            {
+                if (!_next.ContainsKey(name)) continue;
+                if (_definitions[name] is CounterVariable { DateReset: { } reset } && value.ResetTime is { } last && DateResets.Crossed(reset, last, now)) continue;
+                _next[name] = value.Value;
+            }
+            Set(name, value.Value);
+        }
     }
 
     /// <summary>Alle Werte (Kopie).</summary>

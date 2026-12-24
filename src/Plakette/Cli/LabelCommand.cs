@@ -610,6 +610,12 @@ internal static class LabelCommand
             foreach (var problem in problems) WriteError(context, problem);
             return CommandLine.ExitError;
         }
+        // Ein gemerkter Zähler, der in den Etiketten verschieden zählt: nur einzeln, sonst käme eine Nummer doppelt vor
+        if (SequenceCounters.Refusal(labels) is { } refusal)
+        {
+            WriteError(context, refusal);
+            return CommandLine.ExitError;
+        }
 
         var sequence = new LabelSequence();
         try
@@ -619,7 +625,9 @@ internal static class LabelCommand
             {
                 var label = labels[index];
                 string title = LabelSequence.Title(label, index);
-                if (PrepareLabel(options, label, context, new JobSource(file, index), sequence.Chain, title, out var one) is { } failed) return failed;
+                int current = index;
+                if (PrepareLabel(options, label, context, new JobSource(file, index), new SequencePlace(sequence.Chain, title, name => SequenceCounters.Continues(labels, current, name)), out var one) is { } failed)
+                    return failed;
                 prepared.Add(one!);
                 sequence.Add(new LabelSequenceItem(title, one!.Job, one.Data, one.Printer));
             }
@@ -735,7 +743,7 @@ internal static class LabelCommand
     /// <summary>Ein Etikett drucken bzw. umwandeln; <paramref name="source"/> = die Datei mit mehreren Etiketten, aus der es stammt.</summary>
     private static int RunLabel(LabelCommandOptions options, LabelDocument document, CliContext context, JobSource? source)
     {
-        if (PrepareLabel(options, document, context, source, null, null, out var prepared) is { } failed) return failed;
+        if (PrepareLabel(options, document, context, source, null, out var prepared) is { } failed) return failed;
         return options.Kind switch
         {
             LabelCommandKind.Convert => Convert(options, prepared!, context),
@@ -752,13 +760,20 @@ internal static class LabelCommand
     /// <param name="Title">Das Etikett in Meldungen bei <c>--etikett alle</c>; null = ein einzelnes.</param>
     private sealed record PreparedLabel(PrintJob Job, DataJob Data, PrinterDefinition? Printer, bool FromSettings, string? Title);
 
+    /// <summary>Ein Etikett bei <c>--etikett alle</c>.</summary>
+    /// <param name="Chain">Die Zählerstände nach den vorigen Etiketten.</param>
+    /// <param name="Title">Das Etikett in Meldungen (<see cref="LabelSequence.Title"/>).</param>
+    /// <param name="Continues">Zählt der Zähler mit diesem Namen nach einem früheren Etikett weiter (<see cref="SequenceCounters.Continues"/>)?</param>
+    private sealed record SequencePlace(DataJobChain Chain, string Title, Func<string, bool> Continues);
+
     /// <summary>
     /// Bereitet ein Etikett vor und prüft es: Eingaben, Drucker, Datenbanken, Menge, Zähler, Daten- und Objektfehler. Bei einem
-    /// Fehler steht er auf stderr (mit <paramref name="title"/> davor), und der Exitcode kommt zurück; sonst null.
+    /// Fehler steht er auf stderr (bei <c>--etikett alle</c> mit dem Etikett davor), und der Exitcode kommt zurück; sonst null.
     /// </summary>
-    private static int? PrepareLabel(LabelCommandOptions options, LabelDocument document, CliContext context, JobSource? source, DataJobChain? chain, string? title, out PreparedLabel? prepared)
+    private static int? PrepareLabel(LabelCommandOptions options, LabelDocument document, CliContext context, JobSource? source, SequencePlace? place, out PreparedLabel? prepared)
     {
         prepared = null;
+        string? title = place?.Title;
         var ct = context.CancellationToken;
         var settings = options.Job.Settings with
         {
@@ -776,13 +791,14 @@ internal static class LabelCommand
         Batch.ContentOverrides.Apply(document, options.Sets, problems);
         // --etikett alle: nur die Werte, nach denen dieses Etikett fragt (dass ein anderes die übrigen kennt, ist geprüft)
         IReadOnlyList<KeyValuePair<string, string>> variables = title is null ? options.Variables : [.. options.Variables.Where(v => Find(document, v.Key) is not null)];
-        IReadOnlyList<KeyValuePair<string, long>> given = title is null ? options.Starts : [.. options.Starts.Where(s => Find(document, s.Key) is not null)];
+        // Ein Startwert ist der Anfang der Folge: Gemerkte Zähler zählen in den weiteren Etiketten von dort weiter, auch wenn diese nicht fragen
+        IReadOnlyList<KeyValuePair<string, long>> given = place is null ? options.Starts : [.. options.Starts.Where(s => Find(document, s.Key) is not null && !place.Continues(s.Key))];
         var prompts = ResolvePrompts(document, variables, problems);
         var starts = ResolveStarts(document, given, problems);
         // B10/B13: Druckwerte aus einer Datei (.values, .defaults, .plakette-values); --var und --start gehen vor
         if (options.ValuesPath is { } valuesPath) ExportCommand.ApplyValues(document, valuesPath, prompts, starts, variables, given, context, problems);
-        // --etikett alle: ein Startwert ist der Anfang der Folge, gemerkte Zähler zählen in den weiteren Etiketten von dort weiter
-        chain?.Continue(document, Path.GetFullPath(options.LabelPath), starts);
+        if (place is not null)
+            foreach (var name in starts.Keys.Where(place.Continues).ToList()) starts.Remove(name);
         // B17: Variablen mit serieller Eingabe („beim Druck lesen“), die weder --var noch die Wertedatei angibt, vom Gerät lesen
         DeviceCommand.ReadSerial(document, prompts, context, problems);
         PrinterDefinition? printer = null;
@@ -827,7 +843,7 @@ internal static class LabelCommand
                 Databases = databases,
                 Options = settings.TestPrint || options.Template ? DataEngineOptions.Default with { SkipRequiredCheck = true } : DataEngineOptions.Default,
                 // --etikett alle: Zähler laufen von Etikett zu Etikett weiter (beim Umwandeln nur im Speicher)
-                Chain = chain,
+                Chain = place?.Chain,
             };
             // B10: Menge aus Seiten bzw. unbegrenzt; Zähler mit Grenze kürzen Aufträge aus Datenbanken
             if (!settings.TestPrint && !options.Template && settings.Store != StoreMode.Store)

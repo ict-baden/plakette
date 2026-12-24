@@ -288,7 +288,8 @@ public partial class PrintPage : UserControl, IPage
 
     /// <summary>
     /// Die Karten der abgefragten Variablen. Bei „Alle Etiketten“ bekommt dieselbe Variable in mehreren Etiketten eine Karte; eine
-    /// andere mit demselben Namen (anderer Standardwert, andere Regeln) hat ihre eigene und nennt ihr Etikett.
+    /// andere mit demselben Namen (anderer Standardwert, andere Regeln) hat ihre eigene und nennt ihr Etikett. Ein gemerkter Zähler ist
+    /// in allen Etiketten derselbe (<see cref="SequenceCounters"/>): Nur das erste kann nach dem Startwert der ganzen Folge fragen.
     /// </summary>
     private void BuildCards(IReadOnlyList<LabelDocument> labels, Dictionary<string, string> texts, Dictionary<string, long?> starts)
     {
@@ -302,6 +303,7 @@ public partial class PrintPage : UserControl, IPage
             var remembered = DataJob.PreviewContext(document, DataOptions()).Remembered;
             foreach (var variable in LabelDataEngine.PromptedVariables(document))
             {
+                if (variable is CounterVariable && SequenceCounters.Continues(labels, index, variable.Name)) continue;
                 if (_cards.FirstOrDefault(c => Signature(c.Variable) == Signature(variable)) is { } shared)
                 {
                     shared.Labels.Add(index);
@@ -319,6 +321,7 @@ public partial class PrintPage : UserControl, IPage
                 };
                 if (card is null) continue;
                 card.Labels.Add(index);
+                if (variable is CounterVariable { RememberLastValue: true }) card.Labels.UnionWith(SequenceCounters.LabelsWith(labels, variable.Name));
                 // B17: Wert von einem seriellen Gerät (Waage, Scanner)
                 if (variable is PromptVariable { SerialInput: not null } serial) Devices.SerialInputUi.Attach(card, serial, State);
                 _cards.Add(card);
@@ -330,13 +333,14 @@ public partial class PrintPage : UserControl, IPage
         NoInputsText.IsVisible = _cards.Count == 0;
     }
 
-    /// <summary>Was die Karten bestimmt: Art, Name und Einstellungen der abgefragten Variablen.</summary>
+    /// <summary>Was die Karten bestimmt: Art, Name und Einstellungen der abgefragten Variablen, dazu die Namen der gemerkten Zähler.</summary>
     private static string Signature(LabelDocument document) => string.Join("\u001F", document.Variables.Select(Signature));
 
     private static string Signature(Variable variable) => variable switch
     {
         PromptVariable p => $"P|{p.Name}|{p.Prompt}|{p.Description}|{p.DefaultValue}|{p.Required}|{p.MaxLength}|{p.Allowed}|{p.AskAtPrint}|{p.PromptOrder}|{p.DataType}|{p.InputFormat}|{string.Join("\u001E", p.Choices)}|{p.ChoicesOnly}|{p.Multiline is not null}|{p.Prefix}|{p.Suffix}|{p.Enabled}|{p.ValueFrom}",
-        CounterVariable { PromptForStart: true } c => $"C|{c.Name}|{c.Start}|{c.Step}|{c.RepeatEach}|{c.Description}|{c.Mode}|{c.StartText}",
+        CounterVariable { PromptForStart: true } c => $"C|{c.Name}|{c.Start}|{c.Step}|{c.RepeatEach}|{c.Description}|{c.Mode}|{c.StartText}|{c.RememberLastValue}",
+        CounterVariable { RememberLastValue: true } c => $"R|{c.Name}",
         _ => "",
     };
 

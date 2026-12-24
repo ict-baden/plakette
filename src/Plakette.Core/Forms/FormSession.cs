@@ -80,6 +80,7 @@ public sealed partial class FormSession : IDisposable
         Services = services;
         Policy = policy;
         Values = new FormValues(document);
+        if (!string.IsNullOrWhiteSpace(documentPath) && Values.HasNext) Values.ShowNext(DynamicValues.Read(documentPath), services.Clock.Now);
     }
 
     /// <summary>Die Datei.</summary>

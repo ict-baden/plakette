@@ -1060,6 +1060,9 @@ Imprima solo si confía en el origen del archivo. ¿Imprimir?</value>
   <data name="Job_All_MixedLanguages" xml:space="preserve">
     <value>Las etiquetas del archivo usan distintos lenguajes de impresora y no caben en un solo archivo. Elija una sola etiqueta.</value>
   </data>
+  <data name="Job_All_Counter" xml:space="preserve">
+    <value>El contador «{0}» recuerda su último valor y sigue contando en todas las etiquetas del archivo, pero en {1} cuenta de otra forma que en {2}: {3}. Para que ningún número se repita, estas etiquetas solo se pueden imprimir por separado. Elija una sola etiqueta o configure el contador igual en todas las etiquetas.</value>
+  </data>
   <data name="Job_All_MoreNotes" xml:space="preserve">
     <value>… y {0} avisos más</value>
   </data>

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 using System.Diagnostics;
 using System.Text.Json;
-using Plakette.Core.Model;
 using Plakette.Core.Settings;
 
 namespace Plakette.Core.Data;
@@ -65,22 +64,6 @@ public sealed class DataJobChain
         }
         if (_globals is null) return;
         foreach (var (name, value) in result.Globals) _globals[name] = value;
-    }
-
-    /// <summary>
-    /// Ein abgefragter Startwert gibt einem Zähler, der seinen letzten Wert merkt, den Anfang der Folge, nicht jedes Auftrags: Hat ein
-    /// früherer Auftrag den Zähler schon fortgeschrieben, entfällt der Startwert, und der nächste zählt dort weiter.
-    /// </summary>
-    /// <param name="document">Das Etikett des nächsten Auftrags.</param>
-    /// <param name="labelPath">Pfad der Etikettdatei; null = nicht gespeichert.</param>
-    /// <param name="starts">Die abgefragten Startwerte; was entfällt, wird entfernt.</param>
-    public void Continue(LabelDocument document, string? labelPath, IDictionary<string, long> starts)
-    {
-        ArgumentNullException.ThrowIfNull(document);
-        ArgumentNullException.ThrowIfNull(starts);
-        if (!_remembered.TryGetValue(labelPath ?? "", out var entry)) return;
-        foreach (var counter in (document.Variables ?? []).OfType<CounterVariable>().Where(c => c.RememberLastValue && entry.Advanced.ContainsKey(c.Name ?? "")))
-            starts.Remove(counter.Name);
     }
 
     /// <summary>Vergisst die gemerkten Werte: Der nächste Auftrag liest die Dateien neu (ein anderer Lauf kann weitergezählt haben).</summary>

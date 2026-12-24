@@ -1060,6 +1060,9 @@
   <data name="Job_All_MixedLanguages" xml:space="preserve">
     <value>文件中的标签使用不同的打印机语言，无法写入同一个文件。请选择单个标签。</value>
   </data>
+  <data name="Job_All_Counter" xml:space="preserve">
+    <value>计数器“{0}”会记住上次的值，并在文件的所有标签中继续计数，但它在{1}中的计数方式与{2}中不同：{3}。为避免编号重复，这些标签只能单独打印。请选择单个标签，或在所有标签中对该计数器使用相同的设置。</value>
+  </data>
   <data name="Job_All_MoreNotes" xml:space="preserve">
     <value>… 以及另外 {0} 条提示</value>
   </data>

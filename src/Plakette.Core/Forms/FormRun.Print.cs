@@ -245,7 +245,7 @@ internal sealed partial class FormRun
     /// Gibt einen Auftrag aus und schließt seine Zähler ab (<see cref="DataJob.Settle"/>): Scheitert die Ausgabe, nachdem das
     /// Senden begonnen hat, sind die Nummern verbraucht.
     /// </summary>
-    private static async Task SettleAsync(DataJob values, Func<Task> output)
+    private async Task SettleAsync(DataJob values, Func<Task> output)
     {
         try
         {
@@ -253,10 +253,22 @@ internal sealed partial class FormRun
         }
         catch (Exception ex) when (ex is not FormAbortException)
         {
-            values.Settle(SendStates.Of(ex));
+            Settle(values, SendStates.Of(ex));
             throw;
         }
-        values.Complete();
+        Settle(values, SendState.Sent);
+    }
+
+    /// <summary>
+    /// Schließt die Zähler eines Auftrags ab; sind Nummern verbraucht, zeigt das Formular die nächste. Ein nicht eingegebener Wert gehört
+    /// zur Datei des Formulars und bleibt, wenn das Etikett aus einer anderen kommt.
+    /// </summary>
+    private void Settle(DataJob values, SendState state)
+    {
+        values.Settle(state);
+        if (state == SendState.NotSent || !session.Values.HasNext) return;
+        bool own = string.Equals(values.LabelPath, session.DocumentPath, StringComparison.Ordinal);
+        session.Values.ShowNext([.. values.Result().Remembered.Where(r => own || session.Values.IsEntered(r.Key))], Services.Clock.Now);
     }
 
     private int Amount(FormAction action, string key, int max)
@@ -273,8 +285,11 @@ internal sealed partial class FormRun
         return n;
     }
 
-    /// <summary>Die Eingaben des Etiketts aus den Werten des Formulars (gleiche Namen).</summary>
-    private (Dictionary<string, string> Prompts, Dictionary<string, long> Starts) Inputs(LabelDocument document)
+    /// <summary>
+    /// Die Eingaben des Etiketts aus den Werten des Formulars (gleiche Namen). Ein gemerkter Zähler, dessen Startwert niemand eingegeben
+    /// hat, zählt nach der Datei der gemerkten Werte weiter (<see cref="FormValues.IsEntered"/>); ohne Datei gilt die gezeigte Nummer.
+    /// </summary>
+    private (Dictionary<string, string> Prompts, Dictionary<string, long> Starts) Inputs(LabelDocument document, string? path)
     {
         var values = session.Values.Snapshot();
         var prompts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -288,6 +303,7 @@ internal sealed partial class FormRun
                     prompts[variable.Name] = value;
                     break;
                 case CounterVariable { PromptForStart: true }:
+                    if (path is not null && !session.Values.IsEntered(variable.Name)) break;
                     if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start)) starts[variable.Name] = start;
                     else prompts[variable.Name] = value;
                     break;
@@ -301,7 +317,7 @@ internal sealed partial class FormRun
         Printing.Jobs.JobSettings? settings = null, LabelDocument? documentOverride = null)
     {
         var document = documentOverride ?? opened.Document;
-        var (prompts, starts) = Inputs(document);
+        var (prompts, starts) = Inputs(document, opened.Path);
         var clock = new FixedClock(Services.Clock.Now);
         DatabaseJob? databases = null;
         if (DatabaseJob.HasDatabases(document))
@@ -613,7 +629,7 @@ internal sealed partial class FormRun
         }
         finally
         {
-            job.Values.Settle(state);
+            Settle(job.Values, state);
         }
     }
 
@@ -798,7 +814,7 @@ internal sealed partial class FormRun
     {
         var opened = RequireLabel();
         var document = opened.Document;
-        var (prompts, starts) = Inputs(document);
+        var (prompts, starts) = Inputs(document, opened.Path);
         var context2 = DataJob.PreviewContext(document, new DataJobOptions { LabelFilePath = opened.Path, GlobalVariablesPath = Services.GlobalVariablesPath, SpecialValues = SpecialValues() });
         if (Flag(action, "provisional"))
             context2 = context2 with { Options = context2.Options with { SkipRequiredCheck = true, IgnoreMissingVariables = true } };
@@ -834,7 +850,7 @@ internal sealed partial class FormRun
         var opened = RequireLabel();
         var document = opened.Document;
         var label = document.PrimaryLabel;
-        var (prompts, starts) = Inputs(document);
+        var (prompts, starts) = Inputs(document, opened.Path);
         var context2 = DataJob.PreviewContext(document, new DataJobOptions { LabelFilePath = opened.Path, GlobalVariablesPath = Services.GlobalVariablesPath });
         if (Flag(action, "provisional")) context2 = context2 with { Options = context2.Options with { SkipRequiredCheck = true, IgnoreMissingVariables = true } };
         var engine = new LabelDataEngine(document, prompts, starts, new FixedClock(Services.Clock.Now), context2);

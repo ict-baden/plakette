@@ -122,13 +122,9 @@ public partial class PrintPage
 
     /// <summary>
     /// Gibt die Karte dem Etikett <paramref name="label"/> einen Startwert? Ein Zähler, der seinen letzten Wert merkt, beginnt nur im
-    /// ersten Etikett seiner Karte damit und zählt in den übrigen weiter (<see cref="DataJobChain"/>). null = ein einzelnes Etikett.
+    /// ersten Etikett damit und zählt in den übrigen weiter (<see cref="SequenceCounters"/>). null = ein einzelnes Etikett.
     /// </summary>
-    private bool Starts(InputCard card, int? label)
-    {
-        bool Remembers(int index) => LabelAt(index).Variables.FirstOrDefault(v => string.Equals(v?.Name, card.Name, StringComparison.OrdinalIgnoreCase)) is CounterVariable { RememberLastValue: true };
-        return label is not { } index || card.Variable is not CounterVariable || !Remembers(index) || !card.Labels.Any(l => l < index && Remembers(l));
-    }
+    private static bool Starts(InputCard card, int? label) => label is not { } index || card.Variable is not CounterVariable { RememberLastValue: true } || index == card.Labels.Min();
 
     /// <summary>
     /// Schlüssel, unter denen eingegebene Werte den Neubau der Karten überstehen: der Name, bei mehreren gleichen mit ihrer Nummer
@@ -169,6 +165,8 @@ public partial class PrintPage
         int count = Quantity ?? 1, copies = Copies ?? 1;
         var clock = new FixedClock(_previewTime);
         var errors = new List<(int? Label, DataError Error)>();
+        // Ein gemerkter Zähler, der in den Etiketten verschieden zählt: nur einzeln, sonst käme eine Nummer doppelt vor
+        if (SequenceCounters.Refusal(labels) is { } counters) errors.Add((null, new DataError(null, null, counters)));
         var data = new List<(LabelDataEngine Engine, DataContext Context, int? Pages)>(labels.Count);
         var chain = new DataJobChain();
         _previewTotal = 0;

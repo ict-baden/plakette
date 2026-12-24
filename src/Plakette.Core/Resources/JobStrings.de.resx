@@ -1058,6 +1058,9 @@ Nur drucken, wenn Sie der Herkunft der Datei vertrauen. Drucken?</value>
   <data name="Job_All_MixedLanguages" xml:space="preserve">
     <value>Die Etiketten der Datei haben verschiedene Druckersprachen und passen nicht in eine Datei. Wählen Sie ein einzelnes Etikett.</value>
   </data>
+  <data name="Job_All_Counter" xml:space="preserve">
+    <value>Der Zähler „{0}“ merkt sich seinen letzten Wert und zählt über alle Etiketten der Datei weiter, in {1} zählt er aber anders als in {2}: {3}. Damit keine Nummer doppelt vorkommt, lassen sich diese Etiketten nur einzeln drucken. Wählen Sie ein einzelnes Etikett oder stellen Sie den Zähler in allen Etiketten gleich ein.</value>
+  </data>
   <data name="Job_All_MoreNotes" xml:space="preserve">
     <value>… und {0} weitere Hinweise</value>
   </data>

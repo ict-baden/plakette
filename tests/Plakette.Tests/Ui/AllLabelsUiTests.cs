@@ -518,6 +518,186 @@ public sealed class AllLabelsUiTests : IDisposable
         });
     }
 
+    /// <summary>Drei Etiketten mit dem gemerkten Zähler „Serie“ (Startwert 100, fragt danach); <paramref name="change"/> stellt ihn je Etikett anders ein.</summary>
+    private static LabelDocument Remembered(Action<CounterVariable, int> change) => LabelValidator.Normalize(AllLabelsTests.Three((label, i) =>
+    {
+        AllLabelsCommandTests.Asked(label);
+        change((CounterVariable)label.Variables[0], i);
+    }));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Fragen_nur_spaetere_Etiketten_nach_dem_Startwert_zaehlt_der_gemerkte_Zaehler_weiter(bool saved)
+    {
+        var document = Remembered((counter, i) => counter.PromptForStart = i > 1);
+        var path = _temp.File("serie.plakette");
+        LabelFile.Save(document, path);
+        WithPage(saved ? null : document, async (state, _, page) =>
+        {
+            if (saved) Assert.True(state.OpenFile(path));
+            page.ChooseLabel(null);
+            Settle(page);
+            // Das erste Etikett gibt den Anfang vor und fragt nicht: Eine Karte hätte keine Wirkung
+            Assert.Empty(page.Cards);
+            page.ShowLabel(2);
+            Assert.Equal("102", page.PreviewValues!.Values["Serie"]);
+            Assert.Equal(["Seite 1 SN100", "Seite 2 SN101", "Seite 3 SN102"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+            if (!saved) return;
+            Settle(page);
+            Assert.Equal(["Seite 1 SN103", "Seite 2 SN104", "Seite 3 SN105"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+            Assert.Equal("106", DynamicValues.Read(path)["Serie"].Value);
+
+            // Ein einzelnes Etikett fragt weiterhin
+            page.ChooseLabel(1);
+            Settle(page);
+            Assert.Equal("Serie", Assert.Single(page.Cards).Name);
+        });
+    }
+
+    [Fact]
+    public void Andere_Beschreibung_oder_anderer_Startwert_trennt_gemerkte_Zaehler_nicht()
+    {
+        var path = _temp.File("serie.plakette");
+        LabelFile.Save(Remembered((counter, i) =>
+        {
+            counter.Description = "Nummer auf Blatt " + i;
+            counter.Start = 100 * i;
+        }), path);
+        WithPage(null, async (state, _, page) =>
+        {
+            Assert.True(state.OpenFile(path));
+            page.ChooseLabel(null);
+            Settle(page);
+            // Eine Karte für die ganze Folge: Zwei Startwerte für einen Merkwert gibt es nicht
+            var card = Assert.Single(page.Cards);
+            Assert.Equal([0, 1, 2], card.Labels.Order());
+            Assert.Equal(100, card.Start);
+            page.ShowLabel(2);
+            Assert.Equal("102", page.PreviewValues!.Values["Serie"]);
+            Assert.Equal(["Seite 1 SN100", "Seite 2 SN101", "Seite 3 SN102"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+
+            card.StartBox!.Value = 500;
+            page.QuantityBox.Value = 2;
+            Settle(page);
+            Assert.Equal(["Seite 1 SN500", "Seite 1 SN501", "Seite 2 SN502", "Seite 2 SN503", "Seite 3 SN504", "Seite 3 SN505"],
+                AllLabelsTests.Pages(await PrintAsync(page, Target)));
+            Assert.Equal("506", DynamicValues.Read(path)["Serie"].Value);
+        });
+    }
+
+    [Theory]
+    [InlineData(CounterMode.Numeric, "500", "Seite 1 SN500", "Seite 2 SN501", "Seite 3 SN502")]
+    [InlineData(CounterMode.Smart, "SN098", "Seite 1 SN098", "Seite 2 SN099", "Seite 3 SN100")]
+    public void Fragt_nur_das_erste_Etikett_gilt_sein_Startwert_fuer_die_ganze_Folge(CounterMode mode, string start, params string[] expected)
+    {
+        var path = _temp.File("serie.plakette");
+        var document = Remembered((counter, i) => (counter.Mode, counter.StartText, counter.PromptForStart, counter.Description) = (mode, mode == CounterMode.Smart ? "SN007" : null, i == 1, "Blatt " + i));
+        if (mode == CounterMode.Smart) document.Labels.ForEach(l => ((TextItem)l.MainPage.Items[1]).Content = "{Serie}");
+        LabelFile.Save(document, path);
+        WithPage(null, async (state, _, page) =>
+        {
+            Assert.True(state.OpenFile(path));
+            page.ChooseLabel(null);
+            Settle(page);
+            var card = Assert.Single(page.Cards);
+            if (mode == CounterMode.Smart) card.TextBox!.Text = start;
+            else card.StartBox!.Value = decimal.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
+            Settle(page);
+            Assert.Equal(expected, AllLabelsTests.Pages(await PrintAsync(page, Target)));
+            // Danach einzeln: Etikett 2 fragt nicht und zählt hinter der Folge weiter
+            page.ChooseLabel(1);
+            Settle(page);
+            Assert.Empty(page.Cards);
+            Assert.Equal([mode == CounterMode.Smart ? "Seite 2 SN101" : "Seite 2 SN503"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+        });
+    }
+
+    [Fact]
+    public void Verschieden_zaehlende_gemerkte_Zaehler_sperren_Alle_und_drucken_einzeln()
+    {
+        var path = _temp.File("serie.plakette");
+        LabelFile.Save(Remembered((counter, i) => (counter.PromptForStart, counter.Step) = (false, i == 3 ? 10 : 1)), path);
+        WithPage(null, async (state, _, page) =>
+        {
+            Assert.True(state.OpenFile(path));
+            page.ChooseLabel(null);
+            Settle(page);
+            var error = Assert.Single(page.GeneralErrors);
+            Assert.Contains("in Etikett 3 „Blatt 3“ zählt er aber anders als in Etikett 1 „Blatt 1“: Schrittweite.", error, StringComparison.Ordinal);
+            Assert.Contains("Wählen Sie ein einzelnes Etikett", error, StringComparison.Ordinal);
+            Assert.Equal([false, false, false], new[] { page.PrintButton, page.SaveZplButton, page.SavePdfButton }.Select(b => b.IsEnabled));
+            // Auch nicht über einen Aufruf am Knopf vorbei
+            await page.PrintAsync();
+            await page.SaveZplToAsync(Target);
+            await page.SavePdfToAsync(_temp.File("aus.pdf"));
+            Assert.False(File.Exists(Target));
+            Assert.False(File.Exists(_temp.File("aus.pdf")));
+            Assert.Empty(DynamicValues.Read(path));
+
+            var printed = new List<string>();
+            foreach (int label in new[] { 0, 2, 1 })
+            {
+                page.ChooseLabel(label);
+                Settle(page);
+                Assert.Empty(page.GeneralErrors);
+                printed.AddRange(AllLabelsTests.Pages(await PrintAsync(page, Target)));
+            }
+            Assert.Equal(["Seite 1 SN100", "Seite 3 SN101", "Seite 2 SN111"], printed);
+        });
+    }
+
+    [Fact]
+    public void Ein_gewoehnlicher_Zaehler_gleichen_Namens_hat_seine_eigene_Karte()
+    {
+        WithPage(Remembered((counter, i) => counter.RememberLastValue = i > 1), async (_, _, page) =>
+        {
+            page.ChooseLabel(null);
+            Settle(page);
+            Assert.Equal(["0", "1,2"], page.Cards.Select(c => string.Join(',', c.Labels.Order())));
+            page.Cards[1].StartBox!.Value = 500;
+            Settle(page);
+            Assert.Equal(["Seite 1 SN100", "Seite 2 SN500", "Seite 3 SN501"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+        });
+    }
+
+    [Fact]
+    public void Gemischte_gemerkte_Zaehler_zaehlen_auch_beim_Speichern_als_ZPL_und_PDF()
+    {
+        var path = _temp.File("serie.plakette");
+        LabelFile.Save(Remembered((counter, i) => (counter.PromptForStart, counter.Description) = (i == 2, "Blatt " + i)), path);
+        WithPage(null, async (state, _, page) =>
+        {
+            Assert.True(state.OpenFile(path));
+            page.ChooseLabel(null);
+            Settle(page);
+            await page.SaveZplToAsync(Target);
+            Assert.Equal(["Seite 1 SN100", "Seite 2 SN101", "Seite 3 SN102"], AllLabelsTests.Pages(File.ReadAllText(Target)));
+            await page.SavePdfToAsync(_temp.File("aus.pdf"));
+            Assert.Equal("106", DynamicValues.Read(path)["Serie"].Value);
+        });
+    }
+
+    [Fact]
+    public void Globaler_Zaehler_zaehlt_unter_verschiedenen_Namen_und_Ausgaben_weiter()
+    {
+        var store = new GlobalVariableStore(_temp.File("global.json"));
+        store.Save([new GlobalVariable { Name = "Serie", Kind = GlobalVariableKind.Counter, Value = "500" }]);
+        WithPage(AllLabelsTests.Three((label, i) =>
+        {
+            label.Variables.Add(new GlobalVariableReference { Name = "Nr" + i, GlobalName = "Serie", Description = "Blatt " + i, Prefix = i == 2 ? "SN" : null });
+            label.MainPage.Items.Add(new TextItem { Id = "s", X = 2, Y = 10, Content = i == 2 ? "{Nr2}" : $"SN{{Nr{i}}}", FontHeightMm = 3 });
+        }), async (_, _, page) =>
+        {
+            page.ChooseLabel(null);
+            Settle(page);
+            page.ShowLabel(2);
+            Assert.Equal("502", page.PreviewValues!.Values["Nr3"]);
+            Assert.Equal(["Seite 1 SN500", "Seite 2 SN501", "Seite 3 SN502"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+            Assert.Equal("503", store.Load().Single().Value);
+        });
+    }
+
     [Fact]
     public void Gemerkter_Zaehler_ueber_Text_zaehlt_vom_eingegebenen_Startwert_weiter()
     {

@@ -198,6 +198,96 @@ public sealed class AllLabelsCommandTests : IDisposable
         Assert.Contains("3", error, StringComparison.Ordinal);
     }
 
+    // ================= Verschieden eingestellte Zähler =================
+
+    /// <summary>Drei Etiketten mit dem gemerkten Zähler „Serie“; <paramref name="change"/> stellt ihn je Etikett anders ein.</summary>
+    private string SaveCounters(Action<CounterVariable, int> change) => Save(AllLabelsTests.Three((label, i) =>
+    {
+        Asked(label);
+        change((CounterVariable)label.Variables[0], i);
+    }));
+
+    [Theory]
+    [InlineData("drucken")]
+    [InlineData("umwandeln")]
+    public void Abfrage_Beschreibung_und_Startwert_trennen_gemerkte_Zaehler_nicht(string command)
+    {
+        var path = SaveCounters((counter, i) => (counter.PromptForStart, counter.Description, counter.Start) = (i > 1, "Nummer " + i, 100 * i));
+        string[] target = command == "drucken" ? ["--datei", _temp.File("aus.zpl")] : [_temp.File("aus.zpl")];
+        var (code, _, error) = Run([command, path, .. target, "--etikett", "alle"]);
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1 SN100", "Seite 2 SN101", "Seite 3 SN102"], Pages("aus.zpl"));
+        // Nur der Druck verbraucht die Nummern; danach zählt auch ein einzelnes Etikett weiter
+        Assert.Equal(CommandLine.ExitOk, Run("drucken", path, "--etikett", "3", "--datei", _temp.File("aus.zpl")).Code);
+        Assert.Equal([command == "drucken" ? "Seite 3 SN103" : "Seite 3 SN300"], Pages("aus.zpl"));
+    }
+
+    [Theory]
+    [InlineData("--start", "Serie=700")]
+    [InlineData("--werte", "werte.values")]
+    public void Der_Startwert_gehoert_zum_ersten_Etikett_mit_dem_Zaehler(string option, string value)
+    {
+        File.WriteAllText(_temp.File("werte.values"), "Serie=700\n");
+        if (option == "--werte") value = _temp.File(value);
+        var path = SaveCounters((counter, i) => counter.PromptForStart = i == 1);
+        var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--datei", _temp.File("aus.zpl"), option, value);
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1 SN700", "Seite 2 SN701", "Seite 3 SN702"], Pages("aus.zpl"));
+    }
+
+    [Fact]
+    public void Startwert_fuer_eine_Folge_deren_erstes_Etikett_nicht_fragt_wird_abgelehnt()
+    {
+        var path = SaveCounters((counter, i) => counter.PromptForStart = i > 1);
+        var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--datei", _temp.File("aus.zpl"), "--start", "Serie=700");
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Contains("Etikett 1 „Blatt 1“: Zähler „Serie“ hat einen festen Startwert", error, StringComparison.Ordinal);
+        Assert.False(File.Exists(_temp.File("aus.zpl")));
+    }
+
+    [Theory]
+    [InlineData("drucken", "--datei", "aus.zpl")]
+    [InlineData("umwandeln", null, "aus.zpl")]
+    [InlineData("exportieren", null, "aus.pdf")]
+    public void Verschieden_zaehlende_Zaehler_werden_abgelehnt_bevor_etwas_geschrieben_ist(string command, string? option, string file)
+    {
+        var path = SaveCounters((counter, i) => (counter.Digits, counter.PromptForStart) = (i == 2 ? 6 : 0, false));
+        string[] target = option is null ? [_temp.File(file)] : [option, _temp.File(file)];
+        var (code, _, error) = Run([command, path, .. target, "--etikett", "alle"]);
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Contains("in Etikett 2 „Blatt 2“ zählt er aber anders als in Etikett 1 „Blatt 1“: Stellen", error, StringComparison.Ordinal);
+        Assert.False(File.Exists(_temp.File(file)));
+        Assert.Empty(DynamicValues.Read(path));
+        // Einzeln geht es
+        Assert.Equal(CommandLine.ExitOk, Run([command, path, .. target, "--etikett", "2"]).Code);
+    }
+
+    [Fact]
+    public void Globaler_Zaehler_zaehlt_unter_verschiedenen_Namen_weiter_und_ein_gemerkter_gleichen_Namens_fuer_sich()
+    {
+        var store = new GlobalVariableStore(_temp.File("global.json"));
+        store.Save([new GlobalVariable { Name = "Serie", Kind = GlobalVariableKind.Counter, Value = "500" }]);
+        SettingsStore.Save(new PlaketteSettings { GlobalVariablesPath = store.Path, CheckPrinterStatus = false }, _temp.File("einstellungen.json"));
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            if (i == 2) Asked(label);
+            else
+            {
+                label.Variables.Add(new GlobalVariableReference { Name = i == 1 ? "Serie" : "Nummer", GlobalName = "Serie", Description = "Blatt " + i });
+                label.MainPage.Items.Add(new TextItem { Id = "s", X = 2, Y = 10, Content = i == 1 ? "SN{Serie}" : "SN{Nummer}", FontHeightMm = 3 });
+            }
+        }));
+        Assert.Equal(CommandLine.ExitOk, Run("umwandeln", path, _temp.File("aus.zpl"), "--etikett", "alle").Code);
+        Assert.Equal(["Seite 1 SN500", "Seite 2 SN100", "Seite 3 SN501"], Pages("aus.zpl"));
+        for (int run = 0; run < 2; run++)
+        {
+            var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--datei", _temp.File("aus.zpl"));
+            Assert.True(code == CommandLine.ExitOk, error);
+            Assert.Equal([$"Seite 1 SN{500 + 2 * run}", $"Seite 2 SN{100 + run}", $"Seite 3 SN{501 + 2 * run}"], Pages("aus.zpl"));
+        }
+        Assert.Equal("504", store.Load().Single().Value);
+    }
+
     // ================= Drucker =================
 
     [Fact]

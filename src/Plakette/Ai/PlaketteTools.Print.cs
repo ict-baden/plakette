@@ -172,6 +172,8 @@ internal sealed partial class PlaketteTools
         // Die Grenze gilt für die Summe aller Etiketten
         if (AiPrintConfirmation.QuantityDenial((long)quantity * copies * labels.Count, settings) is { } tooManyLabels) throw tooManyLabels;
         if (all && LabelSequence.Refusal(labels.Select(l => l.Document), printer, settings.Printers) is { } refusal) throw ToolArguments.Error("{0}", refusal);
+        // Ein gemerkter Zähler, der in den Etiketten verschieden zählt: nur einzeln, sonst käme eine Nummer doppelt vor
+        if (all && SequenceCounters.Refusal([.. labels.Select(l => l.Document)]) is { } counters) throw ToolArguments.Error("{0}", counters);
 
         // Werte gelten für die Etiketten, die sie abfragen; ein Name, den keines kennt, ist ein Fehler
         KeyValuePair<string, string>[] given = [.. values ?? new Dictionary<string, string>()];

@@ -86,6 +86,26 @@ public sealed class JobRunnerCounterTests : IDisposable
     }
 
     [Fact]
+    public async Task Vorlage_mit_verschieden_eingestellten_Etiketten_zaehlt_nach_ihrem_ersten_weiter()
+    {
+        // Eine Auftragsdatei druckt immer das erste Etikett der Vorlage; die übrigen zählen anders und stören nicht
+        var document = Plakette.Tests.Printing.AllLabelsTests.Three((label, i) =>
+        {
+            Plakette.Tests.Printing.AllLabelsCommandTests.Asked(label);
+            var counter = (CounterVariable)label.Variables[0];
+            (counter.Step, counter.Start) = (i, 100 * i);
+            if (i == 1) ((TextItem)label.MainPage.Items[0]).Content = "Ax";
+        });
+        LabelFile.Save(LabelValidator.Normalize(document), _temp.File("v", "m.plakette"));
+        ProductionJob Job(params KeyValuePair<string, string>[] values) => new() { Template = "m", Variables = [.. values] };
+        // Ein Startwert in einer Zeile gilt ab dieser Zeile
+        var outcomes = await Runner(Printer("p")).RunAsync([Job(), Job(), Job(new KeyValuePair<string, string>("Serie", "500")), Job()], default);
+        Assert.All(outcomes, o => Assert.True(o.Success, o.Message));
+        Assert.Equal(["SN100", "SN101", "SN500", "SN501"], Regex.Matches(File.ReadAllText(_temp.File("p.zpl")), "SN[0-9]+").Select(m => m.Value));
+        Assert.Equal("502", Next("m"));
+    }
+
+    [Fact]
     public async Task Zweiter_Lauf_wartet_bis_der_erste_mit_der_Vorlage_fertig_ist()
     {
         // Der erste Lauf hängt beim Senden: Der Drucker hat alles gelesen, schließt aber noch nicht
