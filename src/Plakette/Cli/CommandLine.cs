@@ -32,7 +32,7 @@ internal static class CommandLine
     /// </summary>
     public static int Run(string[] args)
     {
-        ConsoleSession.Attach();
+        ConsoleSession.Attach(json: Batch.JsonWrap.Wants(args));
         using var cts = new CancellationTokenSource();
         var handler = new CancelKeyHandler(cts, () => Console.Error, CancelKeyHandler.ExitOnOwnThread);
         return Run(args, new CliContext(Console.Out, Console.Error)

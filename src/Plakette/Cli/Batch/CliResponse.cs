@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: MIT
 using System.Globalization;
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Plakette.Core.Resources;
 
@@ -14,12 +12,6 @@ namespace Plakette.Cli.Batch;
 /// </summary>
 internal sealed class CliResponse
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
-
     private readonly CliContext _context;
     private readonly JsonArray _messages = [];
 
@@ -83,7 +75,7 @@ internal sealed class CliResponse
             ["messages"] = _messages,
             ["result"] = Result,
         };
-        _context.Output.WriteLine(document.ToJsonString(Options));
+        _context.Output.WriteLine(CliJson.Write(document));
         return exitCode;
     }
 

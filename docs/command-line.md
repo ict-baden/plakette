@@ -196,7 +196,7 @@ With `--json` a command writes exactly one JSON object to stdout and nothing to 
 }
 ```
 
-`status` is `ok`, `partial`, `found`, `error` or `refused` (the exit code in words). Every message has a fixed `code` that does not depend on the language: `usage`, `file.notFound`, `file.invalid`, `io`, `data.error`, `import.failed`, `import.targetExists`, `import.noImporter`, `policy.refused`, `printer.unreachable`, `printer.problem`, `compare.different`, `export.noExporter`, and the library codes `library.notFound`, `library.notALibrary`, `library.locked`, `library.notCheckedOut`, `library.exists`, `library.invalidPath`, `library.invalidVersion`, `library.busy`, `library.invalidLabel`, `library.io`. `print … --json` and `convert … --json` report their messages the same way (`print.failed`, `convert.failed`, `print.note` …) and their success lines in `result.output`; `convert … - --json` is refused, because stdout belongs to the ZPL there. Times are ISO 8601 with offset.
+`status` is `ok`, `partial`, `found`, `error` or `refused` (the exit code in words). Every message has a fixed `code` that does not depend on the language: `usage`, `file.notFound`, `file.invalid`, `io`, `data.error`, `import.failed`, `import.targetExists`, `import.noImporter`, `policy.refused`, `printer.unreachable`, `printer.problem`, `compare.different`, `export.noExporter`, and the library codes `library.notFound`, `library.notALibrary`, `library.locked`, `library.notCheckedOut`, `library.exists`, `library.invalidPath`, `library.invalidVersion`, `library.busy`, `library.invalidLabel`, `library.io`. `print … --json` and `convert … --json` report their messages the same way (`print.failed`, `convert.failed`, `print.note` …) and their success lines in `result.output`; `convert … - --json` is refused, because stdout belongs to the ZPL there. Times are ISO 8601 with offset. The JSON is plain ASCII, everything else is written as `\uXXXX`; a JSON reader gives the original text back.
 
 ## Options
 
@@ -395,7 +395,7 @@ Plakette.exe convert shipping.plakette shipping.zpl --var Customer="Sample Ltd"
 
 ## Encoding
 
-Messages choose their encoding per destination, so umlauts arrive intact: a console window gets Unicode, a file (`> log.txt`, `2> errors.txt`) UTF-8 with a byte order mark (only when the file is still empty), a pipe the code page of the calling console.
+Messages choose their encoding per destination, so umlauts arrive intact: a console window gets Unicode, a file (`> log.txt`, `2> errors.txt`) UTF-8 with a byte order mark (only when the file is still empty), a pipe the code page of the calling console. The answer of `--json` is plain ASCII and gets no byte order mark, so it is the same valid JSON in a window, a file and a pipe.
 
 The **ZPL of `convert … -` is different**: it is always the raw UTF-8 bytes of the job (`^CI28`), unchanged. Windows PowerShell 5.1, PowerShell before 7.4, piping into PowerShell cmdlets and capturing the output in a variable decode native output with the console code page, so non-ASCII characters such as umlauts or `€` can be garbled. Use an output file instead of `-`, the redirection of cmd, or PowerShell 7.4 or later with `>`.
 

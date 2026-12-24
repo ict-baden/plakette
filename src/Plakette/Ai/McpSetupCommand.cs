@@ -29,7 +29,7 @@ internal static class McpSetupCommand
     /// <summary>Mit der Konsole des Aufrufers (wie die übrige Befehlszeile); Exitcode 0 oder 3.</summary>
     public static int Run(string[] args)
     {
-        ConsoleSession.Attach();
+        ConsoleSession.Attach(json: Cli.Batch.JsonWrap.Wants(args));
         return Run(args, Console.Out, Console.Error, Environment.ProcessPath);
     }
 
@@ -62,7 +62,7 @@ internal static class McpSetupCommand
                 ["claudeMcpAdd"] = add,
                 ["mcpJson"] = snippet,
             };
-            output.WriteLine(result.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            output.WriteLine(CliJson.Write(result));
             return CommandLine.ExitOk;
         }
         output.WriteLine(AiStrings.Ai_Setup_Intro);
@@ -71,7 +71,7 @@ internal static class McpSetupCommand
         output.WriteLine("  " + add);
         output.WriteLine();
         output.WriteLine(AiStrings.Ai_Setup_Json);
-        output.WriteLine(snippet.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        output.WriteLine(CliJson.Write(snippet));
         output.WriteLine();
         output.WriteLine(AiStrings.Ai_Setup_Password);
         output.WriteLine(AiStrings.Ai_Setup_NothingChanged);

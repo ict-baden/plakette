@@ -8,8 +8,14 @@ namespace Plakette.Tests.TestSupport;
 /// </summary>
 public sealed class ExeBuiltFactAttribute : FactAttribute
 {
-    public ExeBuiltFactAttribute()
+    /// <summary>Mit <paramref name="windowsOnly"/> nur unter Windows (Konsole mit Codepage).</summary>
+    public ExeBuiltFactAttribute(bool windowsOnly = false)
     {
+        if (windowsOnly && !OperatingSystem.IsWindows())
+        {
+            Skip = "Nur unter Windows.";
+            return;
+        }
         if (ExecutablePath() is null) Skip = "Plakette ist nicht gebaut (src/Plakette/bin/<Konfiguration>/<Ziel>/Plakette[.exe] fehlt).";
     }
 

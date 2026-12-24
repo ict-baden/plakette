@@ -505,7 +505,7 @@ The built-in importers read print files as a printer would, without executing or
 - **Error codes:** with `--json` every message has a fixed code; `print` and `convert` know only `print.failed`/`convert.failed` (no code per cause) and end with 0 or 3 as in 0.1. Without `--json` messages are identified only by their (translated) text and the exit code.
 - **`--csv`** maps columns to prompts only; ordinary counters start again for every row (for numbering across rows use a counter with *Remember the last value*, a global variable or a CSV database in the label), and labels with their own databases are refused.
 - **`store --verify`** can only check network printers (directory listing with `^HW`); for other targets it ends with exit code 3 after storing.
-- **Windows: redirected output starts with a byte order mark.** When stdout or stderr of `Plakette.exe` is redirected to an empty file (`> log.txt`, `2> errors.txt`), all text output (help, version, messages, errors) starts with a UTF-8 byte order mark; pipes and captured variables get the code page of the calling console without one (see [Command line › Encoding](command-line.md)). `convert … -` never writes a byte order mark.
+- **Windows: redirected output starts with a byte order mark.** When stdout or stderr of `Plakette.exe` is redirected to an empty file (`> log.txt`, `2> errors.txt`), all text output (help, version, messages, errors) starts with a UTF-8 byte order mark; pipes and captured variables get the code page of the calling console without one (see [Command line › Encoding](command-line.md)). The answer of `--json` and `convert … -` never start with a byte order mark.
 
 ## Production and automation
 

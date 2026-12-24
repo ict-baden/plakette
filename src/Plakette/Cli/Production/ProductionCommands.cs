@@ -77,7 +77,7 @@ internal static class ProductionCommands
                     entries = entries.TakeLast(Count(countText, "--anzahl")).ToList();
                 if (o.Has("--json"))
                 {
-                    context.Output.WriteLine(JsonSerializer.Serialize(entries, new JsonSerializerOptions(ProductionLog.JsonOptions) { WriteIndented = true }));
+                    context.Output.WriteLine(CliJson.Ascii(JsonSerializer.Serialize(entries, new JsonSerializerOptions(ProductionLog.JsonOptions) { WriteIndented = true })));
                     return CommandLine.ExitOk;
                 }
                 if (entries.Count == 0) context.Output.WriteLine(ProductionStrings.Production_Cli_LogEmpty);

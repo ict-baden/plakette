@@ -188,6 +188,68 @@ public sealed class B14CommandTests : IDisposable
 
     // ================= Prüfen, Bild =================
 
+    /// <summary>Ein Etikett, dessen Prüfung eine Meldung mit „ und “ ergibt.</summary>
+    private string Quoted() => Label("schlecht.plakette", change: d => d.Items.Add(new BarcodeItem { Name = "Prüfcode → €", Symbology = Symbology.Ean13, Content = "abc" }));
+
+    private static List<string> ProblemTexts(string json) => Json(json)["result"]!["files"]![0]!["problems"]!.AsArray().Select(p => (string)p!["text"]!).ToList();
+
+    [Theory]
+    [InlineData(850)]
+    [InlineData(437)]
+    [InlineData(1252)]
+    public void Json_uebersteht_jede_Codepage_der_Konsole(int codePage)
+    {
+        var (code, output, _) = Run("check", Quoted(), "--json");
+        Assert.Equal(CommandLine.ExitFound, code);
+        Assert.DoesNotContain(output, c => c >= '\u0080');
+        // So kommt die Ausgabe durch eine Pipe: in der Codepage der Konsole geschrieben und gelesen
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        var encoding = System.Text.Encoding.GetEncoding(codePage);
+        Assert.Contains(ProblemTexts(encoding.GetString(encoding.GetBytes(output))), p => p.Contains("„Prüfcode → €“", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Json_als_ASCII_ist_gleichwertig()
+    {
+        const string text = "„5 €“ \"x\" \\ C:\\Größe 😀 \u2028";
+        var json = CliJson.Write(new System.Text.Json.Nodes.JsonObject { ["Schlüssel"] = text });
+        Assert.DoesNotContain(json, c => c >= '\u0080');
+        Assert.Equal(text, (string?)Json(json)["Schlüssel"]);
+    }
+
+    /// <summary>
+    /// Der Weg eines Skripts: cmd mit Codepage 850, einmal in eine Datei und einmal durch eine Pipe
+    /// (<c>check</c> liest nur, auch die Einstellungen des Rechners).
+    /// </summary>
+    [ExeBuiltFact(windowsOnly: true)]
+    public void Json_des_Programms_in_Datei_und_Pipe_ist_gueltig()
+    {
+        Quoted();
+        File.WriteAllText(_temp.File("lauf.cmd"), """
+            @echo off
+            chcp 850 > nul
+            cd /d "%~dp0"
+            "%PLAKETTE_EXE%" check schlecht.plakette --json > datei.json
+            "%PLAKETTE_EXE%" check schlecht.plakette --json | findstr "^" > pipe.json
+            "%PLAKETTE_EXE%" --version > version.txt
+            """.ReplaceLineEndings("\r\n"));
+        // Der Pfad des Programms über die Umgebung: Die Stapeldatei liest cmd in der Codepage 850
+        var info = new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/d", "/c", _temp.File("lauf.cmd")]) { CreateNoWindow = true, UseShellExecute = false };
+        info.Environment["PLAKETTE_EXE"] = ExeBuiltFactAttribute.ExecutablePath();
+        using var process = System.Diagnostics.Process.Start(info)!;
+        Assert.True(process.WaitForExit(120_000), "Das Programm endet nicht.");
+        foreach (var name in new[] { "datei.json", "pipe.json" })
+        {
+            var bytes = File.ReadAllBytes(_temp.File(name));
+            Assert.NotEmpty(bytes);
+            Assert.Equal((byte)'{', bytes[0]);
+            Assert.DoesNotContain(bytes, b => b >= 0x80);
+            Assert.Contains(ProblemTexts(System.Text.Encoding.ASCII.GetString(bytes)), p => p.Contains("„Prüfcode → €“", StringComparison.Ordinal));
+        }
+        // Text für Menschen behält in einer Datei das BOM
+        Assert.Equal([0xEF, 0xBB, 0xBF], File.ReadAllBytes(_temp.File("version.txt"))[..3]);
+    }
+
     [Fact]
     public void Pruefen_meldet_0_ohne_Fehler_und_2_mit_Fehlern_ohne_zu_drucken()
     {

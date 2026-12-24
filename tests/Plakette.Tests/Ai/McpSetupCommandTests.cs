@@ -83,6 +83,16 @@ public sealed class McpSetupCommandTests
         Assert.Equal("stdio", (string?)node["mcpJson"]!["mcpServers"]!["plakette"]!["type"]);
         Assert.StartsWith("claude mcp add ", (string?)node["claudeMcpAdd"], StringComparison.Ordinal);
 
+        // Ein Ordner mit Zeichen, die der Codepage der Konsole fehlen: das JSON bleibt reines ASCII
+        if (OperatingSystem.IsWindows())
+        {
+            const string path = @"C:\Użytkownicy\Plakette.exe";
+            var ascii = new StringWriter();
+            Assert.Equal(CommandLine.ExitOk, McpSetupCommand.Run(["mcp", "--setup", "--json"], ascii, error, path));
+            Assert.DoesNotContain(ascii.ToString(), c => c >= '\u0080');
+            Assert.Equal(path, (string?)JsonNode.Parse(ascii.ToString())!["command"]);
+        }
+
         var bad = new StringWriter();
         Assert.Equal(CommandLine.ExitError, McpSetupCommand.Run(["mcp", "--anleitung", "--unsinn"], new StringWriter(), bad, exe));
         Assert.Contains("--unsinn", bad.ToString(), StringComparison.Ordinal);

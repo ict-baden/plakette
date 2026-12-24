@@ -52,6 +52,20 @@ public sealed class ProductionCliTests : IDisposable
     private ProductionLog Log => new(_temp.File("protokoll"));
 
     [Fact]
+    public void Protokoll_als_JSON_ist_reines_ASCII_und_die_Datei_bleibt_wie_sie_ist()
+    {
+        Assert.Equal(CommandLine.ExitOk, Run("drucken", _label, "--var", "Charge=„5 €“").Code);
+        var show = Run("log", "show", "--json");
+        Assert.Equal(CommandLine.ExitOk, show.Code);
+        Assert.DoesNotContain(show.Out, c => c >= '\u0080');
+        using var json = JsonDocument.Parse(show.Out);
+        Assert.Contains(json.RootElement.EnumerateArray(), e => e.TryGetProperty("values", out var values) && values.GetProperty("Charge").GetString() == "„5 €“");
+        // Das Protokoll selbst schreibt weiter lesbares UTF-8, sonst stimmte die Kette der Prüfsummen nicht mehr
+        Assert.Contains("„5 €“", File.ReadAllText(Directory.GetFiles(_temp.File("protokoll"), "*.jsonl").Single()));
+        Assert.Equal(CommandLine.ExitOk, Run("log", "verify").Code);
+    }
+
+    [Fact]
     public void Drucken_wird_protokolliert_und_protokoll_pruefen_meldet_den_Kontrollwert()
     {
         var print = Run("drucken", _label, "--var", "Charge=L5");

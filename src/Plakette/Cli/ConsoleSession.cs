@@ -14,7 +14,8 @@ namespace Plakette.Cli;
 /// <item><b>Konsole</b>: Unicode über WriteConsoleW – richtig in jeder Konsole, ohne deren Codepage umzustellen.</item>
 /// <item><b>Datei</b> (<c>Plakette.exe --hilfe &gt; hilfe.txt</c> in cmd, geplante Aufgaben): UTF-8 mit BOM, damit Editoren
 /// und <c>Get-Content</c> die Kodierung sicher erkennen. Das BOM nur in eine leere Datei – beim Anhängen (<c>&gt;&gt;</c>) oder wenn
-/// stdout und stderr in dieselbe Datei gehen, stünde es sonst mitten im Text.</item>
+/// stdout und stderr in dieselbe Datei gehen, stünde es sonst mitten im Text. JSON (<c>--json</c>) ist reines ASCII und
+/// bekommt keins, viele Leser lehnen es dort ab (RFC 8259 §8.1).</item>
 /// <item><b>Pipe</b> (<c>&amp; Plakette.exe … | Out-String</c>, <c>$x = &amp; Plakette.exe …</c>, cmd <c>| more</c>): in der Codepage der
 /// Konsole des Aufrufers. Genau mit ihr (<c>[Console]::OutputEncoding</c>) dekodiert PowerShell, was ein Programm in die Pipe
 /// schreibt; PowerShell 7 beachtet dabei kein BOM (ausprobiert: UTF-8 mit BOM kommt bei Codepage 437/850 als „Ã¼“ an,
@@ -38,7 +39,8 @@ internal static class ConsoleSession
 
     private enum Target { None, Console, File, Pipe }
 
-    public static void Attach()
+    /// <summary>Verbindet die Ausgaben; mit <paramref name="json"/> gibt der Befehl JSON aus.</summary>
+    public static void Attach(bool json = false)
     {
         if (_attached) return;
         _attached = true;
@@ -76,9 +78,9 @@ internal static class ConsoleSession
         }
 
         if (outTarget is Target.File or Target.Pipe)
-            Console.SetOut(CreateWriter(Console.OpenStandardOutput(), outHandle, outTarget, attached));
+            Console.SetOut(CreateWriter(Console.OpenStandardOutput(), outHandle, outTarget, attached, json));
         if (errTarget is Target.File or Target.Pipe)
-            Console.SetError(CreateWriter(Console.OpenStandardError(), errHandle, errTarget, attached));
+            Console.SetError(CreateWriter(Console.OpenStandardError(), errHandle, errTarget, attached, json: false));
     }
 
     private static Target TargetOf(nint handle)
@@ -93,19 +95,20 @@ internal static class ConsoleSession
         };
     }
 
-    private static StreamWriter CreateWriter(Stream stream, nint handle, Target target, bool attached)
+    private static StreamWriter CreateWriter(Stream stream, nint handle, Target target, bool attached, bool json)
     {
         if (target == Target.File)
-            return new StreamWriter(new BomOnFirstWrite(stream, handle), new UTF8Encoding(false)) { AutoFlush = true };
+            return new StreamWriter(new BomOnFirstWrite(stream, handle, json), new UTF8Encoding(false)) { AutoFlush = true };
         return new StreamWriter(stream, PipeEncoding(attached)) { AutoFlush = true };
     }
 
     /// <summary>
     /// Schreibt das UTF-8-BOM erst mit der ersten Ausgabe – und nur, wenn die Datei dann noch leer ist. Sofort
     /// geschrieben, bekäme jede umgeleitete Datei drei Bytes, auch wenn nichts hineingeht (<c>2&gt; fehler.txt</c> wäre
-    /// nie leer), und bei <c>&gt; log.txt 2&gt;&amp;1</c> ginge das BOM an die Ausgabe, die zuerst schreibt.
+    /// nie leer), und bei <c>&gt; log.txt 2&gt;&amp;1</c> ginge das BOM an die Ausgabe, die zuerst schreibt. Mit
+    /// <paramref name="json"/> bekommt es nur ein Text, der nicht mit ASCII beginnt (JSON ist immer ASCII).
     /// </summary>
-    private sealed class BomOnFirstWrite(Stream inner, nint handle) : Stream
+    private sealed class BomOnFirstWrite(Stream inner, nint handle, bool json) : Stream
     {
         private bool _started;
 
@@ -123,7 +126,7 @@ internal static class ConsoleSession
             if (!_started)
             {
                 _started = true;
-                if (Native.GetFileSizeEx(handle, out var size) && size == 0) inner.Write(Encoding.UTF8.Preamble);
+                if (!(json && Ascii.IsValid(buffer)) && Native.GetFileSizeEx(handle, out var size) && size == 0) inner.Write(Encoding.UTF8.Preamble);
             }
             inner.Write(buffer);
         }
