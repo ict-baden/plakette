@@ -361,6 +361,14 @@ public partial class MainWindow : Window
         if (kind is NoticeKind.Info or NoticeKind.Success) _infoTimer.Start();
     }
 
+    /// <summary>
+    /// Höhe der Zeilen, die unter der Seite kommen und gehen, ohne dass jemand das Fenster ändert (Meldung, „KI
+    /// verbunden“): Der Designer passt ihretwegen das Etikett nicht neu ein.
+    /// </summary>
+    internal double FooterHeight => InfoBar.Parent is Grid footer
+        ? footer.Children.Where(c => c.IsVisible && Grid.GetRow(c) >= Grid.GetRow(InfoBar)).Sum(c => c.DesiredSize.Height)
+        : 0;
+
     private void CloseInfo_Click(object? sender, RoutedEventArgs e)
     {
         _infoTimer.Stop();

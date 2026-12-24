@@ -727,6 +727,115 @@ public sealed class DesignerUiTests
     }
 
     [Fact]
+    public void Textbearbeitung_auf_der_Flaeche_bleibt_offen_wenn_sich_die_Flaeche_aendert()
+    {
+        UiSession.Run(() =>
+        {
+            var (state, window, page) = Open();
+            using var owner = state;
+            try
+            {
+                state.NewDocument(new LabelSetup { WidthMm = 100, HeightMm = 50 });
+                Dispatcher.UIThread.RunJobs();
+                page.Fit();
+                var text = (TextItem)page.Session.Insert(new TextItem { Content = "alt" });
+                page.Session.Select([text.Id]);
+                Dispatcher.UIThread.RunJobs();
+                page.StartInlineEdit();
+                Dispatcher.UIThread.RunJobs();
+                var editor = page.InlineEditor!;
+                editor.Text = "neuer Tex";
+                double fitted = page.Canvas.Zoom;
+
+                void StillEditing()
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Same(editor, page.InlineEditor);
+                    Assert.Same(editor, window.FocusManager!.GetFocusedElement());
+                    Assert.Equal("neuer Tex", editor.Text);
+                    Assert.Equal("alt", text.Content);
+                    // Das Feld bleibt über seinem Objekt, auch wenn das Etikett in der Fläche wandert
+                    var bounds = page.Canvas.ToScreen(page.Session.Analysis.For(text)!.BoundsMm);
+                    Assert.Equal(bounds.X - 4, Canvas.GetLeft(editor), 3);
+                    Assert.Equal(bounds.Y - 3, Canvas.GetTop(editor), 3);
+                }
+
+                // Eine Meldung erscheint und verschwindet wieder (etwa: der Druckauftrag ist fertig)
+                double before = page.CanvasScroller.Bounds.Height;
+                state.Report(NoticeKind.Info, "Druckauftrag fertig");
+                StillEditing();
+                Assert.True(page.CanvasScroller.Bounds.Height < before);
+                window.InfoBar.IsVisible = false;
+                StillEditing();
+                Assert.Equal(before, page.CanvasScroller.Bounds.Height, 3);
+
+                // Das Fenster wird kleiner: die Bearbeitung geht weiter, eingepasst wird erst danach
+                window.Width = 1000;
+                window.Height = 560;
+                StillEditing();
+                Assert.Equal(fitted, page.Canvas.Zoom, 9);
+
+                window.KeyPressQwerty(PhysicalKey.Backspace, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains(text, page.Session.Items);
+                editor.Text = "neuer Text";
+                window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Null(page.InlineEditor);
+                Assert.Equal("neuer Text", text.Content);
+                Assert.Equal(page.Canvas.FitZoom(page.CanvasScroller.Viewport), page.Canvas.Zoom, 9);
+                Assert.True(page.Canvas.Zoom < fitted);
+            }
+            finally
+            {
+                window.CloseDiscarding();
+            }
+        });
+    }
+
+    [Fact]
+    public void Eine_Meldung_aendert_den_Zoom_nicht()
+    {
+        UiSession.Run(() =>
+        {
+            var (state, window, page) = Open();
+            using var owner = state;
+            try
+            {
+                // Ein Etikett, dessen Zoom an der Höhe hängt: bei diesem Fenster kostet jede Zeile unten eine Stufe
+                state.NewDocument(new LabelSetup { WidthMm = 20, HeightMm = 60 });
+                Dispatcher.UIThread.RunJobs();
+                page.Fit();
+                double fitted = page.Canvas.Zoom;
+                double height = page.CanvasScroller.Viewport.Height;
+                string longText = string.Join(" ", Enumerable.Repeat("Ein langer Hinweis über mehrere Zeilen.", 30));
+                Assert.True(page.Canvas.FitZoom(new Size(page.CanvasScroller.Viewport.Width, height - 90)) < fitted);
+
+                state.Report(NoticeKind.Warning, longText);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(page.CanvasScroller.Viewport.Height <= height - 90, $"Fläche {page.CanvasScroller.Viewport.Height}, vorher {height}");
+                Assert.Equal(fitted, page.Canvas.Zoom, 9);
+                window.InfoBar.IsVisible = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(fitted, page.Canvas.Zoom, 9);
+
+                // Eingepasst, solange die Meldung steht: schließt sie, gehört der Platz wieder dem Etikett
+                state.Report(NoticeKind.Warning, longText);
+                Dispatcher.UIThread.RunJobs();
+                page.Fit();
+                Assert.True(page.Canvas.Zoom < fitted);
+                window.InfoBar.IsVisible = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(fitted, page.Canvas.Zoom, 9);
+            }
+            finally
+            {
+                window.CloseDiscarding();
+            }
+        });
+    }
+
+    [Fact]
     public void Tastenkuerzel_und_Seitenwechsel_uebernehmen_die_laufende_Eingabe()
     {
         using var temp = new TempFolder();

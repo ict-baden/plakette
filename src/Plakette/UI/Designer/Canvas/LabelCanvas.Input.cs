@@ -49,6 +49,10 @@ internal sealed partial class LabelCanvas
     internal Point? EditPoint { get; private set; }
 
     private Mode _mode;
+
+    /// <summary>Zieht oder drückt die Maus gerade etwas auf der Fläche?</summary>
+    internal bool IsPointerBusy => _mode != Mode.None;
+
     private Point _pressPoint, _currentPoint;
     private LabelItem? _anchor;
     private RectMm _anchorStart;

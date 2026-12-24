@@ -146,14 +146,21 @@ public partial class DesignerPage : UserControl, IPage
         _session.Replaced += () => DatabasePanel.Refresh(force: true);
 
         Canvas.ViewChanged += UpdateRulers;
+        Canvas.ViewChanged += PlaceInlineEdit;
         Canvas.WheelZoom += (factor, at) => SetZoom(Canvas.Zoom * factor, at);
         Canvas.ContextRequested += Canvas_ContextRequested;
         CanvasScroller.ScrollChanged += (_, _) => UpdateRulers();
         CanvasScroller.SizeChanged += (_, _) =>
         {
-            if (_fitPending || _autoFit) FitIfPossible();
+            if (_fitPending || _autoFit && AreaChanged())
+            {
+                // Einpassen beendet die Bearbeitung auf der Fläche: danach nachholen (FitAfterEdit)
+                if (_inline is null) FitIfPossible();
+                else _fitPending = true;
+            }
             UpdateRulers();
         };
+        Canvas.AddHandler(PointerReleasedEvent, (_, _) => FitAfterEdit(), RoutingStrategies.Bubble, handledEventsToo: true);
 
         Canvas.Rendered += UpdateSummary;
         AttachedToVisualTree += (_, _) =>

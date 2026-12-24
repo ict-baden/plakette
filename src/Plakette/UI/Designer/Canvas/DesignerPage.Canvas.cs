@@ -330,8 +330,6 @@ public partial class DesignerPage
             Padding = new Thickness(4, 2),
         };
         Avalonia.Automation.AutomationProperties.SetName(box, CanvasStrings.Canvas_Inline_Name);
-        Avalonia.Controls.Canvas.SetLeft(box, rect.X - 4);
-        Avalonia.Controls.Canvas.SetTop(box, rect.Y - 3);
         // Vor dem Textfeld (es nimmt Eingabe sonst als neue Zeile)
         box.AddHandler(KeyDownEvent, (_, e) =>
         {
@@ -349,6 +347,7 @@ public partial class DesignerPage
         box.LostFocus += (_, _) => FinishInlineEdit(commit: true);
         _inline = box;
         _inlineId = text.Id;
+        PlaceInlineEdit();
         OverlayLayer.Children.Add(box);
         HintText.Text = CanvasStrings.Canvas_Hint_Inline;
         Dispatcher.UIThread.Post(() =>
@@ -361,6 +360,15 @@ public partial class DesignerPage
                 box.SelectionStart = box.SelectionEnd = box.CaretIndex = caret;
             }
         });
+    }
+
+    /// <summary>Legt das Eingabefeld über sein Objekt – auch wenn die Fläche während der Bearbeitung eine andere Größe bekommt.</summary>
+    private void PlaceInlineEdit()
+    {
+        if (_inline is not { } box || _session.Find(_inlineId)?.Item is not { } item || _session.Analysis.For(item) is not { } info) return;
+        var rect = Canvas.ToScreen(info.BoundsMm);
+        Avalonia.Controls.Canvas.SetLeft(box, rect.X - 4);
+        Avalonia.Controls.Canvas.SetTop(box, rect.Y - 3);
     }
 
     /// <summary>Zeichenposition im Eingabefeld unter dem Punkt <paramref name="point"/> der Fläche; null, wenn keine.</summary>
@@ -385,6 +393,20 @@ public partial class DesignerPage
         if (commit && _session.Find(id)?.Item is TextItemBase text) _session.SetTextContent(text, box.Text ?? "");
         Canvas.Focus();
         UpdateHint();
+        FitAfterEdit();
+    }
+
+    /// <summary>
+    /// Holt das Einpassen nach, das während der Bearbeitung auf der Fläche ausgefallen ist – nicht mitten in einem Zug mit
+    /// der Maus (der Klick, der die Bearbeitung beendet, kann schon das nächste Objekt anfassen), dann beim Loslassen.
+    /// </summary>
+    private void FitAfterEdit()
+    {
+        if (!_fitPending) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_fitPending && _inline is null && !Canvas.IsPointerBusy) FitIfPossible();
+        });
     }
 
     private void CancelInlineEdit()
@@ -463,6 +485,26 @@ public partial class DesignerPage
         // Eingepasst bleibt eingepasst: wächst die Fläche danach (Fenster wird erst nach dem ersten Layout groß, z. B. unter
         // Linux beim Maximieren durch den Fenstermanager), passt Plakette erneut ein – bis jemand den Zoom selbst wählt
         _autoFit = true;
+        _fitArea = CanvasScroller.Bounds.Size;
+        _fitFooter = FooterHeight;
+    }
+
+    // Fläche und Fußzeilen des Hauptfensters beim letzten Einpassen
+    private Size _fitArea;
+    private double _fitFooter;
+
+    private double FooterHeight => (_window as MainWindow)?.FooterHeight ?? 0;
+
+    /// <summary>
+    /// Hat sich die Fläche seit dem letzten Einpassen wirklich geändert? Eine Meldung, die unten erscheint, nimmt nur für
+    /// ein paar Sekunden Höhe weg – der Zoom soll deswegen nicht springen. Größer als beim Einpassen zählt immer (es war
+    /// eingepasst, solange eine Meldung zu sehen war).
+    /// </summary>
+    private bool AreaChanged()
+    {
+        var area = CanvasScroller.Bounds.Size;
+        return Math.Abs(area.Width - _fitArea.Width) >= 1 || area.Height >= _fitArea.Height + 1
+            || Math.Abs(area.Height + FooterHeight - _fitArea.Height - _fitFooter) >= 1;
     }
 
     /// <summary>Alle Objekte in die Fläche einpassen (UI-152) und dorthin rollen.</summary>

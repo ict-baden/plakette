@@ -11,6 +11,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- **Editing a text on the label closed as soon as a message appeared or disappeared** (new in 1.6.0): the message bar made the work surface a little smaller, the designer fitted the label again and ended the edit, and the next <kbd>Backspace</kbd> deleted the whole object. Now the edit stays open when the work surface changes its size, also when you resize the window; the label is fitted afterwards. A message no longer changes the zoom.
 - **No duplicate labels and serial numbers after an unclear end of sending.** When a network printer reset the connection after receiving the job, or the connection broke in the middle of it:
   - a **printer group** printed the whole job again on the next member and reported only that success. Now the next member prints only when the one before certainly received nothing; otherwise the job ends with the message that it is unclear whether it arrived.
   - **global counters** were given back although labels could already be printed, so the next job used the same numbers again (page *Print*, `print`, forms, the AI tool `print`). Now the numbers count as used as soon as sending has begun, also when you cancel; they are given back only when certainly nothing was sent, for example when the printer cannot be reached. A form that prints into several PDF files keeps the numbers of the files already written.
