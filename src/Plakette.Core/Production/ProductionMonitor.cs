@@ -6,6 +6,7 @@ using Plakette.Core.Data;
 using Plakette.Core.Format;
 using Plakette.Core.Model;
 using Plakette.Core.Printing;
+using Plakette.Core.Printing.Jobs;
 using Plakette.Core.Printing.Languages;
 using Plakette.Core.Extensibility;
 using Plakette.Core.Resources;
@@ -119,10 +120,17 @@ public sealed class ProductionMonitor
         ArgumentNullException.ThrowIfNull(printer);
         var origin = job.Origin ?? new PrintOrigin();
         string? hash = job.Document is null ? null : SafeHash(job.Document);
-        string? reason = Refusal(origin.ReprintOf, origin.Reason, hash, DocumentPath(job));
+        string? reason = Refusal(origin.ReprintOf, origin.Reason, Settings.ApprovalLock ? ApprovedHash(job, hash) : hash, DocumentPath(job));
         if (reason is not null) Write(Base(job, printer, ProductionEventKind.Blocked) with { Message = reason, TemplateHash = hash });
         return reason;
     }
+
+    /// <summary>
+    /// Der Fingerabdruck, nach dem die Freigabesperre fragt: Freigegeben werden ganze Dateien. Druckt ein Auftrag ein Etikett einer
+    /// Datei mit mehreren (<see cref="PrintJob.Source"/>), zählt die Datei – aber nur, wenn das Etikett unverändert aus ihr stammt.
+    /// </summary>
+    private static string? ApprovedHash(PrintJob job, string? hash) =>
+        job.Source is { } source && hash is not null && hash == SafeHash(JobPreparation.ForLabel(source.File, source.Index)) ? SafeHash(source.File) : hash;
 
     /// <summary>
     /// Hält einen Druck fest: Ergebnis, Menge, Drucker, Vorlage (Fassung im Archiv) und – mit

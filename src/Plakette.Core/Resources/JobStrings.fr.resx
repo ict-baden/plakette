@@ -1006,4 +1006,52 @@ N’imprimez que si vous faites confiance à l’origine du fichier. Imprimer ?<
   <data name="Job_Status_Refused" xml:space="preserve">
     <value>Connexion refusée (imprimante éteinte, adresse ou port incorrect)</value>
   </data>
+  <data name="Job_All_Option" xml:space="preserve">
+    <value>Toutes les étiquettes du fichier ({0})</value>
+  </data>
+  <data name="Job_All_Title" xml:space="preserve">
+    <value>{0} « {1} »</value>
+  </data>
+  <data name="Job_All_At" xml:space="preserve">
+    <value>{0} : {1}</value>
+  </data>
+  <data name="Job_All_PerLabel" xml:space="preserve">
+    <value>La quantité s’applique à chaque étiquette du fichier.</value>
+  </data>
+  <data name="Job_All_SingleOnly" xml:space="preserve">
+    <value>Seulement pour une seule étiquette : nombre de pages, illimité, jeux d’étiquettes, étiquettes sautées, impression de test, stockage dans l’imprimante et rappel.</value>
+  </data>
+  <data name="Job_All_Summary" xml:space="preserve">
+    <value>{0} étiquette(s) au total : {1} étiquettes du fichier × {2} × {3} copie(s)</value>
+  </data>
+  <data name="Job_All_Position" xml:space="preserve">
+    <value>Étiquette {0} sur {1} : {2}</value>
+  </data>
+  <data name="Job_All_Checking" xml:space="preserve">
+    <value>Vérification de l’étiquette {0} sur {1} …</value>
+  </data>
+  <data name="Job_All_Sending" xml:space="preserve">
+    <value>Envoi de l’étiquette {0} sur {1} …</value>
+  </data>
+  <data name="Job_All_Stopped" xml:space="preserve">
+    <value>{0} étiquettes du fichier sur {1} envoyées. {2} : {3}</value>
+  </data>
+  <data name="Job_All_Cancelled" xml:space="preserve">
+    <value>L’impression a été annulée : {0} étiquettes du fichier sur {1} envoyées.</value>
+  </data>
+  <data name="Job_All_CancelledUnclear" xml:space="preserve">
+    <value>Une partie de {0} a peut-être déjà atteint l’imprimante.</value>
+  </data>
+  <data name="Job_All_PdfPrinter" xml:space="preserve">
+    <value>« {0} » écrit un PDF, et chaque étiquette remplacerait la précédente. Choisissez une seule étiquette ou « Enregistrer en PDF … » (vue complète), qui met toutes les étiquettes dans un fichier.</value>
+  </data>
+  <data name="Job_All_Database" xml:space="preserve">
+    <value>lit des enregistrements d’une base de données et ne s’imprime que séparément. Choisissez cette étiquette en haut.</value>
+  </data>
+  <data name="Job_All_MixedLanguages" xml:space="preserve">
+    <value>Les étiquettes du fichier utilisent des langages d’imprimante différents et ne vont pas dans un seul fichier. Choisissez une seule étiquette.</value>
+  </data>
+  <data name="Job_All_MoreNotes" xml:space="preserve">
+    <value>… et {0} autres remarques</value>
+  </data>
 </root>

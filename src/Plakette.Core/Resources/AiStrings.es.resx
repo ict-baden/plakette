@@ -222,4 +222,7 @@
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
     <value>Se creó la cola de impresión «{0}» en el sistema.</value>
   </data>
+  <data name="Ai_Print_LabelOrAll" xml:space="preserve">
+    <value>Indique label o allLabels, no ambos.</value>
+  </data>
 </root>

@@ -223,7 +223,7 @@ With `--json` a command writes exactly one JSON object to stdout and nothing to 
 | `--storage R\|E\|B` (`--speicherort`) | printer memory for store/recall | from the label, else R | `print`, `convert` |
 | `--template` (`--vorlage`) | write a [ZPL template with fields](export.md#zpl-template-with-fields) (`^DF` with `^FN` and the names of the fields as `^FX` comments) instead of the print data | – | `convert` |
 | `--darkness <n>`, `--speed <n>`, `--print-mode <mode>` (`--schwaerzung`, `--geschwindigkeit`, `--druckmodus`) | printer settings for this job only; modes `tear-off`, `peel-off`, `cutter`, `delayed-cut`, `rewind`, `applicator`, `kiosk` (German names and the `^MM` letters work too) | the label's | `print`, `convert` |
-| `--label <n>\|all` (`--etikett`) | label n of the file (from 1) or all labels one after another | 1 | `print`, `convert` |
+| `--label <n>\|all` (`--etikett`) | label n of the file (from 1) or [all labels](#all-labels-of-a-file) one after another | 1 | `print`, `convert` |
 | `--append` (`--anhaengen`) | write to the file by appending | replace | `print --file`, `convert` |
 | `--allow-custom-zpl` (`--eigene-zpl-erlauben`) | send the label's **own printer commands** (before/after the label, per variable, per field) unchanged – without it, `print` sends nothing and names the commands, as the desktop app asks before sending them | not sent | `print`, `store` |
 | `--allow-permanent` (`--dauerhaft-erlauben`) | allow **permanent RFID locks** and **storing permanently** in the printer (flash `E`, card `B`) – without it, `print` sends nothing | not sent | `print`, `store` |
@@ -236,6 +236,12 @@ With `--json` a command writes exactly one JSON object to stdout and nothing to 
 `print` (also with `--csv`) goes through the same checks as the desktop app: a label that uses a function switched off by a setting or policy (`features.disabled`, also `print.customZpl`, `print.file`, `print.network`) is not processed (also not by `convert` and `export`), blocked printers stay blocked, a printer with a pinned certificate is reached over TLS only, and with the production settings read-only mode, approval lock and the print log apply to every row of a CSV run.
 
 Numbers are whole numbers without thousands separators. Every option except `--var`, `--start`, `--set`, `--records` and `--search` may appear only once. `store` takes every option of `print`.
+
+### All labels of a file
+
+`--label all` prints every label of the file, for example all pages of an imported PDF. Each label is a job of its own with its size, printer language and entry in the print log; `--quantity`, `--copies` and the other options apply to each. All labels are checked first: an error in one of them prints nothing, and the message names the label (*Label 2 “Address”: …*). Then they are sent in their order; when sending fails, Plakette stops and says how many labels were sent. A `--file` target is replaced by the first label, the others are appended to it. A printer that writes a PDF is refused, because every label would replace the one before; use `convert` or `export` for single labels, or *Save as PDF …* on the page *Print*.
+
+Global counters and counters with *Remember the last value* count on from label to label; labels that were certainly not sent give their numbers back. `--var` and `--start` go to the labels that ask for them; a name that no label knows is an error. `convert --label all` writes the output only when all labels could be converted.
 
 ## status
 

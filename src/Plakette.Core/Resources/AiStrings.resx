@@ -219,4 +219,7 @@
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
     <value>Created the printer queue “{0}” in the system.</value>
   </data>
+  <data name="Ai_Print_LabelOrAll" xml:space="preserve">
+    <value>Pass either label or allLabels, not both.</value>
+  </data>
 </root>

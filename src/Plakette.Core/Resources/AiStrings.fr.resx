@@ -222,4 +222,7 @@
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
     <value>File d’attente « {0} » créée dans le système.</value>
   </data>
+  <data name="Ai_Print_LabelOrAll" xml:space="preserve">
+    <value>Indiquez label ou allLabels, pas les deux.</value>
+  </data>
 </root>

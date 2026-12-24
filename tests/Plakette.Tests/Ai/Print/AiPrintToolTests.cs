@@ -101,6 +101,40 @@ public sealed class AiPrintToolTests : IDisposable
     }
 
     [Fact]
+    public async Task Alle_Etiketten_der_Datei_zaehlen_zusammen_und_stehen_einzeln_im_Protokoll()
+    {
+        var printer = _print.FilePrinter();
+        await using var host = await _print.StartAsync(_print.Settings(printer) with { AiMaxQuantity = 5 });
+        var label = _print.Save(Printing.AllLabelsTests.Three((l, i) =>
+        {
+            if (i == 2) l.Variables.Add(new PromptVariable { Name = "Charge" });
+        }));
+
+        // Drei Etiketten × 2 = 6 sind mehr als ai.maxQuantity
+        Assert.Equal(AutomationCodes.PrintQuantity, Code(await host.FailAsync("print", new { path = label, printerId = "datei", quantity = 2, allLabels = true })));
+        Assert.Equal(AutomationCodes.Argument, Code(await host.FailAsync("print", new { path = label, printerId = "datei", quantity = 1, allLabels = true, label = 1 })));
+        Assert.False(File.Exists(printer.Address));
+
+        // „Charge“ kennt nur das zweite Etikett
+        var result = await host.CallAsync("print", new { path = label, printerId = "datei", quantity = 1, allLabels = true, values = new { Charge = "V7" } });
+        Assert.True(result.IsError != true, McpTestHost.Text(result));
+        var structured = result.StructuredContent!.Value;
+        var tools = await host.Client.ListToolsAsync();
+        Assert.Empty(SchemaCheck.Mismatches(structured, tools.Single(t => t.Name == "print").ProtocolTool.OutputSchema!.Value));
+        Assert.Equal(3, structured.GetProperty("labels").GetInt32());
+        Assert.Equal(3, structured.GetProperty("labelsOfFile").GetInt32());
+        Assert.Equal(["Seite 1", "Seite 2", "Seite 3"], Printing.AllLabelsTests.Pages(File.ReadAllText(printer.Address)));
+        var log = _print.Log();
+        Assert.Equal(3, log.Count);
+        Assert.Equal(log.Select(e => e.Id), structured.GetProperty("logIds").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(log[^1].Id, structured.GetProperty("logId").GetString());
+
+        // Ohne allLabels bleibt es beim ersten
+        await host.OkAsync("print", new { path = label, printerId = "datei", quantity = 1 });
+        Assert.Equal(["Seite 1"], Printing.AllLabelsTests.Pages(File.ReadAllText(printer.Address)));
+    }
+
+    [Fact]
     public async Task Hinweis_auf_eine_andere_eingelegte_Rolle_steht_in_warnings_und_in_label_check()
     {
         var printer = _print.FilePrinter() with { LoadedMedia = new LoadedMedia { WidthMm = 100, LengthMm = 150, Media = MediaType.Gap } };

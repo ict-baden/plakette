@@ -164,7 +164,7 @@ OW = `openWorldHint`; all four and a title are set on every tool.
 | `printer_media_set` | `printerId`, `widthMm`, `lengthMm`, `media`, `method`, `name`, `fromPrinter`, `clear` | the remembered `loadedMedia` | no | no | yes | no | like `printer_add`, without the confirmation |
 | `datasource_list` | `name`, `cursor` | saved data sources: id, name, origin, kind, target, fields, search field and a ready `database` object for `label_edit` (never a password) | yes | no | yes | no | records only through `data_resolve`/`label_preview` with `ai.readData` |
 | `printer_status` | `printerId` | state of the printer (`queried: false` if it cannot be asked) | yes | no | yes | **yes** | only listed with `ai.allowPrint` at start |
-| `print` | `document`/`path`, `printerId`, `quantity`, `copies`, `label`, `values`, `record`, `reason` | `{sent, labels, bytes, logId, warnings, printer, language, message, confirmed}` | no | yes | no | yes | only listed with `ai.allowPrint` at start; at most `ai.maxQuantity` labels; confirmation on every call |
+| `print` | `document`/`path`, `printerId`, `quantity`, `copies`, `label` or `allLabels`, `values`, `record`, `reason` | `{sent, labels, bytes, logId, warnings, printer, language, message, confirmed}`, with `allLabels` also `labelsOfFile`, `logIds` | no | yes | no | yes | only listed with `ai.allowPrint` at start; at most `ai.maxQuantity` labels; confirmation on every call |
 | `live_status` | – | running apps with tab, page, operator mode, connected | yes | no | yes | no | `ai.live`, otherwise `ai.live.disabled` (all `live_*`) |
 | `live_connect` | `instance` | `{connected}` after consent in the app | no | no | yes | no | |
 | `live_show` | `page`, `label`, `labelPage` | – | no | no | yes | no | |
@@ -354,7 +354,7 @@ Printing through an assistant is **off by default** and limited when switched on
   refused. This confirmation is done by the **client**: other MCP clients may not know the key, and an application of the
   Claude Agent SDK may approve such calls in its `canUseTool` callback without asking a person. The limits Plakette
   itself enforces are `ai.allowPrint` and the quantity limit.
-- **Quantity limit.** The total number of labels – quantity × copies – may not exceed `ai.maxQuantity` (10 by default, up to 1,000,000; more only in the app) nor, when set, *Confirm large print jobs*
+- **Quantity limit.** The total number of labels – quantity × copies, with `allLabels` for all labels of the file together – may not exceed `ai.maxQuantity` (10 by default, up to 1,000,000; more only in the app) nor, when set, *Confirm large print jobs*
   (`ConfirmPrintAbove`), because an assistant cannot answer that question. Otherwise `ai.print.quantity`; nothing is
   sent. The check happens before anything is sent.
 - **No risky content.** A job with custom printer code, a permanent RFID lock or permanent storage in the printer is

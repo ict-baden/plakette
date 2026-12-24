@@ -144,8 +144,9 @@ Every finding has a `message`; fix errors before saving for printing.
 
 `print` and `printer_status` appear only when the user switched on printing for AI assistants in Plakette
 (`ai.allowPrint`) before the server started. `print` takes `document` or `path`, `printerId` (from `printer_list`),
-`quantity`, optional `copies`, `values`, `record` and `reason`. The total number of labels (quantity × copies) may not
-exceed `ai.maxQuantity` (10 by default). A label that reads databases prints only with `record` (one record of the first
+`quantity`, optional `copies`, `label` (index in the file) or `allLabels: true` (every label of the file, for example all
+pages of an imported PDF; `quantity` and `copies` apply to each), `values`, `record` and `reason`. The total number of
+labels (all labels × quantity × copies) may not exceed `ai.maxQuantity` (10 by default). A label that reads databases prints only with `record` (one record of the first
 database, needs `ai.readData`); when the database decides the number of labels, `quantity` must be 1 and more labels come
 from `copies`. Claude Code asks the user before every print. Report `sent`, `labels`, `printer` and `warnings` of the
 result. `printer_status` answers `queried: false` for printers it cannot ask.

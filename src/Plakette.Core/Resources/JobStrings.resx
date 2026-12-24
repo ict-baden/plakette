@@ -1003,4 +1003,52 @@ Only print if you trust the source of the file. Print?</value>
   <data name="Job_Status_Refused" xml:space="preserve">
     <value>Connection refused (printer off, wrong address or port)</value>
   </data>
+  <data name="Job_All_Option" xml:space="preserve">
+    <value>All labels of the file ({0})</value>
+  </data>
+  <data name="Job_All_Title" xml:space="preserve">
+    <value>{0} “{1}”</value>
+  </data>
+  <data name="Job_All_At" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Job_All_PerLabel" xml:space="preserve">
+    <value>The quantity applies to each label of the file.</value>
+  </data>
+  <data name="Job_All_SingleOnly" xml:space="preserve">
+    <value>Only for a single label: number of pages, unlimited, label sets, skipped labels, test print, storing in and recalling from the printer.</value>
+  </data>
+  <data name="Job_All_Summary" xml:space="preserve">
+    <value>{0} label(s) in total: {1} labels of the file × {2} × {3} copy(ies)</value>
+  </data>
+  <data name="Job_All_Position" xml:space="preserve">
+    <value>Label {0} of {1}: {2}</value>
+  </data>
+  <data name="Job_All_Checking" xml:space="preserve">
+    <value>Checking label {0} of {1} …</value>
+  </data>
+  <data name="Job_All_Sending" xml:space="preserve">
+    <value>Sending label {0} of {1} …</value>
+  </data>
+  <data name="Job_All_Stopped" xml:space="preserve">
+    <value>{0} of {1} labels of the file sent. {2}: {3}</value>
+  </data>
+  <data name="Job_All_Cancelled" xml:space="preserve">
+    <value>Printing was cancelled: {0} of {1} labels of the file sent.</value>
+  </data>
+  <data name="Job_All_CancelledUnclear" xml:space="preserve">
+    <value>Part of {0} may already have reached the printer.</value>
+  </data>
+  <data name="Job_All_PdfPrinter" xml:space="preserve">
+    <value>“{0}” writes a PDF, and every label would replace the one before. Choose a single label or use “Save as PDF …” (full view), which puts all labels into one file.</value>
+  </data>
+  <data name="Job_All_Database" xml:space="preserve">
+    <value>reads records from a database and prints only on its own. Choose this label above.</value>
+  </data>
+  <data name="Job_All_MixedLanguages" xml:space="preserve">
+    <value>The labels of the file use different printer languages and do not fit into one file. Choose a single label.</value>
+  </data>
+  <data name="Job_All_MoreNotes" xml:space="preserve">
+    <value>… and {0} more hints</value>
+  </data>
 </root>

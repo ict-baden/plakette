@@ -47,6 +47,8 @@ internal sealed partial class PlaketteTools
             "labels": {"type": "integer"},
             "bytes": {"type": "integer"},
             "logId": {"type": "string"},
+            "logIds": {"type": "array", "items": {"type": "string"}},
+            "labelsOfFile": {"type": "integer"},
             "printer": {"type": "string"},
             "language": {"type": "string"},
             "message": {"type": "string"},
@@ -69,8 +71,8 @@ internal sealed partial class PlaketteTools
             null, readOnly: true, destructive: false, idempotent: true, openWorld: true), PrinterStatusAsync));
 
         var print = Describe("print", "Print label",
-            "Prints a label on a printer set up in Plakette. Only call it when the user explicitly asked to print; the user confirms every call. Needs the setting ai.allowPrint (otherwise ai.print.disabled) and an operator mode that allows printing. The number of labels (quantity × copies) must not exceed ai.maxQuantity (default 10) and the confirmation limit of Plakette, otherwise ai.print.quantity. Prints that need a confirmation in Plakette (custom printer commands, permanent RFID locks, storing in the printer) are refused (ai.print.risk); blocked printers and the approval lock give ai.print.blocked. values sets prompted variables; a label that reads databases needs record (number of the record, needs ai.readData; quantity must then be 1, use copies). reason is stored in the print log. Returns {sent, labels, bytes, logId, warnings}; logId is the ID of the entry in the print log.",
-            "{\"type\": \"object\", \"properties\": {" + DocumentProperty + ", " + PathProperty + ", \"printerId\": {\"type\": \"string\", \"description\": \"ID of the printer (see printer_list).\"}, \"quantity\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 1000000, \"description\": \"Number of different labels (counters count up).\"}, \"copies\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 1000000, \"description\": \"Identical copies of each label (default 1).\"}, " + LabelProperty + ", " + ValuesProperty + ", \"record\": {\"type\": \"integer\", \"minimum\": 1, \"description\": \"Record of the first database to print (1 = first); needs ai.readData.\"}, \"reason\": {\"type\": \"string\", \"description\": \"Why the label is printed (short, stored in the print log).\"}}, \"required\": [\"printerId\", \"quantity\"], \"additionalProperties\": false}",
+            "Prints a label on a printer set up in Plakette. Only call it when the user explicitly asked to print; the user confirms every call. Needs the setting ai.allowPrint (otherwise ai.print.disabled) and an operator mode that allows printing. The number of labels (quantity × copies) must not exceed ai.maxQuantity (default 10) and the confirmation limit of Plakette, otherwise ai.print.quantity. Prints that need a confirmation in Plakette (custom printer commands, permanent RFID locks, storing in the printer) are refused (ai.print.risk); blocked printers and the approval lock give ai.print.blocked. values sets prompted variables; a label that reads databases needs record (number of the record, needs ai.readData; quantity must then be 1, use copies). reason is stored in the print log. allLabels prints every label of the file one after another (quantity and copies apply to each, and ai.maxQuantity to the sum); all are checked first, an error prints nothing. Returns {sent, labels, bytes, logId, warnings}; logId is the ID of the entry in the print log (with allLabels one entry per label in logIds, and labelsOfFile). If sending stops in between, the error says how many labels were sent.",
+            "{\"type\": \"object\", \"properties\": {" + DocumentProperty + ", " + PathProperty + ", \"printerId\": {\"type\": \"string\", \"description\": \"ID of the printer (see printer_list).\"}, \"quantity\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 1000000, \"description\": \"Number of different labels (counters count up).\"}, \"copies\": {\"type\": \"integer\", \"minimum\": 1, \"maximum\": 1000000, \"description\": \"Identical copies of each label (default 1).\"}, " + LabelProperty + ", \"allLabels\": {\"type\": \"boolean\", \"description\": \"Print all labels of the file one after another (default false); not together with label.\"}, " + ValuesProperty + ", \"record\": {\"type\": \"integer\", \"minimum\": 1, \"description\": \"Record of the first database to print (1 = first); needs ai.readData.\"}, \"reason\": {\"type\": \"string\", \"description\": \"Why the label is printed (short, stored in the print log).\"}}, \"required\": [\"printerId\", \"quantity\"], \"additionalProperties\": false}",
             PrintOutputSchema, readOnly: false, destructive: true, idempotent: false, openWorld: true);
         // §7 C11 Nr. 2: Bitte an den Client, jeden Aufruf vom Menschen bestätigen zu lassen (Claude Code in allen Modi)
         print.Meta = new JsonObject { [RequiresUserInteractionKey] = true };
@@ -145,6 +147,8 @@ internal sealed partial class PlaketteTools
         int quantity = args.Int("quantity", 1, Core.Settings.SettingsStore.MaxAiMaxQuantity) ?? throw ToolArguments.Error(AiStrings.Ai_Argument_Missing, "quantity");
         int copies = args.Int("copies", 1, Core.Settings.SettingsStore.MaxAiMaxQuantity) ?? 1;
         int? label = args.Int("label", 0, int.MaxValue);
+        bool all = args.Bool("allLabels");
+        if (all && label is not null) throw ToolArguments.Error(AiStrings.Ai_Print_LabelOrAll);
         int? record = args.Int("record", 1, int.MaxValue);
         var values = args.Values("values");
         var reason = args.Text("reason");
@@ -160,73 +164,99 @@ internal sealed partial class PlaketteTools
         CheckLabel(source, label);
         // Wie drucken --etikett: ein Etikett einer Datei mit mehreren; eine Datei mit einem Etikett bleibt unverändert (Fassung
         // für Freigabesperre und Protokoll)
-        var document = label is { } index && (source.Labels?.Count ?? 0) > 1 ? JobPreparation.ForLabel(source, index) : source;
-        ItemNames.Register(document);
-        // SEC-026: abgeschaltete Funktionen; §6.6: Freigabesperre und Druckersperren prüft der Druckweg
-        var disabled = FeatureSwitches.UsedDisabled(document, settings);
-        if (disabled.Count > 0)
-            throw new AutomationException(AutomationCodes.OperationFeatureDisabled, string.Format(CultureInfo.CurrentCulture, OptionsStrings.Options_Feature_DisabledInsert,
-                string.Join(", ", disabled.Select(FeatureSwitches.DisplayName))));
-        var jobSettings = new JobSettings();
-        // §7 C11 Nr. 3: jede Rückfrage (eigene Befehle, dauerhafte RFID-Sperren, dauerhaftes Speichern) wird abgelehnt
-        if (AiPrintConfirmation.RiskDenial(document, jobSettings) is { } risk) throw risk;
-        if (PrinterLanguages.Conflict(document, printer) is { } conflict) throw ToolArguments.Error("{0}", conflict);
+        bool several = (source.Labels?.Count ?? 0) > 1;
+        IReadOnlyList<(LabelDocument Document, JobSource? Source)> labels =
+            !several || (label is null && !all) ? [(source, null)]
+            : all ? [.. LabelSequence.Split(source).Select((d, i) => (d, (JobSource?)new JobSource(source, i)))]
+            : [(JobPreparation.ForLabel(source, label!.Value), new JobSource(source, label.Value))];
+        // Die Grenze gilt für die Summe aller Etiketten
+        if (AiPrintConfirmation.QuantityDenial((long)quantity * copies * labels.Count, settings) is { } tooManyLabels) throw tooManyLabels;
+        if (all && LabelSequence.Refusal(labels.Select(l => l.Document), printer) is { } refusal) throw ToolArguments.Error("{0}", refusal);
 
-        // Verknüpfte Textdateien gehen aufs Papier, nicht an die KI – die Pfadregeln gelten trotzdem (§6.8); was sie nicht
-        // erfüllt, wird nicht als Platzhalter gedruckt, sondern abgelehnt
-        var linked = AutomationLinkedFiles.Guard(document, readData: true);
-        if (linked.Denied.Count > 0)
-            throw new AutomationException(AutomationCodes.PathDenied, string.Join(Environment.NewLine, linked.Denied.Select(d => d.Message)));
-
+        // Werte gelten für die Etiketten, die sie abfragen; ein Name, den keines kennt, ist ein Fehler
+        KeyValuePair<string, string>[] given = [.. values ?? new Dictionary<string, string>()];
+        bool Asks(LabelDocument document, string name) => document.Variables.Any(v => v is not null && string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase));
         var problems = new List<string>();
-        var prompts = LabelCommand.ResolvePrompts(document, [.. (values ?? new Dictionary<string, string>())], problems);
-        if (problems.Count > 0) throw new AutomationException(AutomationCodes.Argument, string.Join(Environment.NewLine, problems));
+        LabelCommand.ResolvePrompts(labels[0].Document, [.. given.Where(v => labels.All(l => !Asks(l.Document, v.Key)))], problems);
 
-        // Datenbanken: nur mit Datensatz (ai.readData), nie als Platzhalter auf Papier
-        var databases = PrintDatabases(document, prompts, record, call);
-        int jobQuantity = quantity;
-        if (databases.DrivesQuantity)
-        {
-            if (quantity != 1) throw ToolArguments.Error(AiStrings.Ai_Print_RecordQuantity, databases.LabelCount);
-            jobQuantity = databases.LabelCount;
-            // Bei Datensätzen zählt ihre Zahl der Etiketten mit (§7 C11 Nr. 3)
-            if (AiPrintConfirmation.QuantityDenial((long)jobQuantity * copies, settings) is { } tooManyRecords) throw tooManyRecords;
-        }
-
-        var path = DocumentPath(call, handle);
-        var templatePath = TemplatePath(handle, path);
-        DataJob dataJob = DataJob.Prepare(document, jobQuantity, copies, prompts, new Dictionary<string, long>(), _env.Clock, new DataJobOptions
-        {
-            // Gemerkte Werte nur neben einer .plakette-Datei (wie drucken der Befehlszeile)
-            LabelFilePath = path,
-            GlobalVariablesPath = _env.GlobalVariablesPath,
-            PrinterName = printer.Name,
-            Databases = databases,
-        }, reserve: true);
-        var state = SendState.NotSent;
+        var sequence = new LabelSequence();
         try
         {
-            var engine = dataJob.Engine;
-            // Wie drucken der Befehlszeile: Daten- und Objektfehler vor dem Senden, alle zusammen
-            var dataErrors = engine.Validate(jobQuantity);
-            if (dataErrors.Count > 0) throw new AutomationException(AutomationCodes.DataError, Messages(dataErrors));
-            var itemErrors = LabelCommand.CheckItems(document, engine, jobQuantity, dataErrors, call.CancellationToken);
-            if (itemErrors.Count > 0) throw new AutomationException(AutomationCodes.ItemError, Messages(itemErrors));
-
-            var job = new PrintJob(document, jobQuantity, copies, prompts, new Dictionary<string, long>())
+            long total = 0;
+            for (int i = 0; i < labels.Count; i++)
             {
-                Data = dataJob.Context,
-                Databases = databases,
-                Settings = jobSettings,
-                Origin = new PrintOrigin
+                var (document, from) = labels[i];
+                string? title = labels.Count > 1 ? LabelSequence.Title(document, i) : null;
+                string At(string message) => title is null ? message : string.Format(CultureInfo.CurrentCulture, JobStrings.Job_All_At, title, message);
+                ItemNames.Register(document);
+                // SEC-026: abgeschaltete Funktionen; §6.6: Freigabesperre und Druckersperren prüft der Druckweg
+                var disabled = FeatureSwitches.UsedDisabled(document, settings);
+                if (disabled.Count > 0)
+                    throw new AutomationException(AutomationCodes.OperationFeatureDisabled, string.Format(CultureInfo.CurrentCulture, OptionsStrings.Options_Feature_DisabledInsert,
+                        string.Join(", ", disabled.Select(FeatureSwitches.DisplayName))));
+                var jobSettings = new JobSettings();
+                // §7 C11 Nr. 3: jede Rückfrage (eigene Befehle, dauerhafte RFID-Sperren, dauerhaftes Speichern) wird abgelehnt
+                if (AiPrintConfirmation.RiskDenial(document, jobSettings) is { } risk) throw risk;
+                if (PrinterLanguages.Conflict(document, printer) is { } conflict) throw ToolArguments.Error("{0}", At(conflict));
+
+                // Verknüpfte Textdateien gehen aufs Papier, nicht an die KI – die Pfadregeln gelten trotzdem (§6.8); was sie nicht
+                // erfüllt, wird nicht als Platzhalter gedruckt, sondern abgelehnt
+                var linked = AutomationLinkedFiles.Guard(document, readData: true);
+                if (linked.Denied.Count > 0)
+                    throw new AutomationException(AutomationCodes.PathDenied, string.Join(Environment.NewLine, linked.Denied.Select(d => At(d.Message))));
+
+                var prompts = LabelCommand.ResolvePrompts(document, [.. given.Where(v => Asks(document, v.Key))], problems);
+                if (problems.Count > 0) throw new AutomationException(AutomationCodes.Argument, string.Join(Environment.NewLine, problems));
+
+                // Datenbanken: nur mit Datensatz (ai.readData), nie als Platzhalter auf Papier
+                var databases = PrintDatabases(document, prompts, record, call);
+                int jobQuantity = quantity;
+                if (databases.DrivesQuantity)
                 {
-                    Source = ProductionSource.CommandLine,
-                    DocumentPath = templatePath,
-                    Reason = Reason(reason),
-                    // §7 C11 Nr. 5: Kennzeichnung „über KI“ (ohne clientInfo „MCP-Client über MCP“)
-                    Agent = AiPrintAgent.Mcp(call.Client == AiStrings.Ai_Client_Unknown ? null : call.Client),
-                },
-            };
+                    if (quantity != 1) throw ToolArguments.Error(AiStrings.Ai_Print_RecordQuantity, databases.LabelCount);
+                    jobQuantity = databases.LabelCount;
+                }
+                // Bei Datensätzen zählt ihre Zahl der Etiketten mit (§7 C11 Nr. 3)
+                total += (long)jobQuantity * copies;
+                if (AiPrintConfirmation.QuantityDenial(total, settings) is { } tooManyRecords) throw tooManyRecords;
+
+                var path = DocumentPath(call, handle);
+                var starts = new Dictionary<string, long>();
+                var dataJob = DataJob.Prepare(document, jobQuantity, copies, prompts, starts, _env.Clock, new DataJobOptions
+                {
+                    // Gemerkte Werte nur neben einer .plakette-Datei (wie drucken der Befehlszeile)
+                    LabelFilePath = path,
+                    GlobalVariablesPath = _env.GlobalVariablesPath,
+                    PrinterName = printer.Name,
+                    Databases = databases,
+                    Chain = sequence.Chain,
+                }, reserve: true);
+                // Ab hier gibt die Folge die reservierten Zähler zurück, wenn nicht gesendet wird
+                sequence.Add(new LabelSequenceItem(title ?? "", new PrintJob(document, jobQuantity, copies, prompts, starts)
+                {
+                    Data = dataJob.Context,
+                    Databases = databases,
+                    Settings = jobSettings,
+                    Source = from,
+                    Origin = new PrintOrigin
+                    {
+                        Source = ProductionSource.CommandLine,
+                        DocumentPath = TemplatePath(handle, path),
+                        Reason = Reason(reason),
+                        // §7 C11 Nr. 5: Kennzeichnung „über KI“ (ohne clientInfo „MCP-Client über MCP“)
+                        Agent = AiPrintAgent.Mcp(call.Client == AiStrings.Ai_Client_Unknown ? null : call.Client),
+                    },
+                }, dataJob));
+                // Wie drucken der Befehlszeile: Daten- und Objektfehler vor dem Senden, alle zusammen
+                var dataErrors = dataJob.Engine.Validate(jobQuantity);
+                if (dataErrors.Count > 0) throw new AutomationException(AutomationCodes.DataError, Messages(dataErrors.Select(e => e with { Message = At(e.Message) })));
+                var itemErrors = LabelCommand.CheckItems(document, dataJob.Engine, jobQuantity, dataErrors, call.CancellationToken);
+                if (itemErrors.Count > 0) throw new AutomationException(AutomationCodes.ItemError, Messages(itemErrors.Select(e => e with { Message = At(e.Message) })));
+            }
+            if (labels.Count > 1 && sequence.Check(LabelSequence.CheckedPrinter(printer, settings.Printers), null, call.CancellationToken) is { Count: > 0 } found)
+                throw new AutomationException(AutomationCodes.ItemError, Messages(found.SelectMany(p => p.Errors.Select(e =>
+                    e with { Message = string.Format(CultureInfo.CurrentCulture, JobStrings.Job_All_At, sequence.Items[p.Index].Title, e.Message) }))));
+
             var confirmation = new AiPrintConfirmation();
             var service = new PrintService(_env.Clock, PrintPlatform ?? (() => PlakettePlatform.Current))
             {
@@ -236,53 +266,48 @@ internal sealed partial class PlaketteTools
                 Confirmation = confirmation,
                 CheckStatus = settings.CheckPrinterStatus,
             };
-            PrintResult result;
-            IReadOnlyList<ProductionEvent> entries;
-            try
+            var entries = new List<ProductionEvent>();
+            var sent = await sequence.SendAsync(async (job, ct) =>
             {
-                (result, entries) = await SendAsync(service, job, printer, policy, call.CancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception ex)
+                var (one, recorded) = await SendAsync(service, job, printer, policy, ct).ConfigureAwait(false);
+                if ((recorded.LastOrDefault(e => e.Kind is not ProductionEventKind.Blocked) ?? recorded.LastOrDefault()) is { } entry) entries.Add(entry);
+                return one;
+            }, printer, null, call.CancellationToken).ConfigureAwait(false);
+            if (sent.Canceled is { } canceled) throw new OperationCanceledException(canceled.Message, canceled, call.CancellationToken);
+            var logged = entries.LastOrDefault();
+            if (sent.Failure is { } failed)
             {
-                state = SendStates.Of(ex);
-                throw;
-            }
-            state = result.SendState;
-            var entry = entries.LastOrDefault(e => e.Kind is not ProductionEventKind.Blocked) ?? entries.LastOrDefault();
-            if (!result.Success)
-            {
+                string message = labels.Count > 1 ? sent.Message : failed.Message;
                 AutomationException failure = confirmation.Refused.Count > 0 ? AiPrintConfirmation.RiskDenial(confirmation.Refused)
-                    : result.Refused ? new AutomationException(AutomationCodes.PrintBlocked, result.Message)
-                    : new AutomationException(AutomationCodes.Io, result.Message);
-                throw entry is null ? failure : new AutomationException(failure.Code, failure.Message) { Details = WithLogId(failure.Details, entry.Id) };
+                    : failed.Refused ? new AutomationException(AutomationCodes.PrintBlocked, message)
+                    : new AutomationException(AutomationCodes.Io, message);
+                throw logged is null ? failure : new AutomationException(failure.Code, failure.Message) { Details = WithLogId(failure.Details, logged.Id) };
             }
             var output = new JsonObject
             {
                 ["sent"] = true,
-                ["labels"] = result.LabelCount,
-                ["bytes"] = result.ByteCount,
-                ["logId"] = entry?.Id ?? "",
+                ["labels"] = sent.LabelCount,
+                ["bytes"] = sent.Sent.Sum(r => (long)r.ByteCount),
+                ["logId"] = logged?.Id ?? "",
                 ["printer"] = printer.Name,
-                ["language"] = PrinterLanguageCatalog.Find(PrinterLanguages.Resolve(document, printer))?.Key ?? "unknown",
-                ["message"] = result.Message,
+                ["language"] = PrinterLanguageCatalog.Find(PrinterLanguages.Resolve(labels[0].Document, printer))?.Key ?? "unknown",
+                ["message"] = labels.Count > 1 ? sent.Message : sent.Sent[0].Message,
                 // UX-007: gesendet, aber vom Drucker nicht bestätigt (keine Antwort bzw. Fehler nach dem Senden)
-                ["confirmed"] = result.PrinterState is not (PrinterState.Unknown or PrinterState.Error),
-                ["warnings"] = new JsonArray([.. result.Warnings.Select(w => (JsonNode)w.ToString())]),
+                ["confirmed"] = sent.Sent.All(r => r.PrinterState is not (PrinterState.Unknown or PrinterState.Error)),
+                ["warnings"] = new JsonArray([.. sent.Warnings.Select(w => (JsonNode)w.ToString())]),
             };
+            if (all)
+            {
+                output["labelsOfFile"] = labels.Count;
+                output["logIds"] = new JsonArray([.. entries.Select(e => (JsonNode)e.Id)]);
+            }
             Fit(output, output, "warnings", null);
             return Structured(output, handle.Revision);
         }
         finally
         {
             // Nicht gesendet (Fehler, Ablehnung, Abbruch vorher): reservierte globale Zähler zurückgeben, sonst sind sie verbraucht
-            try
-            {
-                dataJob.Settle(state);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                System.Diagnostics.Trace.TraceWarning($"Plakette: gemerkte Werte nach dem Druck über die KI nicht geschrieben: {ex.Message}");
-            }
+            sequence.Abort();
         }
     }
 

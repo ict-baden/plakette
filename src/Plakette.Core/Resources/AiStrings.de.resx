@@ -219,4 +219,7 @@
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
     <value>Warteschlange „{0}“ im System angelegt.</value>
   </data>
+  <data name="Ai_Print_LabelOrAll" xml:space="preserve">
+    <value>Geben Sie entweder label oder allLabels an, nicht beides.</value>
+  </data>
 </root>

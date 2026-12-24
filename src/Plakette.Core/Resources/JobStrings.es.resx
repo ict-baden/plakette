@@ -1006,4 +1006,52 @@ Imprima solo si confía en el origen del archivo. ¿Imprimir?</value>
   <data name="Job_Status_Refused" xml:space="preserve">
     <value>Conexión rechazada (impresora apagada, dirección o puerto incorrectos)</value>
   </data>
+  <data name="Job_All_Option" xml:space="preserve">
+    <value>Todas las etiquetas del archivo ({0})</value>
+  </data>
+  <data name="Job_All_Title" xml:space="preserve">
+    <value>{0} «{1}»</value>
+  </data>
+  <data name="Job_All_At" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Job_All_PerLabel" xml:space="preserve">
+    <value>La cantidad se aplica a cada etiqueta del archivo.</value>
+  </data>
+  <data name="Job_All_SingleOnly" xml:space="preserve">
+    <value>Solo para una única etiqueta: número de páginas, ilimitado, juegos de etiquetas, etiquetas omitidas, impresión de prueba, guardar en la impresora y recuperar de ella.</value>
+  </data>
+  <data name="Job_All_Summary" xml:space="preserve">
+    <value>{0} etiqueta(s) en total: {1} etiquetas del archivo × {2} × {3} copia(s)</value>
+  </data>
+  <data name="Job_All_Position" xml:space="preserve">
+    <value>Etiqueta {0} de {1}: {2}</value>
+  </data>
+  <data name="Job_All_Checking" xml:space="preserve">
+    <value>Comprobando etiqueta {0} de {1} …</value>
+  </data>
+  <data name="Job_All_Sending" xml:space="preserve">
+    <value>Enviando etiqueta {0} de {1} …</value>
+  </data>
+  <data name="Job_All_Stopped" xml:space="preserve">
+    <value>{0} de {1} etiquetas del archivo enviadas. {2}: {3}</value>
+  </data>
+  <data name="Job_All_Cancelled" xml:space="preserve">
+    <value>Se canceló la impresión: {0} de {1} etiquetas del archivo enviadas.</value>
+  </data>
+  <data name="Job_All_CancelledUnclear" xml:space="preserve">
+    <value>Es posible que una parte de {0} ya haya llegado a la impresora.</value>
+  </data>
+  <data name="Job_All_PdfPrinter" xml:space="preserve">
+    <value>«{0}» escribe un PDF y cada etiqueta reemplazaría a la anterior. Elija una sola etiqueta o use «Guardar como PDF …» (vista completa), que pone todas las etiquetas en un archivo.</value>
+  </data>
+  <data name="Job_All_Database" xml:space="preserve">
+    <value>lee registros de una base de datos y solo se puede imprimir por separado. Elija esta etiqueta arriba.</value>
+  </data>
+  <data name="Job_All_MixedLanguages" xml:space="preserve">
+    <value>Las etiquetas del archivo usan distintos lenguajes de impresora y no caben en un solo archivo. Elija una sola etiqueta.</value>
+  </data>
+  <data name="Job_All_MoreNotes" xml:space="preserve">
+    <value>… y {0} avisos más</value>
+  </data>
 </root>

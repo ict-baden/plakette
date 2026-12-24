@@ -1003,4 +1003,52 @@ Nur drucken, wenn Sie der Herkunft der Datei vertrauen. Drucken?</value>
   <data name="Job_Status_Refused" xml:space="preserve">
     <value>Verbindung abgelehnt (Drucker aus, falsche Adresse oder falscher Port)</value>
   </data>
+  <data name="Job_All_Option" xml:space="preserve">
+    <value>Alle Etiketten der Datei ({0})</value>
+  </data>
+  <data name="Job_All_Title" xml:space="preserve">
+    <value>{0} „{1}“</value>
+  </data>
+  <data name="Job_All_At" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Job_All_PerLabel" xml:space="preserve">
+    <value>Die Menge gilt für jedes Etikett der Datei.</value>
+  </data>
+  <data name="Job_All_SingleOnly" xml:space="preserve">
+    <value>Nur für ein einzelnes Etikett: Anzahl Seiten, unbegrenzt, Etikettensätze, übersprungene Etiketten, Testdruck, im Drucker speichern und abrufen.</value>
+  </data>
+  <data name="Job_All_Summary" xml:space="preserve">
+    <value>Insgesamt {0} Etikett(en): {1} Etiketten der Datei × {2} × {3} Kopie(n)</value>
+  </data>
+  <data name="Job_All_Position" xml:space="preserve">
+    <value>Etikett {0} von {1}: {2}</value>
+  </data>
+  <data name="Job_All_Checking" xml:space="preserve">
+    <value>Etikett {0} von {1} wird geprüft …</value>
+  </data>
+  <data name="Job_All_Sending" xml:space="preserve">
+    <value>Etikett {0} von {1} wird gesendet …</value>
+  </data>
+  <data name="Job_All_Stopped" xml:space="preserve">
+    <value>{0} von {1} Etiketten der Datei gesendet. {2}: {3}</value>
+  </data>
+  <data name="Job_All_Cancelled" xml:space="preserve">
+    <value>Drucken wurde abgebrochen: {0} von {1} Etiketten der Datei gesendet.</value>
+  </data>
+  <data name="Job_All_CancelledUnclear" xml:space="preserve">
+    <value>Ein Teil von {0} kann den Drucker schon erreicht haben.</value>
+  </data>
+  <data name="Job_All_PdfPrinter" xml:space="preserve">
+    <value>„{0}“ schreibt ein PDF, und jedes Etikett würde das vorige ersetzen. Wählen Sie ein einzelnes Etikett oder „Als PDF speichern …“ (vollständige Ansicht), das alle Etiketten in eine Datei schreibt.</value>
+  </data>
+  <data name="Job_All_Database" xml:space="preserve">
+    <value>liest Datensätze aus einer Datenbank und lässt sich nur einzeln drucken. Wählen Sie oben dieses Etikett.</value>
+  </data>
+  <data name="Job_All_MixedLanguages" xml:space="preserve">
+    <value>Die Etiketten der Datei haben verschiedene Druckersprachen und passen nicht in eine Datei. Wählen Sie ein einzelnes Etikett.</value>
+  </data>
+  <data name="Job_All_MoreNotes" xml:space="preserve">
+    <value>… und {0} weitere Hinweise</value>
+  </data>
 </root>

@@ -8,14 +8,14 @@ namespace Plakette.Tests.TestSupport;
 
 /// <summary>
 /// Ein Netzwerkdrucker auf 127.0.0.1, der Aufträge ganz liest. Mit <c>reset</c> setzt er die Verbindung danach zurück (hartes
-/// Schließen): Für den Sender ist dann unklar, ob gedruckt wurde.
+/// Schließen): Für den Sender ist dann unklar, ob gedruckt wurde. Die ersten <c>good</c> Aufträge nimmt er auch dann richtig an.
 /// </summary>
 internal sealed class ResettingPrinter : IDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly StringBuilder _received = new();
 
-    public ResettingPrinter(bool reset, string id = "n")
+    public ResettingPrinter(bool reset, string id = "n", int good = 0)
     {
         _listener.Start();
         Definition = new PrinterDefinition(id, id, PrinterKind.Network, _listener.LocalEndpoint.ToString()!);
@@ -23,9 +23,10 @@ internal sealed class ResettingPrinter : IDisposable
         {
             try
             {
-                while (true)
+                for (int number = 0; ; number++)
                 {
                     using var client = await _listener.AcceptTcpClientAsync();
+                    bool resetting = reset && number >= good;
                     var stream = client.GetStream();
                     var buffer = new byte[64 * 1024];
                     int read;
@@ -33,9 +34,9 @@ internal sealed class ResettingPrinter : IDisposable
                     {
                         string all;
                         lock (_received) all = _received.Append(Encoding.UTF8.GetString(buffer, 0, read)).ToString();
-                        if (reset && all.TrimEnd().EndsWith("^XZ", StringComparison.Ordinal)) break;
+                        if (resetting && all.TrimEnd().EndsWith("^XZ", StringComparison.Ordinal)) break;
                     }
-                    if (!reset) continue;
+                    if (!resetting) continue;
                     // Über den Socket: Dispose von TcpClient beendete die Verbindung vorher ordentlich
                     client.LingerState = new LingerOption(true, 0);
                     client.Client.Close();

@@ -222,4 +222,7 @@
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
     <value>已在系统中创建打印队列“{0}”。</value>
   </data>
+  <data name="Ai_Print_LabelOrAll" xml:space="preserve">
+    <value>请传入 label 或 allLabels 之一，不能同时传入。</value>
+  </data>
 </root>

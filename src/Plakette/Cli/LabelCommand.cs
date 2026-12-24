@@ -584,23 +584,144 @@ internal static class LabelCommand
                 WriteError(context, Format(JobStrings.Job_Cli_LabelMissing, selection + 1, labelCount));
                 return CommandLine.ExitError;
             }
-            if (selection == -1)
-            {
-                for (int index = 0; index < labelCount; index++)
-                {
-                    int code = RunLabel(options, JobPreparation.ForLabel(document, index), context, index > 0);
-                    if (code != CommandLine.ExitOk) return code;
-                }
-                return CommandLine.ExitOk;
-            }
-            document = JobPreparation.ForLabel(document, selection);
+            if (selection == -1 && labelCount > 1) return RunAll(options, document, context);
+            if (labelCount > 1) return RunLabel(options, JobPreparation.ForLabel(document, selection), context, new JobSource(document, selection));
         }
-        return RunLabel(options, document, context, false);
+        return RunLabel(options, document, context, null);
     }
 
-    /// <summary>Ein Etikett drucken bzw. umwandeln; <paramref name="appendOutput"/>: an die Ausgabedatei anhängen (weitere Etiketten).</summary>
-    private static int RunLabel(LabelCommandOptions options, LabelDocument document, CliContext context, bool appendOutput)
+    /// <summary>
+    /// <c>--etikett alle</c>: erst alle Etiketten der Datei vorbereiten und prüfen – ein Fehler druckt bzw. schreibt nichts und
+    /// nennt das Etikett –, dann der Reihe nach drucken (<see cref="LabelSequence"/>) bzw. in eine Ausgabe schreiben.
+    /// </summary>
+    private static int RunAll(LabelCommandOptions options, LabelDocument file, CliContext context)
     {
+        var labels = LabelSequence.Split(file);
+        // Werte gelten für die Etiketten, die sie abfragen; ein Name, den keines kennt, ist ein Tippfehler
+        var problems = new List<string>();
+        var known = new LabelDocument();
+        known.Variables.AddRange(labels.SelectMany(l => l.Variables).Where(v => v is not null).DistinctBy(v => v.Name, StringComparer.OrdinalIgnoreCase));
+        ResolvePrompts(known, [.. options.Variables.Where(v => Find(known, v.Key) is null)], problems);
+        ResolveStarts(known, [.. options.Starts.Where(s => Find(known, s.Key) is null)], problems);
+        if (problems.Count > 0)
+        {
+            foreach (var problem in problems) WriteError(context, problem);
+            return CommandLine.ExitError;
+        }
+
+        var sequence = new LabelSequence();
+        try
+        {
+            var prepared = new List<PreparedLabel>();
+            for (int index = 0; index < labels.Count; index++)
+            {
+                var label = labels[index];
+                string title = LabelSequence.Title(label, index);
+                if (PrepareLabel(options, label, context, new JobSource(file, index), sequence.Chain, title, out var one) is { } failed) return failed;
+                prepared.Add(one!);
+                sequence.Add(new LabelSequenceItem(title, one!.Job, one.Data));
+            }
+            return options.Kind == LabelCommandKind.Print ? PrintAll(options, prepared, sequence, context) : ConvertAll(options, prepared, context);
+        }
+        finally
+        {
+            // Nach dem Senden ohne Wirkung; sonst die reservierten Zähler zurückgeben
+            sequence.Abort();
+        }
+    }
+
+    private static int PrintAll(LabelCommandOptions options, List<PreparedLabel> prepared, LabelSequence sequence, CliContext context)
+    {
+        var ct = context.CancellationToken;
+        var printer = prepared[0].Printer!;
+        if (LabelSequence.Refusal(prepared.Select(p => p.Job.Document), printer) is { } refusal)
+        {
+            WriteError(context, refusal);
+            return CommandLine.ExitError;
+        }
+        var devices = Batch.B14Commands.Settings(context);
+        var problems = Task.Run(() => sequence.Check(LabelSequence.CheckedPrinter(printer, devices.Printers), null, ct), ct).GetAwaiter().GetResult();
+        if (problems.Count > 0)
+        {
+            context.Error.WriteLine(Format(CliStrings.Cli_Error, CliStrings.Cli_NotPrinted));
+            foreach (var problem in problems)
+                foreach (var error in problem.Errors) WriteIndented(context, Format(JobStrings.Job_All_At, sequence.Items[problem.Index].Title, error.Message));
+            return CommandLine.ExitError;
+        }
+        foreach (var label in prepared) NoteResolution(label, context);
+        var service = Service(options, context);
+        // Jedes Etikett meldet sich gleich nach dem Senden wie bisher; der Druckdienst läuft auf dem Threadpool
+        var result = Task.Run(() => sequence.SendAsync(async (job, token) =>
+        {
+            var one = await service.PrintAsync(job, printer, token).ConfigureAwait(false);
+            if (one.Success)
+            {
+                context.Output.WriteLine(one.Message);
+                ReportWarnings(context, one.Warnings);
+            }
+            return one;
+        }, printer, null, ct), CancellationToken.None).GetAwaiter().GetResult();
+        foreach (var note in sequence.Notes) context.Error.WriteLine(Format(CliStrings.Cli_Note, note));
+        if (result.Canceled is { } canceled)
+        {
+            if (result.Sent.Count > 0) context.Error.WriteLine(Format(CliStrings.Cli_Note, result.Message));
+            throw new OperationCanceledException(canceled.Message, canceled, ct);
+        }
+        if (result.Failure is { } failure)
+        {
+            WriteError(context, result.Message);
+            return failure.Refused ? CommandLine.ExitRefused : CommandLine.ExitError;
+        }
+        return result.Sent.Any(r => r.PrinterState == PrinterState.Error) ? CommandLine.ExitPartial : CommandLine.ExitOk;
+    }
+
+    /// <summary>Wandelt alle Etiketten um: erst alle Daten erzeugen, dann hintereinander in die Ausgabe schreiben.</summary>
+    private static int ConvertAll(LabelCommandOptions options, List<PreparedLabel> prepared, CliContext context)
+    {
+        // Ein PDF (Raster) lässt sich nicht an ein anderes anhängen – die Datei wäre kaputt
+        if (options.OutputPath is not null && prepared.Any(p => !Core.Printing.Languages.PrinterLanguages.IsRaw(OutputLanguage(options, p.Job.Document))))
+        {
+            WriteError(context, DeviceStrings.Device_File_PdfNotAppended);
+            return CommandLine.ExitError;
+        }
+        var data = new List<ConvertedData>();
+        foreach (var label in prepared)
+        {
+            if (ConvertData(options, label.Job, label.Data.Engine, context, label.Title) is not { } bytes) return CommandLine.ExitError;
+            data.Add(bytes);
+        }
+        for (int i = 0; i < data.Count; i++)
+            if (WriteConverted(options, prepared[i].Job, data[i], context, i > 0 || options.Job.Append) is var code and not CommandLine.ExitOk) return code;
+        return CommandLine.ExitOk;
+    }
+
+    /// <summary>Ein Etikett drucken bzw. umwandeln; <paramref name="source"/> = die Datei mit mehreren Etiketten, aus der es stammt.</summary>
+    private static int RunLabel(LabelCommandOptions options, LabelDocument document, CliContext context, JobSource? source)
+    {
+        if (PrepareLabel(options, document, context, source, null, null, out var prepared) is { } failed) return failed;
+        return options.Kind switch
+        {
+            LabelCommandKind.Convert => Convert(options, prepared!, context),
+            LabelCommandKind.Export => ExportCommand.Run(options, prepared!.Data.Engine, prepared.Job.Quantity, options.Copies, prepared.Job.Document, context),
+            _ => Print(options, prepared!, context),
+        };
+    }
+
+    /// <summary>Ein Etikett, bereit zum Drucken bzw. Umwandeln.</summary>
+    /// <param name="Job">Der Auftrag.</param>
+    /// <param name="Data">Seine Daten (beim Drucken mit reservierten Zählern).</param>
+    /// <param name="Printer">Der Drucker; null beim Umwandeln.</param>
+    /// <param name="FromSettings">Kommt der Drucker aus den Einstellungen?</param>
+    /// <param name="Title">Das Etikett in Meldungen bei <c>--etikett alle</c>; null = ein einzelnes.</param>
+    private sealed record PreparedLabel(PrintJob Job, DataJob Data, PrinterDefinition? Printer, bool FromSettings, string? Title);
+
+    /// <summary>
+    /// Bereitet ein Etikett vor und prüft es: Eingaben, Drucker, Datenbanken, Menge, Zähler, Daten- und Objektfehler. Bei einem
+    /// Fehler steht er auf stderr (mit <paramref name="title"/> davor), und der Exitcode kommt zurück; sonst null.
+    /// </summary>
+    private static int? PrepareLabel(LabelCommandOptions options, LabelDocument document, CliContext context, JobSource? source, DataJobChain? chain, string? title, out PreparedLabel? prepared)
+    {
+        prepared = null;
         var ct = context.CancellationToken;
         var settings = options.Job.Settings with
         {
@@ -616,10 +737,13 @@ internal static class LabelCommand
             problems.Add(JobStrings.Job_Page_StoreNotAllowed);
         // B14: --setzen ändert Inhalte nur im Speicher
         Batch.ContentOverrides.Apply(document, options.Sets, problems);
-        var prompts = ResolvePrompts(document, options.Variables, problems);
-        var starts = ResolveStarts(document, options.Starts, problems);
+        // --etikett alle: nur die Werte, nach denen dieses Etikett fragt (dass ein anderes die übrigen kennt, ist geprüft)
+        IReadOnlyList<KeyValuePair<string, string>> variables = title is null ? options.Variables : [.. options.Variables.Where(v => Find(document, v.Key) is not null)];
+        IReadOnlyList<KeyValuePair<string, long>> given = title is null ? options.Starts : [.. options.Starts.Where(s => Find(document, s.Key) is not null)];
+        var prompts = ResolvePrompts(document, variables, problems);
+        var starts = ResolveStarts(document, given, problems);
         // B10/B13: Druckwerte aus einer Datei (.values, .defaults, .plakette-values); --var und --start gehen vor
-        if (options.ValuesPath is { } valuesPath) ExportCommand.ApplyValues(document, valuesPath, prompts, starts, options.Variables, options.Starts, context, problems);
+        if (options.ValuesPath is { } valuesPath) ExportCommand.ApplyValues(document, valuesPath, prompts, starts, variables, given, context, problems);
         // B17: Variablen mit serieller Eingabe („beim Druck lesen“), die weder --var noch die Wertedatei angibt, vom Gerät lesen
         DeviceCommand.ReadSerial(document, prompts, context, problems);
         PrinterDefinition? printer = null;
@@ -636,7 +760,7 @@ internal static class LabelCommand
         }
         if (problems.Count > 0)
         {
-            foreach (var problem in problems) WriteError(context, problem);
+            foreach (var problem in problems) WriteError(context, At(title, problem));
             return CommandLine.ExitError;
         }
 
@@ -644,7 +768,7 @@ internal static class LabelCommand
         var databases = CliDatabases.Load(document, options, prompts, starts, context, problems);
         if (problems.Count > 0)
         {
-            foreach (var problem in problems) WriteError(context, problem);
+            foreach (var problem in problems) WriteError(context, At(title, problem));
             return CommandLine.ExitError;
         }
         int quantity = !options.QuantityGiven && databases is { DrivesQuantity: true, LabelCount: > 0 } ? databases.LabelCount : options.Quantity;
@@ -663,6 +787,8 @@ internal static class LabelCommand
                 PrinterName = printer?.Name ?? "",
                 Databases = databases,
                 Options = settings.TestPrint || options.Template ? DataEngineOptions.Default with { SkipRequiredCheck = true } : DataEngineOptions.Default,
+                // --etikett alle: Zähler laufen von Etikett zu Etikett weiter (beim Umwandeln nur im Speicher)
+                Chain = chain,
             };
             // B10: Menge aus Seiten bzw. unbegrenzt; Zähler mit Grenze kürzen Aufträge aus Datenbanken
             if (!settings.TestPrint && !options.Template && settings.Store != StoreMode.Store)
@@ -678,7 +804,7 @@ internal static class LabelCommand
         }
         catch (GlobalVariableException ex)
         {
-            WriteError(context, ex.Message);
+            WriteError(context, At(title, ex.Message));
             return CommandLine.ExitError;
         }
         var job = new PrintJob(document, quantity, copies, prompts, starts)
@@ -686,6 +812,7 @@ internal static class LabelCommand
             Data = dataJob.Context,
             Databases = databases,
             Settings = settings,
+            Source = source,
             // B19: Herkunft für das Druckprotokoll
             Origin = new Core.Production.PrintOrigin { Source = Core.Production.ProductionSource.CommandLine, DocumentPath = options.LabelPath, Agent = Core.Automation.AiPrintAgent.CommandLine(context.Environment) },
         };
@@ -704,22 +831,33 @@ internal static class LabelCommand
         if (errors.Count > 0)
         {
             dataJob.Abort();
-            WriteErrorList(context, header, errors, document);
+            WriteErrorList(context, header, title is null ? errors : [.. errors.Select(e => e with { Message = At(title, e.Message) })], document);
             return CommandLine.ExitError;
         }
 
-        if (options.Kind == LabelCommandKind.Convert) return Convert(options, job, engine, document, context, appendOutput || options.Job.Append);
-        if (options.Kind == LabelCommandKind.Export) return ExportCommand.Run(options, engine, quantity, options.Copies, document, context);
+        prepared = new PreparedLabel(job, dataJob, printer, fromSettings, title);
+        return null;
+    }
 
-        // Wie die Seite Drucker: das dpi des Dokuments gilt, ein anderes dpi des Druckers ist nur ein Hinweis
-        // (Spezifikation 0.3 §7 C14: Brother P-touch druckt immer mit 180 dpi – dort zählt der Unterschied nicht)
-        if (fromSettings && printer!.Dpi != document.Setup.Dpi
+    private static string At(string? title, string message) => title is null ? message : Format(JobStrings.Job_All_At, title, message);
+
+    /// <summary>
+    /// Wie die Seite Drucker: das dpi des Dokuments gilt, ein anderes dpi des Druckers ist nur ein Hinweis
+    /// (Spezifikation 0.3 §7 C14: Brother P-touch druckt immer mit 180 dpi – dort zählt der Unterschied nicht).
+    /// </summary>
+    private static void NoteResolution(PreparedLabel label, CliContext context)
+    {
+        var document = label.Job.Document;
+        if (label.FromSettings && label.Printer is { } printer && printer.Dpi != document.Setup.Dpi
             && !Core.Printing.Languages.BrotherPtLanguage.IgnoresLabelDpi(Core.Printing.Languages.PrinterLanguages.Resolve(document, printer)))
-            context.Error.WriteLine(Format(CliStrings.Cli_Note, Format(CliStrings.Cli_DpiMismatch, document.Setup.Dpi, printer.Name, printer.Dpi)));
+            context.Error.WriteLine(Format(CliStrings.Cli_Note, At(label.Title, Format(CliStrings.Cli_DpiMismatch, document.Setup.Dpi, printer.Name, printer.Dpi))));
+    }
 
-        // B17: Sperrliste und Druckergruppen aus den Einstellungen (mit Richtlinien); SEC-026: Rückfragen nur über Schalter
+    /// <summary>B17: Sperrliste und Druckergruppen aus den Einstellungen (mit Richtlinien); SEC-026: Rückfragen nur über Schalter.</summary>
+    private static PrintService Service(LabelCommandOptions options, CliContext context)
+    {
         var deviceSettings = Batch.B14Commands.Settings(context);
-        var service = new PrintService(context.Clock, context.Platform)
+        return new PrintService(context.Clock, context.Platform)
         {
             Restrictions = () => UI.Devices.DeviceSettings.Restrictions(deviceSettings),
             Directory = () => deviceSettings.Printers,
@@ -728,6 +866,15 @@ internal static class LabelCommand
             // UX-007: Zustand des Netzwerkdruckers vor und nach dem Senden (Einstellung, abschaltbar mit --ohne-status)
             CheckStatus = deviceSettings.CheckPrinterStatus && !options.Job.NoStatusCheck,
         };
+    }
+
+    /// <summary>Druckt ein vorbereitetes Etikett.</summary>
+    private static int Print(LabelCommandOptions options, PreparedLabel prepared, CliContext context)
+    {
+        var ct = context.CancellationToken;
+        var (job, dataJob, printer) = (prepared.Job, prepared.Data, prepared.Printer);
+        NoteResolution(prepared, context);
+        var service = Service(options, context);
         // Auf dem Threadpool: Main ist ein STA-Thread, und der Druckdienst soll nicht auf ihn zurückmüssen
         PrintResult result;
         try
@@ -769,16 +916,31 @@ internal static class LabelCommand
     internal static string NotConvertedHeader(LabelCommandOptions options, LabelDocument document) =>
         Core.Printing.Languages.PrinterLanguages.NotWrittenHeader(options.LanguageOverride ?? Core.Printing.Languages.PrinterLanguages.Resolve(document, null));
 
-    private static int Convert(LabelCommandOptions options, PrintJob job, LabelDataEngine engine, LabelDocument document, CliContext context, bool append)
+    /// <summary>Die Sprache der Ausgabe von <c>umwandeln</c>: <c>--druckersprache</c>, sonst die des Etiketts.</summary>
+    private static PrinterLanguage OutputLanguage(LabelCommandOptions options, LabelDocument document) =>
+        options.LanguageOverride ?? Core.Printing.Languages.PrinterLanguages.Resolve(document, null);
+
+    private static int Convert(LabelCommandOptions options, PreparedLabel prepared, CliContext context)
     {
-        var ct = context.CancellationToken;
         // Ein PDF (Raster) lässt sich nicht an ein anderes anhängen – die Datei wäre kaputt; das erste bleibt stehen
-        if (append && options.OutputPath is not null
-            && !Core.Printing.Languages.PrinterLanguages.IsRaw(options.LanguageOverride ?? Core.Printing.Languages.PrinterLanguages.Resolve(document, null)))
+        if (options.Job.Append && options.OutputPath is not null && !Core.Printing.Languages.PrinterLanguages.IsRaw(OutputLanguage(options, prepared.Job.Document)))
         {
             WriteError(context, DeviceStrings.Device_File_PdfNotAppended);
             return CommandLine.ExitError;
         }
+        return ConvertData(options, prepared.Job, prepared.Data.Engine, context, null) is { } data
+            ? WriteConverted(options, prepared.Job, data, context, options.Job.Append)
+            : CommandLine.ExitError;
+    }
+
+    /// <summary>Die Daten eines umgewandelten Etiketts; mit <c>--vorlage</c> dazu die Felder der Vorlage.</summary>
+    private sealed record ConvertedData(byte[] Bytes, Core.Zpl.ZplTemplateResult? Template);
+
+    /// <summary>Erzeugt die Daten eines Etiketts; null bei einem Fehler (steht auf stderr).</summary>
+    private static ConvertedData? ConvertData(LabelCommandOptions options, PrintJob job, LabelDataEngine engine, CliContext context, string? title)
+    {
+        var ct = context.CancellationToken;
+        var document = job.Document;
         byte[] data;
         Core.Zpl.ZplTemplateResult? template = null;
         try
@@ -801,21 +963,29 @@ internal static class LabelCommand
         }
         catch (ZplException ex)
         {
-            WriteErrorList(context, NotConvertedHeader(options, document), ex.Errors, document);
-            return CommandLine.ExitError;
+            WriteErrorList(context, NotConvertedHeader(options, document), title is null ? ex.Errors : [.. ex.Errors.Select(e => e with { Message = At(title, e.Message) })], document);
+            return null;
         }
         catch (InsufficientMemoryException ex)
         {
-            WriteError(context, ex.Message);
-            return CommandLine.ExitError;
+            WriteError(context, At(title, ex.Message));
+            return null;
         }
         catch (OutOfMemoryException ex)
         {
             Trace.TraceWarning($"Plakette: ZPL für die Befehlszeile ohne Speicher: {ex.Message}");
-            WriteError(context, PrintStrings.Print_Service_OutOfMemory);
-            return CommandLine.ExitError;
+            WriteError(context, At(title, PrintStrings.Print_Service_OutOfMemory));
+            return null;
         }
         ct.ThrowIfCancellationRequested();
+        return new ConvertedData(data, template);
+    }
+
+    /// <summary>Schreibt die Daten in die Ausgabedatei (<paramref name="append"/>: hinter das, was schon darin steht) bzw. nach stdout.</summary>
+    private static int WriteConverted(LabelCommandOptions options, PrintJob job, ConvertedData converted, CliContext context, bool append)
+    {
+        var ct = context.CancellationToken;
+        var (data, template) = (converted.Bytes, converted.Template);
         // 1.5: was die Vorlage nicht als Feld abbildet, als Hinweis auf stderr (auch bei „-“)
         foreach (var note in template?.Notes ?? []) context.Error.WriteLine(Format(CliStrings.Cli_Note, note));
 
@@ -849,7 +1019,7 @@ internal static class LabelCommand
         }
         context.Output.WriteLine(template is not null
             ? Format(ExportStrings.Export_Template_Saved, template.Fields.Count, options.OutputPath)
-            : ConvertedMessage(job.Quantity * job.Copies, options.OutputPath, options.LanguageOverride ?? Core.Printing.Languages.PrinterLanguages.Resolve(document, null)));
+            : ConvertedMessage(job.Quantity * job.Copies, options.OutputPath, OutputLanguage(options, job.Document)));
         return CommandLine.ExitOk;
     }
 
