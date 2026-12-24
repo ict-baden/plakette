@@ -349,6 +349,41 @@ public sealed class DataJobTests
         Assert.Equal("P1", preview.PrinterName);
     }
 
+    [Theory]
+    [InlineData(CounterMode.Numeric, 1, "100", "102", null)]
+    [InlineData(CounterMode.Numeric, -1, "100", "98", null)]
+    [InlineData(CounterMode.Numeric, 1, "997", null, 3)]
+    [InlineData(CounterMode.Smart, 1, "Z97", null, 3)]
+    public void Endet_ein_Auftrag_genau_an_der_Grenze_wiederholt_der_naechste_keine_Nummer(CounterMode mode, int step, string start, string? limit, int? length)
+    {
+        using var folder = new TestSupport.TempFolder();
+        var store = new GlobalVariableStore(folder.File("globals.json"));
+        var (minimum, maximum) = step > 0 ? ((string?)null, limit) : (limit, null);
+        store.Save([new GlobalVariable { Name = "G", Kind = GlobalVariableKind.Counter, Mode = mode, Step = step, Value = start, Minimum = minimum, Maximum = maximum, Length = length, FixedLength = length is not null }]);
+        var doc = Doc(new GlobalVariableReference { Name = "G" }, new CounterVariable
+        {
+            Name = "N", Mode = mode, Step = step, Start = mode == CounterMode.Numeric ? long.Parse(start, System.Globalization.CultureInfo.InvariantCulture) : 1, StartText = start,
+            Minimum = minimum, Maximum = maximum, MaxLength = length, FixedLength = length is not null, RememberLastValue = true,
+        });
+        var options = new DataJobOptions { LabelFilePath = folder.File("x.plakette"), GlobalVariablesPath = store.Path };
+        var job = DataJob.Prepare(doc, 3, 1, NoInput, NoStarts, new FixedClock(Now), options, reserve: true);
+        Assert.Empty(job.Engine.Validate(3));
+        Assert.Equal(Values(job.Engine, "N", 3), Values(job.Engine, "G", 3));
+        job.Complete();
+
+        // Beide sind am Ende: Der nächste Auftrag nennt die Grenze und gibt nichts aus
+        var next = DataJob.Prepare(doc, 1, 1, NoInput, NoStarts, new FixedClock(Now), options, reserve: true);
+        Assert.Equal(["G", "N"], next.Engine.Validate(1).Select(e => e.VariableName));
+        Assert.DoesNotContain("N", next.Engine.Resolve(0).Values.Keys);
+        next.Abort();
+
+        // Mit einer höheren Grenze geht es ohne Lücke weiter
+        var counter = (CounterVariable)doc.Variables[1];
+        (counter.Minimum, counter.Maximum, counter.FixedLength) = (null, null, false);
+        Assert.Equal(mode == CounterMode.Smart ? "BA00" : step < 0 ? "97" : limit is null ? "1000" : "103",
+            Value(DataJob.Prepare(doc, 1, 1, NoInput, NoStarts, new FixedClock(Now), options, reserve: false).Engine, "N"));
+    }
+
     [Fact]
     public void Ohne_globale_Variablen_kein_Zugriff_auf_den_Speicher()
     {

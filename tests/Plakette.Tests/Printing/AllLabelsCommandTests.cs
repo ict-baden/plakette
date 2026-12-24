@@ -236,6 +236,16 @@ public sealed class AllLabelsCommandTests : IDisposable
     }
 
     [Fact]
+    public void Erreicht_ein_Etikett_genau_das_Maximum_druckt_das_naechste_keine_Nummer_doppelt()
+    {
+        var path = SaveCounters((counter, _) => counter.Maximum = "101");
+        var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--datei", _temp.File("aus.zpl"));
+        Assert.Equal(CommandLine.ExitError, code);
+        Assert.Contains("Etikett 3 „Blatt 3“: Zähler „Serie“ überschreitet bei Etikett 1 das Maximum 101.", error, StringComparison.Ordinal);
+        Assert.False(File.Exists(_temp.File("aus.zpl")));
+    }
+
+    [Fact]
     public void Startwert_fuer_eine_Folge_deren_erstes_Etikett_nicht_fragt_wird_abgelehnt()
     {
         var path = SaveCounters((counter, i) => counter.PromptForStart = i > 1);

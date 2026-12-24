@@ -30,7 +30,10 @@ internal sealed class CounterSpec
     public bool IsClosedForm => Mode == CounterMode.Numeric && !Rollover && ResetOnChangeOf is null && Minimum is null && Maximum is null && FixedWidth is null;
 }
 
-/// <summary>Wert eines Zählers für ein Etikett: der gezählte Text (numerisch ohne Auffüllen) oder ein Fehler.</summary>
+/// <summary>
+/// Wert eines Zählers für ein Etikett: der gezählte Text (numerisch ohne Auffüllen) oder ein Fehler. An einer Grenze steht im Text der
+/// erste Wert dahinter: Er wird gemerkt, damit der nächste Auftrag die Grenze meldet statt die letzten Nummern zu wiederholen.
+/// </summary>
 internal readonly record struct CounterValue(string? Text, long Number, Func<string>? Error, int Repeat)
 {
     public bool Ok => Error is null;
@@ -124,6 +127,7 @@ internal sealed class CounterRun(CounterSpec spec)
             return Failure(() => Format(DataStrings.Data_Counter_AboveMaximum, Spec.Name, 1, Spec.Maximum));
         if (Spec.Minimum is { } min && Compare(value.Text!, min) is < 0)
             return Failure(() => Format(DataStrings.Data_Counter_BelowMinimum, Spec.Name, 1, Spec.Minimum));
+        if (IsTooLong(value.Text!)) return Failure(() => Format(Strings.Data_Counter_Overflow, Spec.Name, 1));
         return value with { Repeat = Math.Clamp(Spec.InitialRepeat, 0, Math.Max(1, Spec.RepeatEach) - 1) };
     }
 
@@ -153,24 +157,22 @@ internal sealed class CounterRun(CounterSpec spec)
             var sum = (Int128)value.Number + Spec.Step;
             if (sum < long.MinValue || sum > long.MaxValue) next = null;
             else next = ((long)sum).ToString(CultureInfo.InvariantCulture);
-            if (next is not null && Spec.FixedWidth is { } width && next.TrimStart('-').Length > width) next = null;
         }
-        else
-        {
-            next = CounterArithmetic.TryAdd(value.Text!, new BigInteger(Spec.Step), Spec.Mode, Spec.Alphabet, out var added) ? added : null;
-            if (next is not null && Spec.FixedWidth is { } width && next.Length > width) next = null;
-        }
-        if (next is null)
+        else next = CounterArithmetic.TryAdd(value.Text!, new BigInteger(Spec.Step), Spec.Mode, Spec.Alphabet, out var added) ? added : null;
+        if (next is null || IsTooLong(next))
         {
             if (Spec.Rollover) return Restarted(up, index);
-            return Failure(() => Format(Strings.Data_Counter_Overflow, Spec.Name, label));
+            return Failure(() => Format(Strings.Data_Counter_Overflow, Spec.Name, label)) with { Text = next };
         }
         if (up && Spec.Maximum is { } max && Compare(next, max) is > 0)
-            return Spec.Rollover ? Restarted(up, index) : Failure(() => Format(DataStrings.Data_Counter_AboveMaximum, Spec.Name, label, max));
+            return Spec.Rollover ? Restarted(up, index) : Failure(() => Format(DataStrings.Data_Counter_AboveMaximum, Spec.Name, label, max)) with { Text = next };
         if (!up && Spec.Minimum is { } min && Compare(next, min) is < 0)
-            return Spec.Rollover ? Restarted(up, index) : Failure(() => Format(DataStrings.Data_Counter_BelowMinimum, Spec.Name, label, min));
+            return Spec.Rollover ? Restarted(up, index) : Failure(() => Format(DataStrings.Data_Counter_BelowMinimum, Spec.Name, label, min)) with { Text = next };
         return Parse(next, index);
     }
+
+    /// <summary>Passt der Wert nicht in die feste Länge (ein Vorzeichen zählt nicht)?</summary>
+    private bool IsTooLong(string text) => Spec.FixedWidth is { } width && (Spec.Mode == CounterMode.Numeric ? text.TrimStart('-') : text).Length > width;
 
     /// <summary>Neubeginn: aufwärts beim Minimum (sonst Startwert), abwärts beim Maximum (sonst Startwert).</summary>
     private CounterValue Restarted(bool up, int index) => Parse((up ? Spec.Minimum : Spec.Maximum) ?? Spec.Restart, index);

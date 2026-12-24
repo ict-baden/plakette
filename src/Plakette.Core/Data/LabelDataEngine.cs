@@ -282,13 +282,14 @@ public sealed partial class LabelDataEngine
                         break;
                     case CounterNode counter:
                         var next = counter.ValueAt(evaluation, labelCount);
-                        if (!next.Ok) break;
+                        // Auch hinter der Grenze merken: Sonst vergäbe der nächste Auftrag die Nummern dieses noch einmal
+                        if (next.Text is null) break;
                         if (counter.Variable is CounterVariable { RememberLastValue: true })
-                            remembered[counter.Name] = new RememberedValue(next.Text!, next.Repeat, JobTime);
+                            remembered[counter.Name] = new RememberedValue(next.Text, next.Repeat, JobTime);
                         if (counter.Variable is GlobalVariableReference reference && GlobalOf(reference) is { } global)
                         {
                             var updated = global.Clone();
-                            updated.Value = next.Text!;
+                            updated.Value = next.Text;
                             updated.RepeatState = next.Repeat;
                             updated.LastTime = JobTime;
                             globals[updated.Name] = updated;
