@@ -70,6 +70,7 @@ public static class TlsTransport
         var expected = NormalizeFingerprint(fingerprint)
             ?? throw new IOException(string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Tls_FingerprintInvalid, fingerprint ?? ""));
         string? actual = null;
+        bool started = false;
         await ConnectAsync(address, certificate =>
         {
             actual = Fingerprint(certificate);
@@ -77,12 +78,14 @@ public static class TlsTransport
         }, async (stream, token) =>
         {
             const int chunk = 64 * 1024;
+            token.ThrowIfCancellationRequested();
+            started = true;
             for (int offset = 0; offset < data.Length; offset += chunk)
                 await stream.WriteAsync(data.AsMemory(offset, Math.Min(chunk, data.Length - offset)), token).ConfigureAwait(false);
             await stream.FlushAsync(token).ConfigureAwait(false);
             await stream.ShutdownAsync().ConfigureAwait(false);
             await DrainAsync(stream).ConfigureAwait(false);
-        }, ct, () => actual).ConfigureAwait(false);
+        }, ct, () => actual, () => started).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -106,7 +109,7 @@ public static class TlsTransport
     }
 
     private static async Task ConnectAsync(string address, Func<X509Certificate, bool> accept, Func<SslStream, CancellationToken, Task> work,
-        CancellationToken ct, Func<string?>? actual = null)
+        CancellationToken ct, Func<string?>? actual = null, Func<bool>? started = null)
     {
         ct.ThrowIfCancellationRequested();
         if (ParseAddress(address ?? "") is not { } target)
@@ -135,15 +138,16 @@ public static class TlsTransport
         }
         catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
         {
+            if (started?.Invoke() == true) throw new SendCanceledException(ex, ct);
             throw new OperationCanceledException(ex.Message, ex, ct);
         }
         catch (OperationCanceledException ex)
         {
-            throw new IOException(string.Format(CultureInfo.CurrentCulture, PrinterStrings.Transport_Network_Timeout, endpoint, (int)Timeout.TotalSeconds), ex);
+            throw TransportException.After(started?.Invoke() == true, string.Format(CultureInfo.CurrentCulture, PrinterStrings.Transport_Network_Timeout, endpoint, (int)Timeout.TotalSeconds), ex);
         }
         catch (Exception ex) when (ex is SocketException or IOException or ObjectDisposedException)
         {
-            throw new IOException(string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Tls_Failed, endpoint, ex.Message), ex);
+            throw TransportException.After(started?.Invoke() == true, string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Tls_Failed, endpoint, ex.Message), ex);
         }
     }
 }

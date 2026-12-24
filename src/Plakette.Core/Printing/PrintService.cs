@@ -111,8 +111,9 @@ public sealed class PrintService : IPrintService
     }
 
     /// <summary>
-    /// B17: Ein Auftrag an eine Druckergruppe. Scheitert das Senden an ein Mitglied, kommt das nächste dran; scheitern die
-    /// Daten, hilft kein anderer Drucker – dann gilt diese Meldung sofort.
+    /// B17: Ein Auftrag an eine Druckergruppe. Hat ein Mitglied nichts bekommen, kommt das nächste dran; scheitern die Daten,
+    /// hilft kein anderer Drucker, und ist unklar, ob ein Mitglied schon druckt, darf es kein anderer – dann gilt diese
+    /// Meldung sofort.
     /// </summary>
     private async Task<PrintResult> PrintGroupAsync(PrintJob job, PrinterDefinition group, Action<byte[]> sending, CancellationToken ct)
     {
@@ -125,7 +126,8 @@ public sealed class PrintService : IPrintService
         foreach (var member in members)
         {
             var (result, sendFailed) = await PrintCoreAsync(job, member, sending, ct).ConfigureAwait(false);
-            if (result.Success || !sendFailed) return result;
+            // Nur was sicher nicht gesendet ist, darf der nächste drucken – sonst gäbe es die Etiketten doppelt
+            if (result.Success || !sendFailed || result.SendState != SendState.NotSent) return result;
             problems.Add(result.Message);
         }
         return new PrintResult(false, Format(DeviceStrings.Device_Group_AllFailed, groupName, string.Join(" ", problems)), 0, 0);
@@ -203,13 +205,13 @@ public sealed class PrintService : IPrintService
         {
             // Transporte und Plattformen melden diese Ausnahmen mit übersetzter Meldung
             Trace.TraceWarning($"Plakette: Druck auf „{printerName}“ gescheitert: {ex.GetType().Name} {ex.Message}");
-            return (Failed(printerName, ex.Message), true);
+            return (Failed(printerName, ex.Message) with { SendState = SendStates.Of(ex) }, true);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // Unerwartet (z. B. fremder Abbruch): Text von .NET ist nicht übersetzt – nur in den Trace
             Trace.TraceError($"Plakette: Druck auf „{printerName}“ unerwartet gescheitert: {ex}");
-            return (Failed(printerName, Format(PrintStrings.Print_Service_Unexpected, ex.GetType().Name)), true);
+            return (Failed(printerName, Format(PrintStrings.Print_Service_Unexpected, ex.GetType().Name)) with { SendState = SendStates.Of(ex) }, true);
         }
 
         return (PrintGate.WithStatus(Succeeded(job, printer, printerName, data.Length), status) with { Warnings = warnings.Count > 0 ? warnings : [] }, false);
@@ -233,7 +235,7 @@ public sealed class PrintService : IPrintService
         catch (Exception ex) when (ex is IOException or NotSupportedException)
         {
             Trace.TraceWarning($"Plakette: Rasterdruck auf „{printerName}“ gescheitert: {ex.GetType().Name} {ex.Message}");
-            return (Failed(printerName, ex.Message), true);
+            return (Failed(printerName, ex.Message) with { SendState = SendStates.Of(ex) }, true);
         }
         catch (InsufficientMemoryException ex)
         {
@@ -242,7 +244,7 @@ public sealed class PrintService : IPrintService
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Trace.TraceError($"Plakette: Rasterdruck auf „{printerName}“ unerwartet gescheitert: {ex}");
-            return (Failed(printerName, Rendering.SkiaNative.Describe(ex) ?? Format(PrintStrings.Print_Service_Unexpected, ex.GetType().Name)), true);
+            return (Failed(printerName, Rendering.SkiaNative.Describe(ex) ?? Format(PrintStrings.Print_Service_Unexpected, ex.GetType().Name)) with { SendState = SendStates.Of(ex) }, true);
         }
         return (Succeeded(job, printer, printerName, 0), false);
     }

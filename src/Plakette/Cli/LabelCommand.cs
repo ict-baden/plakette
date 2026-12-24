@@ -734,15 +734,15 @@ internal static class LabelCommand
         {
             result = Task.Run(() => service.PrintAsync(job, printer!, ct), ct).GetAwaiter().GetResult();
         }
-        catch
+        catch (Exception ex)
         {
-            // Abbruch: nichts gedruckt, reservierte globale Zähler zurückgeben
-            dataJob.Abort();
+            // Abbruch: reservierte globale Zähler zurückgeben, wenn sicher nichts gesendet ist
+            dataJob.Settle(SendStates.Of(ex));
             throw;
         }
         if (!result.Success)
         {
-            dataJob.Abort();
+            dataJob.Settle(result.SendState);
             WriteError(context, result.Message);
             // UX-014: von Richtlinie, Bedienermodus oder Freigabesperre abgelehnt – Exitcode 4 wie in der Hilfe
             return result.Refused ? CommandLine.ExitRefused : CommandLine.ExitError;

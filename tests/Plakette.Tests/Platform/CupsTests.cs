@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Text;
 using Plakette.Core.Platform;
+using Plakette.Core.Printing;
 using Plakette.Platform.Linux;
 using Plakette.Platform.MacOS;
 using Plakette.Tests.TestSupport;
@@ -314,8 +315,10 @@ public sealed class CupsTests
         runner.Respond(Lp, "-d", new CommandResult(-1, "", "", TimedOut: true));
         var printers = new CupsPrinters("Linux", runner);
 
-        var ex = await Assert.ThrowsAsync<IOException>(() => printers.SendRawAsync("Etikettendrucker", [1], "Test", CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<TransportException>(() => printers.SendRawAsync("Etikettendrucker", [1], "Test", CancellationToken.None));
         Assert.Equal("Der Befehl „lp“ wurde nicht innerhalb von 60 Sekunden fertig.", ex.Message);
+        // lp kann den Auftrag schon übergeben haben
+        Assert.Equal(SendState.Unclear, ex.State);
     }
 
     [Fact]
@@ -383,7 +386,8 @@ public sealed class CupsTests
         };
         var printers = new CupsPrinters("Linux", runner);
 
-        var ex = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => printers.SendRawAsync("Etikettendrucker", [1], "Test", cts.Token));
+        // Ein Abbruch, aber nicht „nichts gesendet“: lp kann den Auftrag schon übergeben haben
+        var ex = await Assert.ThrowsAsync<SendCanceledException>(() => printers.SendRawAsync("Etikettendrucker", [1], "Test", cts.Token));
         Assert.Equal(cts.Token, ex.CancellationToken);
     }
 

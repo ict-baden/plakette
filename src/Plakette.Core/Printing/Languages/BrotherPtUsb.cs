@@ -190,10 +190,15 @@ public static class BrotherPtUsb
                     if (!done) last = null;
                 }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
             {
                 if (sending) await ResetAsync(connection, timeouts).ConfigureAwait(false);
-                throw;
+                // Fertige Seiten sind gedruckt, die laufende vielleicht auch
+                throw new SendCanceledException(ex, ct);
+            }
+            catch (IOException ex) when (ex is not TransportException)
+            {
+                throw new TransportException(ex.Message, SendState.Unclear, ex);
             }
             return last is null ? PrinterStatus.NoAnswer : last.ToPrinterStatus();
         }

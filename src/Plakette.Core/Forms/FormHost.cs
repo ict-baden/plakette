@@ -258,7 +258,11 @@ public enum FormTraceKind
 public sealed record FormTraceEntry(FormTraceKind Kind, string Text, string? ActionId, int Depth);
 
 /// <summary>Fehler einer Aktion (übersetzte Meldung ohne Geheimnisse).</summary>
-public class FormActionException(string message) : Exception(message);
+public class FormActionException(string message) : Exception(message)
+{
+    /// <summary>Wie weit ein Druck kam, an dem die Aktion scheiterte (Zähler des Auftrags); nicht gesendet ohne Angabe.</summary>
+    public SendState SendState { get; init; } = SendState.NotSent;
+}
 
 /// <summary>Ein Ablauf ist an einer Aktion gescheitert; die Meldung nennt „Name (Id)“ (FO-294).</summary>
 public sealed class FormRunException(string message, string actionId, Exception inner) : Exception(message, inner)

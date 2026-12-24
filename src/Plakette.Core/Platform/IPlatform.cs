@@ -34,6 +34,11 @@ public interface IPrinterProvider
     string? DefaultPrinterName { get; }
 
     /// <summary>Sendet Rohdaten an die Warteschlange (Windows: Datentyp RAW, CUPS: <c>-o raw</c>).</summary>
+    /// <remarks>
+    /// Solange die Warteschlange nichts bekommen hat, eine einfache <see cref="IOException"/> bzw.
+    /// <see cref="OperationCanceledException"/>, danach <see cref="Printing.TransportException"/> bzw.
+    /// <see cref="Printing.SendCanceledException"/> – der Aufrufer druckt sonst doppelt.
+    /// </remarks>
     Task SendRawAsync(string queueName, byte[] data, string jobName, CancellationToken ct);
 }
 

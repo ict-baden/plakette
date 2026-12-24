@@ -134,6 +134,18 @@ public sealed record PrintResult(bool Success, string Message, int LabelCount, i
     /// </summary>
     public Jobs.PrinterState? PrinterState { get; init; }
 
+    /// <summary>
+    /// Wie weit der Auftrag kam. Ohne Angabe: gesendet bei Erfolg, sonst nicht gesendet – ein Fehler nach dem ersten Byte trägt
+    /// <see cref="Printing.SendState.Unclear"/> ein.
+    /// </summary>
+    public SendState SendState
+    {
+        get => _sendState ?? (Success ? SendState.Sent : SendState.NotSent);
+        init => _sendState = value;
+    }
+
+    private readonly SendState? _sendState;
+
     /// <summary>UX-014: abgelehnt vor dem Senden (Bedienermodus, Richtlinie, Freigabesperre, fehlende Begründung) – Exitcode 4.</summary>
     public bool Refused { get; init; }
 

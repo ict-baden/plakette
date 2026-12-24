@@ -16,7 +16,7 @@ namespace Plakette.Core.Data;
 /// Zwei Verwendungen: Mit Reservierung je Auftrag (<see cref="DataJob.Prepare"/>, Auftragsdateien) reicht die Kette nur die
 /// gemerkten Werte weiter, geschrieben werden sie mit <see cref="DataJob.Complete"/>. Ohne sie zählt der ganze Lauf im
 /// Speicher; <see cref="TryReserve"/> reserviert alle Nummern vor dem Senden in einem Schritt, danach
-/// <see cref="Complete"/> oder <see cref="Abort"/>. Nicht für mehrere Threads zugleich.
+/// <see cref="Settle"/>. Nicht für mehrere Threads zugleich.
 /// </remarks>
 public sealed class DataJobChain
 {
@@ -114,6 +114,13 @@ public sealed class DataJobChain
         if (_store is not { } store || _reservation is not { } reservation) return;
         _reservation = null;
         DataJob.Release(store, reservation);
+    }
+
+    /// <summary>Schließt den Lauf nach dem Senden ab wie <see cref="DataJob.Settle"/> einen Auftrag.</summary>
+    public void Settle(Printing.SendState state)
+    {
+        if (state == Printing.SendState.NotSent) Abort();
+        else Complete();
     }
 
     private Remembered Of(string labelPath)

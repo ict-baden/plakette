@@ -335,7 +335,8 @@ public sealed class BrotherPtUsbTests
             if (page == 2) cancel.Cancel();
         };
         var target = BrotherPtUsb.Find(Queue(), null, platform)!;
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => BrotherPtUsb.SendAsync(target, Queue(), Bytes("several"), Short, cancel.Token));
+        // Eine Seite ist gedruckt: Der Abbruch ist „nach Sendebeginn“
+        await Assert.ThrowsAsync<SendCanceledException>(() => BrotherPtUsb.SendAsync(target, Queue(), Bytes("several"), Short, cancel.Token));
         // Seite 2 brach mitten im Schreiben ab: Invalidate und Initialize verwerfen sie (Handbuch §4 „NULL“)
         Assert.Equal(1, platform.Printer.Pages);
         Assert.Equal(1, platform.Printer.Resets);
@@ -354,7 +355,8 @@ public sealed class BrotherPtUsbTests
             if (page == 1) cancel.Cancel();
         };
         var target = BrotherPtUsb.Find(Queue(), null, platform)!;
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => BrotherPtUsb.SendAsync(target, Queue(), Bytes("several"), Short, cancel.Token));
+        // Eine Seite ist gedruckt: Der Abbruch ist „nach Sendebeginn“
+        await Assert.ThrowsAsync<SendCanceledException>(() => BrotherPtUsb.SendAsync(target, Queue(), Bytes("several"), Short, cancel.Token));
         Assert.Equal(1, platform.Printer.Pages);
         Assert.Equal(0, platform.Printer.Resets);
         Assert.Equal(0, platform.Printer.OpenConnections);

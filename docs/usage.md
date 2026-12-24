@@ -527,7 +527,7 @@ Below the add cards:
 
 - ***Find printers in the network*** – tries port 9100 on every address of the own networks and suggests a printer language and profile for each printer found; *mDNS* and *SNMP* are used only when switched on. Each result has ***Add***.
 - ***Serial or Bluetooth printer*** – a serial port and baud rate (8 data bits, no parity, 1 stop bit); Bluetooth printers through their serial port.
-- ***Printer group*** – a name, the members and *First reachable printer* or *In turn*.
+- ***Printer group*** – a name, the members and *First reachable printer* or *In turn*. The next member prints only when it is certain that the one before received nothing (not reachable, error reported before sending). If the connection breaks after sending has begun, no other member prints – the labels could come out twice –, and the message says that it is unclear whether the job arrived: check that printer first.
 
 In the designer, with nothing selected, ***Print path*** sets the printer language of the label, *Print the whole label as a graphic* and the ***Driver settings …*** of the active system printer (saved in the label, used for raster printing with the same driver). ***Sheet and page layout*** sets roll or sheet, paper size and orientation, labels across and down, gaps, margins, fill order, the corner of the first label and two-sided printing – for system printers and PDF files. A prompt variable can ***Read the value from a serial device*** (scale, scanner) with port settings and receive rules; *Read now* tests it, the Print page has *Read from device*, and with *Read automatically when printing* the value is read before every job.
 

@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using Plakette.Core.Platform;
+using Plakette.Core.Printing;
 using Plakette.Core.Resources;
 
 namespace Plakette.Platform.Linux;
@@ -125,16 +126,17 @@ public sealed partial class CupsPrinters : IPrinterProvider
         }
         catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
         {
-            // Immer mit dem Token des Aufrufers, auch wenn der Befehlsstarter einen verknüpften Token meldet
-            if (ex.CancellationToken == ct) throw;
-            throw new OperationCanceledException(ex.Message, ex, ct);
+            // Immer mit dem Token des Aufrufers, auch wenn der Befehlsstarter einen verknüpften Token meldet; lp kann den
+            // Auftrag schon übergeben haben
+            throw new SendCanceledException(ex, ct);
         }
         catch (Exception ex) when (IsStartProblem(ex))
         {
             throw new IOException(Format(PrinterStrings.Cups_StartFailed, "lp", ex.Message), ex);
         }
 
-        if (result.TimedOut) throw new IOException(Format(PrinterStrings.Cups_Timeout, "lp", Seconds(SendTimeout)));
+        // Nach der Zeit beendet: vielleicht schon übergeben. Ein Exitcode ungleich 0 heißt dagegen, dass CUPS den Auftrag nicht annahm
+        if (result.TimedOut) throw new TransportException(Format(PrinterStrings.Cups_Timeout, "lp", Seconds(SendTimeout)), SendState.Unclear);
         if (result.ExitCode != 0) throw new IOException(Format(PrinterStrings.Cups_SendFailed, queueName, Details(result), result.ExitCode));
     }
 

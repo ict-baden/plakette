@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Text;
 using Plakette.Core.Devices;
+using Plakette.Core.Printing;
 using Plakette.Core.Printing.Languages.Raster;
 using Plakette.Core.Resources;
 
@@ -96,14 +97,13 @@ public sealed partial class CupsPrinters : IRasterPrinterProvider, IPrinterDrive
         }
         catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
         {
-            if (ex.CancellationToken == ct) throw;
-            throw new OperationCanceledException(ex.Message, ex, ct);
+            throw new SendCanceledException(ex, ct);
         }
         catch (Exception ex) when (IsStartProblem(ex))
         {
             throw new IOException(Format(PrinterStrings.Cups_StartFailed, "lp", ex.Message), ex);
         }
-        if (result.TimedOut) throw new IOException(Format(PrinterStrings.Cups_Timeout, "lp", Seconds(SendTimeout)));
+        if (result.TimedOut) throw new TransportException(Format(PrinterStrings.Cups_Timeout, "lp", Seconds(SendTimeout)), SendState.Unclear);
         if (result.ExitCode != 0) throw new IOException(Format(PrinterStrings.Cups_SendFailed, queueName, Details(result), result.ExitCode));
     }
 }

@@ -81,23 +81,31 @@ public static class FileTransport
         // Spezifikation 0.3 §4.2: nie in eine Datei, die Plakette als Etikett öffnet (.plakette, Vorlagen anderer Programme)
         if (Languages.PrintToFile.IsLabelTarget(full)) throw new IOException(Format(DeviceStrings.Device_File_TargetIsLabelFile, full));
         if (!Directory.Exists(folder)) throw new IOException(Format(PrinterStrings.Transport_File_FolderMissing, folder));
+        bool started = false;
         for (int attempt = 0; ; attempt++)
         {
             try
             {
                 await using var stream = new FileStream(full, FileMode.Append, FileAccess.Write, FileShare.Read);
+                ct.ThrowIfCancellationRequested();
+                started = true;
                 await stream.WriteAsync(data, ct).ConfigureAwait(false);
                 await stream.FlushAsync(ct).ConfigureAwait(false);
                 return;
             }
-            catch (IOException ex) when (attempt < AppendRetryDelaysMs.Length && ex is not FileNotFoundException and not DirectoryNotFoundException)
+            catch (OperationCanceledException ex) when (started && ex is not SendCanceledException)
+            {
+                throw new SendCanceledException(ex, ct);
+            }
+            catch (IOException ex) when (!started && attempt < AppendRetryDelaysMs.Length && ex is not FileNotFoundException and not DirectoryNotFoundException)
             {
                 // Gesperrt (z. B. von einem anderen Programm, das die Datei liest): kurz warten und erneut versuchen
                 await Task.Delay(AppendRetryDelaysMs[attempt], ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException && FileProblems.IsExpected(ex))
             {
-                throw new IOException(Format(Resources.JobStrings.Job_File_AppendFailed, full, FileProblems.Describe(ex)), ex);
+                // Beim Schreiben gescheitert (Datenträger voll): Ein Teil kann schon in der Datei stehen
+                throw TransportException.After(started, Format(Resources.JobStrings.Job_File_AppendFailed, full, FileProblems.Describe(ex)), ex);
             }
         }
     }

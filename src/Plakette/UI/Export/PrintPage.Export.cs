@@ -6,6 +6,7 @@ using Avalonia.Platform.Storage;
 using Plakette.Core.Data;
 using Plakette.Core.Export;
 using Plakette.Core.Extensibility;
+using Plakette.Core.Printing;
 using Plakette.Core.Resources;
 using Plakette.UI.Export;
 
@@ -72,7 +73,7 @@ public partial class PrintPage
             }, token);
             var result = await ExportFiles.WriteAsync(State, request.Exporter, job.Document, path, ExportFiles.Options(request, labels), token);
             done = result is not null;
-            Finish(prepared, done);
+            Finish(prepared, done ? SendState.Sent : SendState.NotSent);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {

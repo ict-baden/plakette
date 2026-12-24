@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO.Ports;
 using System.Text;
 using Plakette.Core.Data;
+using Plakette.Core.Printing;
 using Plakette.Core.Resources;
 
 namespace Plakette.Core.Devices.Serial;
@@ -357,19 +358,25 @@ public static class SerialTransport
         using var channel = await Task.Run(() => ports.Open(settings), ct).ConfigureAwait(false);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(Timeout);
+        ct.ThrowIfCancellationRequested();
+        // Ab hier kann der Drucker schon Daten haben: Fehler und Abbruch sind „unklar“, nicht „nicht gesendet“
         try
         {
             const int chunk = 4096;
             for (int offset = 0; offset < data.Length; offset += chunk)
                 await channel.WriteAsync(data.AsMemory(offset, Math.Min(chunk, data.Length - offset)), timeout.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException ex) when (ct.IsCancellationRequested)
         {
-            throw new IOException(string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Serial_SendTimeout, settings.PortName, (int)Timeout.TotalSeconds));
+            throw new SendCanceledException(ex, ct);
+        }
+        catch (OperationCanceledException ex)
+        {
+            throw new TransportException(string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Serial_SendTimeout, settings.PortName, (int)Timeout.TotalSeconds), SendState.Unclear, ex);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or TimeoutException)
         {
-            throw new IOException(string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Serial_SendFailed, settings.PortName, ex.Message), ex);
+            throw new TransportException(string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Serial_SendFailed, settings.PortName, ex.Message), SendState.Unclear, ex);
         }
     }
 }

@@ -128,6 +128,33 @@ public sealed class PrintUiTests
     }
 
     [Fact]
+    public void Nach_unklarem_Ausgang_bleiben_Seriennummern_verbraucht()
+    {
+        using var temp = new TempFolder();
+        using var printer = new ResettingPrinter(reset: true);
+        var store = new GlobalVariableStore(temp.File("global.json"));
+        store.Save([new GlobalVariable { Name = "Serie", Kind = GlobalVariableKind.Counter, Value = "500" }]);
+        var doc = new LabelDocument { Setup = { WidthMm = 50, HeightMm = 25 } };
+        doc.Variables.Add(new GlobalVariableReference { Name = "Serie" });
+        doc.Items.Add(new TextItem { Name = "Zeile", Content = "SN{Serie}", X = 2, Y = 2 });
+        WithPrintPage(doc, null, async (state, window, page) =>
+        {
+            foreach (var (target, expected) in new[] { (ResettingPrinter.Unreachable(), "500"), (printer.Definition, "502") })
+            {
+                state.UpdateSettings(s => s with { GlobalVariablesPath = store.Path, CheckPrinterStatus = false, Printers = [target], DefaultPrinterId = target.Id });
+                page.QuantityBox.Value = 2;
+                Settle(page);
+                Assert.Equal(target.Id, page.SelectedPrinter?.Id);
+                Click(page.PrintButton);
+                await page.Running;
+                Assert.Equal(expected, store.Load().Single().Value);
+            }
+            Assert.Contains("SN501", printer.Received, StringComparison.Ordinal);
+            Assert.Contains("ist unklar", window.InfoText.Text, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public void Datenfehler_verhindern_den_Druck_und_es_wird_nichts_geschrieben()
     {
         using var temp = new TempFolder();

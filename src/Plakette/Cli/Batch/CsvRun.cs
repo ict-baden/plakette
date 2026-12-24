@@ -168,15 +168,15 @@ internal static class CsvRun
         {
             result = Task.Run(() => PrintGate.SendWithProductionAsync(printer!, parts, jobs, route, Core.Production.ProductionSource.CommandLine, warnings, ct), ct).GetAwaiter().GetResult();
         }
-        catch
+        catch (Exception ex)
         {
-            // Abbruch: nichts gedruckt, reservierte globale Zähler zurückgeben
-            chain.Abort();
+            // Abbruch: reservierte globale Zähler zurückgeben, wenn sicher nichts gesendet ist
+            chain.Settle(SendStates.Of(ex));
             throw;
         }
         if (!result.Success)
         {
-            chain.Abort();
+            chain.Settle(result.SendState);
             LabelCommand.WriteError(context, result.Message);
             return CommandLine.ExitError;
         }

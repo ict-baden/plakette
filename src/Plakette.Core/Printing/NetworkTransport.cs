@@ -90,7 +90,8 @@ public static class NetworkTransport
     /// <summary>Sendet die Daten. Fehler als <see cref="IOException"/> mit übersetzter Meldung.</summary>
     /// <exception cref="IOException">
     /// Adresse ungültig, Drucker nicht erreichbar, Zeitüberschreitung oder Verbindungsabbruch – auch ein Reset durch den
-    /// Drucker nach dem Schreiben aller Daten (eigene Meldung: unklar, ob der Auftrag vollständig ankam).
+    /// Drucker nach dem Schreiben aller Daten (eigene Meldung: unklar, ob der Auftrag vollständig ankam). Ab dem ersten
+    /// gesendeten Byte ist es eine <see cref="TransportException"/> mit <see cref="SendState.Unclear"/>.
     /// </exception>
     /// <exception cref="OperationCanceledException">
     /// <paramref name="ct"/> wurde abgebrochen, bevor das erste Byte gesendet war. Danach bricht ein Abbruch das Senden
@@ -175,7 +176,7 @@ public static class NetworkTransport
             // Alle Daten sind geschrieben, aber ob der Drucker sie gelesen hat, ist nicht feststellbar: Auch eine leere
             // Sendewarteschlange hieße nur, dass sein System sie bestätigt hat. Weder „gesendet“ (Auftrag kann verloren
             // sein) noch „unterbrochen“ (verleitet zum Nachdrucken eines vielleicht schon gedruckten Auftrags)
-            throw new IOException(Format(PrinterStrings.Transport_Network_ResetAfterSend, endpoint), ex);
+            throw new TransportException(Format(PrinterStrings.Transport_Network_ResetAfterSend, endpoint), SendState.Unclear, ex);
         }
         catch (OperationCanceledException ex) when (!started && ct.IsCancellationRequested)
         {
@@ -188,25 +189,25 @@ public static class NetworkTransport
             // ~JA nur bei ZPL-Daten (Spezifikation 0.3 §4.2); sonst sagt die Meldung, dass nichts verworfen wurde und der
             // unvollständige Auftrag am Drucker gelöscht werden muss
             if (!discardIncomplete)
-                throw new IOException(string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Transport_PartialNotDiscarded, endpoint, sent, data.Length), ex);
+                throw new TransportException(string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Transport_PartialNotDiscarded, endpoint, sent, data.Length), SendState.Unclear, ex);
             await DiscardIncompleteAsync(target.Host, target.Port, endpoint).ConfigureAwait(false);
-            throw new IOException(string.Format(CultureInfo.CurrentCulture, PrintStrings.Print_Transport_Partial, endpoint, sent, data.Length), ex);
+            throw new TransportException(string.Format(CultureInfo.CurrentCulture, PrintStrings.Print_Transport_Partial, endpoint, sent, data.Length), SendState.Unclear, ex);
         }
         catch (OperationCanceledException ex)
         {
-            throw new IOException(Format(PrinterStrings.Transport_Network_Timeout, endpoint, (int)Math.Ceiling(timeout.TotalSeconds)), ex);
+            throw TransportException.After(started, Format(PrinterStrings.Transport_Network_Timeout, endpoint, (int)Math.Ceiling(timeout.TotalSeconds)), ex);
         }
         catch (Exception ex) when (FindSocketError(ex) is { } socketError)
         {
-            throw new IOException(Describe(socketError, target.Host, endpoint, (int)Math.Ceiling(timeout.TotalSeconds)), ex);
+            throw TransportException.After(started, Describe(socketError, target.Host, endpoint, (int)Math.Ceiling(timeout.TotalSeconds)), ex);
         }
         catch (IOException ex)
         {
-            throw new IOException(Format(PrinterStrings.Transport_Network_ConnectionLost, endpoint), ex);
+            throw TransportException.After(started, Format(PrinterStrings.Transport_Network_ConnectionLost, endpoint), ex);
         }
         catch (ObjectDisposedException ex)
         {
-            throw new IOException(Format(PrinterStrings.Transport_Network_ConnectionLost, endpoint), ex);
+            throw TransportException.After(started, Format(PrinterStrings.Transport_Network_ConnectionLost, endpoint), ex);
         }
     }
 

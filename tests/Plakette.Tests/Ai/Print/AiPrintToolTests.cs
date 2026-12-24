@@ -100,6 +100,26 @@ public sealed class AiPrintToolTests : IDisposable
         Assert.Equal(AutomationCodes.Argument, Code(await host.FailAsync("print", new { document, printerId = "datei" })));
     }
 
+    [Fact]
+    public async Task Nach_unklarem_Ausgang_bleiben_Seriennummern_verbraucht()
+    {
+        using var printer = new ResettingPrinter(reset: true, "unklar");
+        await using var host = await _print.StartAsync(_print.Settings(printer.Definition, ResettingPrinter.Unreachable("weg")) with { CheckPrinterStatus = false });
+        var store = new GlobalVariableStore(host.Environment.GlobalVariablesPath!);
+        store.Save([new GlobalVariable { Name = "Serie", Kind = GlobalVariableKind.Counter, Value = "500" }]);
+        var document = AiPrintHost.Document();
+        document.Variables.Add(new GlobalVariableReference { Name = "Serie" });
+        document.Items.Add(new TextItem { Name = "Nummer", Content = "SN{Serie}", X = 2, Y = 15 });
+        var label = _print.Save(document);
+
+        Assert.Equal(AutomationCodes.Io, Code(await host.FailAsync("print", new { path = label, printerId = "weg", quantity = 3, values = new { Charge = "V7" } })));
+        Assert.Equal("500", store.Load().Single().Value);
+
+        Assert.Equal(AutomationCodes.Io, Code(await host.FailAsync("print", new { path = label, printerId = "unklar", quantity = 3, values = new { Charge = "V7" } })));
+        Assert.Contains("SN502", printer.Received, StringComparison.Ordinal);
+        Assert.Equal("503", store.Load().Single().Value);
+    }
+
     // ================= Abnahme 2 und 4: Liste, Annotationen, _meta =================
 
     [Fact]

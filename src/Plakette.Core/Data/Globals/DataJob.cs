@@ -137,6 +137,17 @@ public sealed class DataJob
         return remembered.Count == 0 ? null : DynamicValues.Write(_labelPath, remembered);
     }
 
+    /// <summary>
+    /// Schließt den Auftrag nach einem Sendeversuch ab – die eine Regel für alle Druckwege: Ist sicher nichts gesendet, sind seine
+    /// Nummern wieder frei (<see cref="Abort"/>); sonst gelten sie als verbraucht (<see cref="Complete"/>), auch wenn das Senden
+    /// mit einem Fehler oder Abbruch endete. Lücken sind möglich, Doppelte nicht.
+    /// </summary>
+    public void Settle(Printing.SendState state)
+    {
+        if (state == Printing.SendState.NotSent) Abort();
+        else Complete();
+    }
+
     /// <summary>Der Auftrag ist gescheitert oder abgebrochen: die Reservierung zurückgeben (soweit niemand weitergezählt hat).</summary>
     public void Abort()
     {

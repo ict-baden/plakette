@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Plakette.Core.Platform;
+using Plakette.Core.Printing;
 using Plakette.Core.Resources;
 using Plakette.Platform.Windows;
 
@@ -133,7 +134,8 @@ public sealed partial class WindowsPrinters : IPrinterProvider
             };
         }
 
-        bool docStarted = false, completed = false;
+        // „written“: Der Spooler hat Daten und kann sie schon an den Drucker geben – ein Fehler oder Abbruch danach ist unklar
+        bool docStarted = false, written = false, completed = false;
         try
         {
             var title = string.IsNullOrWhiteSpace(jobName) ? null : jobName;
@@ -153,22 +155,27 @@ public sealed partial class WindowsPrinters : IPrinterProvider
                 int offset = 0;
                 while (offset < data.Length)
                 {
-                    ct.ThrowIfCancellationRequested();
+                    SendCanceledException.ThrowIfRequested(written, ct);
                     uint count = (uint)Math.Min(ChunkSize, data.Length - offset);
-                    if (!Native.WritePrinter(printer, bytes + offset, count, out uint written))
-                        throw Win32Error(PrinterStrings.Spooler_WriteFailed, queueName, Marshal.GetLastPInvokeError());
+                    bool ok = Native.WritePrinter(printer, bytes + offset, count, out uint accepted);
+                    int error = ok ? Native.ERROR_WRITE_FAULT : Marshal.GetLastPInvokeError();
+                    written |= accepted > 0;
                     // Ohne Fortschritt liefe die Schleife ewig
-                    if (written == 0) throw Win32Error(PrinterStrings.Spooler_WriteFailed, queueName, Native.ERROR_WRITE_FAULT);
-                    offset += (int)written;
+                    if (!ok || accepted == 0) throw Win32Error(PrinterStrings.Spooler_WriteFailed, queueName, error);
+                    offset += (int)accepted;
                 }
             }
-            ct.ThrowIfCancellationRequested();
+            SendCanceledException.ThrowIfRequested(written, ct);
 
             if (!Native.EndPagePrinter(printer))
                 throw Win32Error(PrinterStrings.Spooler_EndFailed, queueName, Marshal.GetLastPInvokeError());
             if (!Native.EndDocPrinter(printer))
                 throw Win32Error(PrinterStrings.Spooler_EndFailed, queueName, Marshal.GetLastPInvokeError());
             completed = true;
+        }
+        catch (IOException ex) when (written)
+        {
+            throw new TransportException(ex.Message, SendState.Unclear, ex);
         }
         finally
         {

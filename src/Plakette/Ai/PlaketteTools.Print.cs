@@ -203,7 +203,7 @@ internal sealed partial class PlaketteTools
             PrinterName = printer.Name,
             Databases = databases,
         }, reserve: true);
-        bool done = false;
+        var state = SendState.NotSent;
         try
         {
             var engine = dataJob.Engine;
@@ -236,7 +236,18 @@ internal sealed partial class PlaketteTools
                 Confirmation = confirmation,
                 CheckStatus = settings.CheckPrinterStatus,
             };
-            var (result, entries) = await SendAsync(service, job, printer, policy, call.CancellationToken).ConfigureAwait(false);
+            PrintResult result;
+            IReadOnlyList<ProductionEvent> entries;
+            try
+            {
+                (result, entries) = await SendAsync(service, job, printer, policy, call.CancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                state = SendStates.Of(ex);
+                throw;
+            }
+            state = result.SendState;
             var entry = entries.LastOrDefault(e => e.Kind is not ProductionEventKind.Blocked) ?? entries.LastOrDefault();
             if (!result.Success)
             {
@@ -244,15 +255,6 @@ internal sealed partial class PlaketteTools
                     : result.Refused ? new AutomationException(AutomationCodes.PrintBlocked, result.Message)
                     : new AutomationException(AutomationCodes.Io, result.Message);
                 throw entry is null ? failure : new AutomationException(failure.Code, failure.Message) { Details = WithLogId(failure.Details, entry.Id) };
-            }
-            done = true;
-            try
-            {
-                dataJob.Complete();
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                System.Diagnostics.Trace.TraceWarning($"Plakette: gemerkte Werte nach dem Druck über die KI nicht geschrieben: {ex.Message}");
             }
             var output = new JsonObject
             {
@@ -272,8 +274,15 @@ internal sealed partial class PlaketteTools
         }
         finally
         {
-            // Nicht gedruckt (Fehler, Ablehnung, Abbruch): reservierte globale Zähler zurückgeben
-            if (!done) dataJob.Abort();
+            // Nicht gesendet (Fehler, Ablehnung, Abbruch vorher): reservierte globale Zähler zurückgeben, sonst sind sie verbraucht
+            try
+            {
+                dataJob.Settle(state);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Trace.TraceWarning($"Plakette: gemerkte Werte nach dem Druck über die KI nicht geschrieben: {ex.Message}");
+            }
         }
     }
 

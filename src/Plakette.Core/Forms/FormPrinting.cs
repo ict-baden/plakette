@@ -58,7 +58,7 @@ public sealed class FormPrinting : IFormPrinting
         ArgumentNullException.ThrowIfNull(printer);
         var route = new PrintRoute { Platform = _platform, JobName = jobName, Directory = () => Printers, Language = language, LabelLanguage = labelLanguage };
         var result = await PrintGate.SendAsync(printer, data, 0, route, ct).ConfigureAwait(false);
-        if (!result.Success) throw new FormActionException(result.Message);
+        if (!result.Success) throw new FormActionException(result.Message) { SendState = result.SendState };
         return result;
     }
 

@@ -231,14 +231,32 @@ internal sealed partial class FormRun
             if (Raw(action, "headerLabel") is { Length: > 0 } header) parts.Add(PrepareSingle(OpenLabel(Text(action, "headerLabel")), printer, related, warnings, ct));
             for (int i = 0; i < sets; i++) parts.Add(job.Data);
             if (Raw(action, "footerLabel") is { Length: > 0 }) parts.Add(PrepareSingle(OpenLabel(Text(action, "footerLabel")), printer, related, warnings, ct));
-            await OutputAsync(action, Concat(parts), printer, ct, job.Job, related, warnings).ConfigureAwait(false);
-            job.Values.Complete();
+            await SettleAsync(job.Values, () => OutputAsync(action, Concat(parts), printer, ct, job.Job, related, warnings)).ConfigureAwait(false);
             session.ResetAfterPrint();
         }
         finally
         {
+            // Vor dem Senden gescheitert: Reservierung zurück (nach SettleAsync ohne Wirkung)
             job.Values.Abort();
         }
+    }
+
+    /// <summary>
+    /// Gibt einen Auftrag aus und schließt seine Zähler ab (<see cref="DataJob.Settle"/>): Scheitert die Ausgabe, nachdem das
+    /// Senden begonnen hat, sind die Nummern verbraucht.
+    /// </summary>
+    private static async Task SettleAsync(DataJob values, Func<Task> output)
+    {
+        try
+        {
+            await output().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not FormAbortException)
+        {
+            values.Settle(SendStates.Of(ex));
+            throw;
+        }
+        values.Complete();
     }
 
     private int Amount(FormAction action, string key, int max)
@@ -557,13 +575,24 @@ internal sealed partial class FormRun
     {
         if (Path.GetDirectoryName(path) is { Length: > 0 } folder) Directory.CreateDirectory(folder);
         using var stream = new FileStream(path, append ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read);
-        stream.Write(data);
+        try
+        {
+            stream.Write(data);
+            stream.Flush();
+        }
+        catch (IOException ex)
+        {
+            // Datenträger voll: Ein Teil kann schon in der Datei stehen
+            throw new TransportException(ex.Message, SendState.Unclear, ex);
+        }
     }
 
     private async Task PrintToPdfAsync(OpenedLabel opened, int quantity, CancellationToken ct)
     {
         var exporter = Services.FindExporter("pdf") ?? throw new FormActionException(FormStrings.Form_Run_NoPdfExporter);
         var job = Prepare(opened, quantity, 1, null, ct);
+        // Mit der ersten Datei sind Nummern des Auftrags vergeben, auch wenn eine spätere scheitert
+        var state = SendState.NotSent;
         try
         {
             string file = context.PdfFile!;
@@ -574,8 +603,9 @@ internal sealed partial class FormRun
                 RequireNoLabelTarget(target, pdf: true);
                 await using var stream = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None);
                 exporter.Export(opened.Document, stream, new Extensibility.ExportOptions { Data = job.Engine.Resolve(i), Dpi = opened.Document.Setup.Dpi }, ct);
+                state = SendState.Unclear;
             }
-            job.Values.Complete();
+            state = SendState.Sent;
         }
         catch (Extensibility.LabelExportException ex)
         {
@@ -583,7 +613,7 @@ internal sealed partial class FormRun
         }
         finally
         {
-            job.Values.Abort();
+            job.Values.Settle(state);
         }
     }
 
@@ -685,7 +715,11 @@ internal sealed partial class FormRun
             switch (method)
             {
                 case "file":
-                    WriteBytes(PathOf(Text(action, "fileName")), data, append: false);
+                    await SettleAsync(job.Values, () =>
+                    {
+                        WriteBytes(PathOf(Text(action, "fileName")), data, append: false);
+                        return Task.CompletedTask;
+                    }).ConfigureAwait(false);
                     break;
                 case "ip":
                 {
@@ -698,14 +732,14 @@ internal sealed partial class FormRun
                     // Spezifikation 0.3 §4.2: die Adresse nimmt die Daten in der Sprache, in der sie erzeugt sind (Statusabfrage danach)
                     var written = Printing.Languages.PrinterLanguages.Resolve(document, printer);
                     var part = new FormPrintPart(data, approved, approved is null ? [] : [approved], job.Warnings);
-                    await ProduceAsync(action, target, [part], () => DeliverCheckedAsync(target, data, written, written, timeout.Token), timeout.Token).ConfigureAwait(false);
+                    await SettleAsync(job.Values, () => ProduceAsync(action, target, [part], () => DeliverCheckedAsync(target, data, written, written, timeout.Token), timeout.Token))
+                        .ConfigureAwait(false);
                     break;
                 }
                 default:
-                    await OutputAsync(action, data, printer, ct, job.Job, null, job.Warnings).ConfigureAwait(false);
+                    await SettleAsync(job.Values, () => OutputAsync(action, data, printer, ct, job.Job, null, job.Warnings)).ConfigureAwait(false);
                     break;
             }
-            job.Values.Complete();
         }
         catch (ZplException ex)
         {

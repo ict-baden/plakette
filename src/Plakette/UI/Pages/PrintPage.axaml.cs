@@ -635,20 +635,20 @@ public partial class PrintPage : UserControl, IPage
         try
         {
             var result = await CreatePrintService(prepared.Clock).PrintAsync(prepared.Job, printer, busy.Token);
-            Finish(prepared, result.Success);
+            Finish(prepared, result.SendState);
             if (!result.Success && IsObjectFailure(result.Message)) await ShowJobErrorsAsync(prepared, busy.Token);
             // Spezifikation 0.3 §4.4: Profilwarnungen blockieren nicht, werden aber gezeigt
             State.Report(!result.Success ? NoticeKind.Error : result.Warnings.Count > 0 ? NoticeKind.Warning : NoticeKind.Success,
                 string.Join(Environment.NewLine, [result.Message, .. result.Warnings.Select(w => w.Message)]));
         }
-        catch (OperationCanceledException) when (busy.Token.IsCancellationRequested)
+        catch (OperationCanceledException ex) when (busy.Token.IsCancellationRequested)
         {
-            prepared.Data.Abort();
+            Finish(prepared, SendStates.Of(ex));
             State.Report(NoticeKind.Warning, PrintStrings.Print_Page_PrintCancelled);
         }
         finally
         {
-            // Unerwartete Ausnahme: nichts gedruckt, die Reservierung zurückgeben (nach Complete ohne Wirkung)
+            // Unerwartete Ausnahme: nichts gedruckt, die Reservierung zurückgeben (nach Finish ohne Wirkung)
             prepared.Data.Abort();
             EndBusy();
         }
@@ -823,15 +823,16 @@ public partial class PrintPage : UserControl, IPage
             bool append = AppendsToFile(job.Settings, language);
             if (append) await FileTransport.AppendAsync(path, bytes, token);
             else await FileTransport.WriteAsync(path, bytes, token);
-            Finish(prepared, true);
+            Finish(prepared, SendState.Sent);
             // Spezifikation 0.3 §4.4: Profilwarnungen wie nach dem Druck – sie blockieren nicht, werden aber gezeigt
             var lines = new List<string> { PrinterLanguages.SavedMessage((long)job.Quantity * job.Copies, path, language) };
             if (!append && job.Settings?.AppendToFile == true) lines.Add(DeviceStrings.Device_File_PdfReplaced);
             lines.AddRange(warnings.Distinct().Select(w => w.Message));
             State.Report(warnings.Count > 0 ? NoticeKind.Warning : NoticeKind.Success, string.Join(Environment.NewLine, lines));
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        catch (OperationCanceledException ex) when (token.IsCancellationRequested)
         {
+            Finish(prepared, SendStates.Of(ex));
             State.Report(NoticeKind.Warning, LanguageText(language, PrintStrings.Print_Page_SaveCancelled, DeviceStrings.Device_File_SaveCancelled));
         }
         catch (ZplException ex)
@@ -842,6 +843,7 @@ public partial class PrintPage : UserControl, IPage
         }
         catch (IOException ex)
         {
+            Finish(prepared, SendStates.Of(ex));
             State.Report(NoticeKind.Error, ex.Message);
         }
         catch (InsufficientMemoryException ex)
@@ -859,17 +861,15 @@ public partial class PrintPage : UserControl, IPage
         }
     }
 
-    /// <summary>Nach dem Druck: gemerkte Werte schreiben bzw. reservierte globale Zähler zurückgeben (DataJob).</summary>
-    private void Finish(Prepared prepared, bool printed)
+    /// <summary>
+    /// Nach dem Druck: gemerkte Werte schreiben bzw. reservierte globale Zähler zurückgeben, wenn sicher nichts gesendet ist
+    /// (<see cref="DataJob.Settle"/>).
+    /// </summary>
+    private static void Finish(Prepared prepared, SendState state)
     {
-        if (!printed)
-        {
-            prepared.Data.Abort();
-            return;
-        }
         try
         {
-            prepared.Data.Complete();
+            prepared.Data.Settle(state);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

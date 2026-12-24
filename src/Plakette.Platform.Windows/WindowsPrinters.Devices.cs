@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Plakette.Core.Devices;
+using Plakette.Core.Printing;
 using Plakette.Core.Printing.Languages.Raster;
 using Plakette.Core.Resources;
 using SkiaSharp;
@@ -179,7 +180,8 @@ public sealed partial class WindowsPrinters : IRasterPrinterProvider, IPrinterDr
         fixed (byte* mode = devMode)
             hdc = NativeGdi.CreateDC("WINSPOOL", queueName, null, mode);
         if (hdc == 0) throw Win32Error(PrinterStrings.Spooler_OpenFailed, queueName, Marshal.GetLastPInvokeError());
-        bool started = false, done = false;
+        // „drawn“: Eine Seite ist beim Spooler – ein Fehler oder Abbruch danach ist unklar
+        bool started = false, drawn = false, done = false;
         try
         {
             fixed (char* name = document.JobName)
@@ -196,8 +198,9 @@ public sealed partial class WindowsPrinters : IRasterPrinterProvider, IPrinterDr
             int width = (int)Math.Round(document.PageWidthMm / 25.4 * dpiX), height = (int)Math.Round(document.PageHeightMm / 25.4 * dpiY);
             foreach (var page in document.Pages)
             {
-                ct.ThrowIfCancellationRequested();
+                SendCanceledException.ThrowIfRequested(drawn, ct);
                 if (NativeGdi.StartPage(hdc) <= 0) throw PageError(queueName);
+                drawn = true;
                 using var bgra = page.ColorType == SKColorType.Bgra8888 ? null : page.Copy(SKColorType.Bgra8888);
                 var source = bgra ?? page;
                 var header = new NativeGdi.BITMAPINFOHEADER
@@ -217,6 +220,10 @@ public sealed partial class WindowsPrinters : IRasterPrinterProvider, IPrinterDr
             }
             if (NativeGdi.EndDoc(hdc) <= 0) throw PageError(queueName);
             done = true;
+        }
+        catch (IOException ex) when (drawn)
+        {
+            throw new TransportException(ex.Message, SendState.Unclear, ex);
         }
         finally
         {

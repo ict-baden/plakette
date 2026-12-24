@@ -296,7 +296,7 @@ public sealed class TransportTests
     {
         // SEC-038: mitten im Datenstrom – nicht nur „keine Antwort“, sondern ausdrücklich „teilweise gesendet“
         await using var peer = await SilentPeer.StartAsync();
-        var ex = await Assert.ThrowsAsync<IOException>(() =>
+        var ex = await Assert.ThrowsAsync<TransportException>(() =>
             NetworkTransport.SendAsync(peer.Address, new byte[64 * 1024 * 1024], StallTimeout, CancellationToken.None));
         Assert.StartsWith($"Die Verbindung zum Drucker {peer.Address} brach nach ", ex.Message, StringComparison.Ordinal);
         Assert.Contains("von 67108864 Bytes ab", ex.Message, StringComparison.Ordinal);
@@ -353,7 +353,7 @@ public sealed class TransportTests
                 await client.GetStream().CopyToAsync(buffer);
                 return Encoding.ASCII.GetString(buffer.ToArray());
             });
-            await Assert.ThrowsAsync<IOException>(() =>
+            await Assert.ThrowsAsync<TransportException>(() =>
                 NetworkTransport.SendAsync($"127.0.0.1:{Port(listener)}", new byte[64 * 1024 * 1024], StallTimeout, CancellationToken.None));
             Assert.Equal("~JA", await cleanup.WaitAsync(TimeSpan.FromSeconds(10)));
         }
@@ -470,12 +470,13 @@ public sealed class TransportTests
             });
             var address = $"127.0.0.1:{Port(listener)}";
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var ex = await Assert.ThrowsAsync<IOException>(() =>
+            var ex = await Assert.ThrowsAsync<TransportException>(() =>
                 NetworkTransport.SendAsync(address, data, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(20), CancellationToken.None)
                     .WaitAsync(TimeSpan.FromSeconds(30)));
             watch.Stop();
             Assert.Equal($"Der Drucker {address} hat die Verbindung nach dem Senden zurückgesetzt – ob der Auftrag vollständig " +
                 "angekommen ist, ist unklar. Bitte am Drucker prüfen, bevor erneut gedruckt wird.", ex.Message);
+            Assert.Equal(SendState.Unclear, ex.State);
             // Erkannt am Reset, nicht erst nach der Wartezeit auf das Schließen
             Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), $"Reset nicht erkannt: {watch.Elapsed}");
             Assert.Equal(peerReads, await peer.WaitAsync(TimeSpan.FromSeconds(30)));

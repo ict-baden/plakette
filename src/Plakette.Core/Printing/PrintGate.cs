@@ -293,7 +293,10 @@ public static class PrintGate
     /// Der Zustand des Druckers nach dem Senden; null = nicht abgefragt. Antwortete er vorher nicht, ist es diese Antwort
     /// (<see cref="PrinterState.Unknown"/>) – gesendet, aber nicht bestätigt (siehe <see cref="WithStatus"/>).
     /// </returns>
-    /// <exception cref="IOException">Gesperrt, Drucker meldet einen Fehler oder Senden gescheitert (übersetzte Meldung).</exception>
+    /// <exception cref="IOException">
+    /// Gesperrt, Drucker meldet einen Fehler oder Senden gescheitert (übersetzte Meldung); nach dem ersten gesendeten Byte eine
+    /// <see cref="TransportException"/> (<see cref="SendStates.Of"/>).
+    /// </exception>
     /// <exception cref="NotSupportedException">Art unbekannt bzw. nicht möglich (übersetzt).</exception>
     /// <exception cref="OperationCanceledException"><paramref name="ct"/> wurde vor dem Senden abgebrochen.</exception>
     public static async Task<PrinterStatus?> DeliverAsync(PrinterDefinition printer, byte[] data, PrintRoute? route, CancellationToken ct)
@@ -418,7 +421,8 @@ public static class PrintGate
     }
 
     /// <summary>
-    /// Sendet fertige Druckdaten an einen Drucker oder eine Druckergruppe (die Mitglieder der Reihe nach, bis eines annimmt).
+    /// Sendet fertige Druckdaten an einen Drucker oder eine Druckergruppe (die Mitglieder der Reihe nach, bis eines annimmt oder
+    /// unklar ist, ob eines schon druckt).
     /// Ein Mitglied, das die Sprache der Daten (<see cref="PrintRoute.Language"/>) nicht bekäme, bekommt nichts; dann ist das
     /// nächste dran. Wirft nur bei Abbruch; Sperren und Fehler stehen übersetzt im Ergebnis.
     /// </summary>
@@ -438,7 +442,8 @@ public static class PrintGate
         foreach (var member in members)
         {
             var (result, sendFailed) = await SendOneAsync(member, data, labels, route, ct).ConfigureAwait(false);
-            if (result.Success || !sendFailed) return result;
+            // Nur was sicher nicht gesendet ist, darf der nächste drucken – sonst gäbe es die Etiketten doppelt
+            if (result.Success || !sendFailed || result.SendState != SendState.NotSent) return result;
             problems.Add(result.Message);
         }
         return new PrintResult(false, string.Format(CultureInfo.CurrentCulture, DeviceStrings.Device_Group_AllFailed, groupName, string.Join(" ", problems)), 0, 0);
@@ -460,12 +465,12 @@ public static class PrintGate
         catch (Exception ex) when (ex is IOException or NotSupportedException)
         {
             Trace.TraceWarning($"Plakette: Senden an „{name}“ gescheitert: {ex.GetType().Name} {ex.Message}");
-            return (Failed(name, ex.Message), true);
+            return (Failed(name, ex.Message) with { SendState = SendStates.Of(ex) }, true);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             Trace.TraceError($"Plakette: Senden an „{name}“ unerwartet gescheitert: {ex}");
-            return (Failed(name, string.Format(CultureInfo.CurrentCulture, PrintStrings.Print_Service_Unexpected, ex.GetType().Name)), true);
+            return (Failed(name, string.Format(CultureInfo.CurrentCulture, PrintStrings.Print_Service_Unexpected, ex.GetType().Name)) with { SendState = SendStates.Of(ex) }, true);
         }
         string message = printer.Kind == PrinterKind.File
             ? Languages.PrinterLanguages.SavedMessage(labels, printer.Address ?? "", route.Language ?? printer.Language)
