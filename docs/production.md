@@ -10,7 +10,7 @@ Plakette can run where labels are printed in production, in the warehouse, in IT
 
 With *Settings › Production and automation › Keep the print log* (on by default) every print, failed or blocked print, cancel, reprint, save, approval, withdrawal, report export and hotfolder or API event becomes one entry: **who** (login name with domain, computer), **what** (template path and the SHA-256 of the printed version), **when** (time with time zone), **where** (printer name, kind and address), **how much** (quantity, copies, labels, bytes) and the **result** with its message. With *Store values for reprints* (on by default, `printLog.allowStoredValues`) the inputs, the counter start values and the ZPL that was sent are kept as well.
 
-The log lives in `Druckprotokoll` in Plakette's data folder (or a folder of your choice, also a share): one file per month, `druckprotokoll-YYYY-MM.jsonl`, one JSON object per line:
+The log lives in `Druckprotokoll` in Plakette's data folder (or a folder of your choice, also a share): one file per month, `druckprotokoll-YYYY-MM.jsonl` (an entry whose clock is behind the newest file goes into the newest file, so the order of the chain stays), one JSON object per line:
 
 ```json
 {"prev":"<check value of the previous entry>","kid":"<key ID>","mac":"<HMAC-SHA256 of prev + newline + entry>","entry":{"sequence":42,"id":"…","time":"2026-11-28T10:00:00+01:00","kind":"printed","user":"ICT\\anna",…}}

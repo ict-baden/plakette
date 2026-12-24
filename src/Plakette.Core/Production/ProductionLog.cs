@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Plakette.Core.Extensibility;
 using Plakette.Core.Resources;
 using Plakette.Core.Settings.Secrets;
@@ -56,7 +57,7 @@ public sealed record LogVerification(bool Valid, long Entries, int Files, long L
 /// löscht oder vertauscht Einträge, meldet <see cref="Verify(CancellationToken)"/> die Stelle. Ein abgeschnittenes Ende
 /// erkennt nur, wer einen späteren Kontrollwert kennt.</para>
 /// </remarks>
-public sealed class ProductionLog
+public sealed partial class ProductionLog
 {
     /// <summary>Anfang der Dateinamen.</summary>
     public const string FilePrefix = "druckprotokoll-";
@@ -126,7 +127,7 @@ public sealed class ProductionLog
         ArgumentNullException.ThrowIfNull(entry);
         return WithLock(() =>
         {
-            var (sequence, previous) = LastEntry();
+            var (sequence, previous, last) = LastEntry();
             var stored = entry with
             {
                 Sequence = sequence + 1,
@@ -136,7 +137,11 @@ public sealed class ProductionLog
             };
             string json = JsonSerializer.Serialize(stored, JsonOptions);
             string line = Line(previous, json, KeyForWriting(stored.Sequence));
+            // Nie hinter die Datei des letzten Eintrags zurück: Gelesen und geprüft wird in der Reihenfolge der Monate, und ein
+            // Rechner mit leicht nachgehender (oder zurückgestellter) Uhr schriebe nach dem Monatswechsel sonst in den alten Monat –
+            // die Kette gälte als manipuliert. Die Zeit im Eintrag bleibt, wie sie ist
             string file = FileFor(stored.Time);
+            if (last is not null && MonthFile().IsMatch(Path.GetFileName(last)) && string.CompareOrdinal(Path.GetFileName(last), Path.GetFileName(file)) > 0) file = last;
             try
             {
                 using var stream = new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.Read);
@@ -403,8 +408,8 @@ public sealed class ProductionLog
             if (lines[i].Length > 0) yield return (i + 1, lines[i]);
     }
 
-    /// <summary>Laufende Nummer und Kontrollwert des letzten Eintrags (0 und <see cref="Genesis"/> bei leerem Protokoll).</summary>
-    private (long Sequence, string Hash) LastEntry()
+    /// <summary>Laufende Nummer, Kontrollwert und Datei des letzten Eintrags (0, <see cref="Genesis"/> und null bei leerem Protokoll).</summary>
+    private (long Sequence, string Hash, string? File) LastEntry()
     {
         foreach (var file in Files().Reverse())
         {
@@ -415,14 +420,14 @@ public sealed class ProductionLog
             try
             {
                 using var document = JsonDocument.Parse(row.Entry);
-                if (document.RootElement.TryGetProperty("sequence", out var s) && s.TryGetInt64(out var n)) return (n, row.Hash);
+                if (document.RootElement.TryGetProperty("sequence", out var s) && s.TryGetInt64(out var n)) return (n, row.Hash, file);
             }
             catch (JsonException)
             {
             }
             throw new ProductionException(Format(ProductionStrings.Production_Log_TailBroken, file));
         }
-        return (0, Genesis);
+        return (0, Genesis, null);
     }
 
     /// <summary>Die letzte nicht leere Zeile einer Datei, von hinten gelesen; null = leer.</summary>
@@ -468,6 +473,10 @@ public sealed class ProductionLog
             throw new ProductionException(Format(ProductionStrings.Production_Log_ReadFailed, file, ex.Message), ex);
         }
     }
+
+    /// <summary>Der Name einer Monatsdatei, die Plakette selbst anlegt.</summary>
+    [GeneratedRegex(@"^druckprotokoll-\d{4}-\d{2}\.jsonl\z", RegexOptions.CultureInvariant)]
+    private static partial Regex MonthFile();
 
     private string FileFor(DateTimeOffset time) =>
         Path.Combine(Folder, FilePrefix + time.ToString("yyyy-MM", CultureInfo.InvariantCulture) + FileExtension);

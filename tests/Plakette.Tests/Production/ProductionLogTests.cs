@@ -108,6 +108,29 @@ public sealed class ProductionLogTests : IDisposable
     }
 
     [Fact]
+    public void Leicht_abweichende_Uhren_um_den_Monatswechsel_gelten_nicht_als_Manipulation()
+    {
+        var log = Log();
+        var midnight = new DateTimeOffset(2027, 2, 1, 0, 0, 0, TimeSpan.FromHours(1));
+        // Zwei Rechner schreiben abwechselnd, einer geht zehn Sekunden nach
+        foreach (int seconds in new[] { -10, 2, -2, 9 }) log.Append(Entry("a.plakette", 1, midnight.AddSeconds(seconds)));
+        var verification = log.Verify();
+        Assert.True(verification.Valid, verification.Problem);
+        Assert.Equal(4, verification.Entries);
+        Assert.Equal(["druckprotokoll-2027-01.jsonl", "druckprotokoll-2027-02.jsonl"], log.Files().Select(Path.GetFileName));
+        // Die Zeit im Eintrag bleibt
+        Assert.Equal(midnight.AddSeconds(-2), log.Read()[2].Time);
+
+        // Die Uhr einen Monat zurückgestellt, dann wieder richtig
+        log.Append(Entry("b.plakette", 1, midnight.AddMonths(-1)));
+        log.Append(Entry("c.plakette", 1, midnight.AddMonths(1)));
+        verification = log.Verify();
+        Assert.True(verification.Valid, verification.Problem);
+        Assert.Equal(6, verification.Entries);
+        Assert.Equal(3, verification.Files);
+    }
+
+    [Fact]
     public void Beschaedigtes_Ende_sperrt_das_Anhaengen_mit_Hinweis()
     {
         var log = Log();
