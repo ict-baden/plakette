@@ -101,6 +101,21 @@ public sealed class AiPrintToolTests : IDisposable
     }
 
     [Fact]
+    public async Task Hinweis_auf_eine_andere_eingelegte_Rolle_steht_in_warnings_und_in_label_check()
+    {
+        var printer = _print.FilePrinter() with { LoadedMedia = new LoadedMedia { WidthMm = 100, LengthMm = 150, Media = MediaType.Gap } };
+        await using var host = await _print.StartAsync(_print.Settings(printer));
+        var label = _print.Save(AiPrintHost.Document());
+
+        var result = await host.OkAsync("print", new { path = label, printerId = "datei", quantity = 1 });
+        Assert.True((bool)result["sent"]!);
+        Assert.StartsWith(MediaFit.MediaCode + ": ", (string)Assert.Single(result["warnings"]!.AsArray())!, StringComparison.Ordinal);
+
+        var check = await host.OkAsync("label_check", new { path = label, printerId = "datei" });
+        Assert.Contains(check["issues"]!.AsArray(), i => (string?)i!["code"] == MediaFit.MediaCode && (string?)i["severity"] == "warning");
+    }
+
+    [Fact]
     public async Task Nach_unklarem_Ausgang_bleiben_Seriennummern_verbraucht()
     {
         using var printer = new ResettingPrinter(reset: true, "unklar");

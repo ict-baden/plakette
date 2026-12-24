@@ -226,4 +226,10 @@
   <data name="Print_Settings_CheckStatus" xml:space="preserve">
     <value>Comprobar el estado de la impresora antes de imprimir</value>
   </data>
+  <data name="Print_Media_SizeMismatch" xml:space="preserve">
+    <value>La etiqueta mide {0}, pero según la tarjeta de la impresora «{1}» tiene cargado {2}. Compruebe la etiqueta o las etiquetas cargadas en la página Impresoras.</value>
+  </data>
+  <data name="Print_Media_HeadTooNarrow" xml:space="preserve">
+    <value>La impresión tiene {0} mm de ancho, pero según la tarjeta de la impresora «{1}» imprime como máximo {2} mm. El resto no se imprimirá.</value>
+  </data>
 </root>

@@ -226,4 +226,10 @@
   <data name="Print_Settings_CheckStatus" xml:space="preserve">
     <value>打印前检查打印机状态</value>
   </data>
+  <data name="Print_Media_SizeMismatch" xml:space="preserve">
+    <value>标签尺寸为 {0}，但根据打印机卡片，“{1}”中装入的是 {2}。请检查标签，或在“打印机”页面检查已装入的标签。</value>
+  </data>
+  <data name="Print_Media_HeadTooNarrow" xml:space="preserve">
+    <value>打印宽度为 {0} 毫米，但根据打印机卡片，“{1}”最多打印 {2} 毫米。超出部分将不会打印。</value>
+  </data>
 </root>

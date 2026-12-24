@@ -794,6 +794,47 @@ public sealed class PrintUiTests
     }
 
     [Fact]
+    public void Hinweis_wenn_das_Etikett_nicht_zur_eingelegten_Rolle_passt()
+    {
+        using var temp = new TempFolder();
+        var label = new LabelDocument { Setup = { WidthMm = 60, HeightMm = 40 } };
+        WithPrintPage(label, temp.File("a.zpl"), async (state, window, page) =>
+        {
+            Assert.False(page.DpiNotice.IsVisible);
+            void Load(double width, double length) => state.UpdateSettings(s => s with
+            {
+                Printers = [.. s.Printers.Select(p => p.Id == "datei" ? p with { LoadedMedia = new LoadedMedia { WidthMm = width, LengthMm = length, Media = MediaType.Gap } } : p)],
+            });
+            Load(100, 50);
+            Settle(page);
+            Assert.True(page.DpiNotice.IsVisible);
+            Assert.Contains("60 × 40 mm", page.DpiText.Text, StringComparison.Ordinal);
+            Assert.Contains("100 × 50 mm", page.DpiText.Text, StringComparison.Ordinal);
+
+            // Nur ein Hinweis: Drucken geht, und die Meldung danach nennt ihn auch
+            Assert.True(page.PrintButton.IsEnabled);
+            Click(page.PrintButton);
+            await page.Running;
+            Assert.True(File.Exists(temp.File("a.zpl")));
+            Assert.Contains("100 × 50 mm", window.InfoText.Text, StringComparison.Ordinal);
+
+            // Eine Gruppe nennt den Hinweis ihres Mitglieds
+            state.UpdateSettings(s => s with
+            {
+                Printers = [.. s.Printers, new PrinterDefinition("gruppe", "Gruppe", PrinterKind.Group, "") { Members = ["datei"] }],
+                DefaultPrinterId = "gruppe",
+            });
+            Settle(page);
+            Assert.Equal("gruppe", page.SelectedPrinter?.Id);
+            Assert.Contains("100 × 50 mm", page.DpiText.Text, StringComparison.Ordinal);
+
+            Load(60, 40);
+            Settle(page);
+            Assert.False(page.DpiNotice.IsVisible);
+        });
+    }
+
+    [Fact]
     public void Druckerwahl_folgt_dem_aktiven_Drucker_bis_man_selbst_waehlt()
     {
         using var temp = new TempFolder();

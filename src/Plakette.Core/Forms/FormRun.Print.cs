@@ -448,7 +448,7 @@ internal sealed partial class FormRun
         if (redirect && context.OutputFile is { } file)
         {
             if (!Services.PrintToFileAllowed) throw new FormActionException(FormStrings.Form_Run_PrintToFileDisabled);
-            var target = new PrinterDefinition("form-file", Path.GetFileName(file), PrinterKind.File, file, dpi);
+            var target = new PrinterDefinition("form-file", Path.GetFileName(file), PrinterKind.File, file, dpi) { AdHoc = true };
             await ProduceAsync(action, target, parts, () =>
             {
                 WriteBytes(file, data, context.Append);
@@ -470,7 +470,7 @@ internal sealed partial class FormRun
                         // Spezifikation 0.3 §4.2: Endung der Sprache des Auftrags (Rohdaten ohne Etikett: wie bisher .zpl)
                         + Printing.Languages.PrinterLanguages.Extension(languages.Count == 1 ? languages[0] : PrinterLanguage.Zpl);
                 string path = Path.Combine(folder, Path.GetFileName(name));
-                var target = new PrinterDefinition("form-job-file", Path.GetFileName(path), PrinterKind.File, path, dpi);
+                var target = new PrinterDefinition("form-job-file", Path.GetFileName(path), PrinterKind.File, path, dpi) { AdHoc = true };
                 await ProduceAsync(action, target, parts, () =>
                 {
                     Directory.CreateDirectory(folder);
@@ -483,7 +483,7 @@ internal sealed partial class FormRun
             {
                 string address = form!.Get("jobHost") + ":" + form!.Get("jobPort");
                 await session.CheckPolicyAsync(action, FormRisk.Network, Format(FormStrings.Form_Policy_Target, NameOf(action), address), ct).ConfigureAwait(false);
-                var target = new PrinterDefinition("form-tcp", address, PrinterKind.Network, address, dpi);
+                var target = new PrinterDefinition("form-tcp", address, PrinterKind.Network, address, dpi) { AdHoc = true };
                 // Das Ziel ist eine Adresse ohne eigene Sprache: es nimmt die Daten in der Sprache, in der sie erzeugt sind
                 await ProduceAsync(action, target, parts, () => DeliverCheckedAsync(target, data, language, language, ct), ct).ConfigureAwait(false);
                 return;
@@ -728,7 +728,7 @@ internal sealed partial class FormRun
                     var approved = job.Job is null ? null : await ApproveAsync(action, job.Job, ct).ConfigureAwait(false);
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     timeout.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(Number(action, "timeoutSeconds"), 1, 600)));
-                    var target = new PrinterDefinition("form-store-ip", address, PrinterKind.Network, address, document.Setup.Dpi);
+                    var target = new PrinterDefinition("form-store-ip", address, PrinterKind.Network, address, document.Setup.Dpi) { AdHoc = true };
                     // Spezifikation 0.3 §4.2: die Adresse nimmt die Daten in der Sprache, in der sie erzeugt sind (Statusabfrage danach)
                     var written = Printing.Languages.PrinterLanguages.Resolve(document, printer);
                     var part = new FormPrintPart(data, approved, approved is null ? [] : [approved], job.Warnings);

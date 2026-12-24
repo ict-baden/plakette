@@ -76,6 +76,13 @@ public sealed record PrinterDefinition(string Id, string Name, PrinterKind Kind,
     public LoadedMedia? LoadedMedia { get; init; }
 
     /// <summary>
+    /// Kein eingerichteter Drucker, nur ein Ziel (Adresse oder Datei aus Befehlszeile, Formular oder Auftragsdatei): Über das
+    /// Gerät ist nichts bekannt, auch nicht die Druckbreite (<see cref="MediaFit"/>). Wird nicht gespeichert.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool AdHoc { get; init; }
+
+    /// <summary>
     /// Spezifikation 0.3 §5.3: Der Eintrag, wie er in den Einstellungen stand, wenn seine Sprache dieser Plakette unbekannt ist
     /// (eingerichtet mit einer neueren Version). Er wird beim Speichern unverändert zurückgeschrieben
     /// (<see cref="Settings.PrinterEntryConverter"/>); null = normaler Eintrag.

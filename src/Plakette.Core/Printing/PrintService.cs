@@ -161,6 +161,7 @@ public sealed class PrintService : IPrintService
             var beforeBlock = BeforeBlock;
             // B17: Raster an einen Systemdrucker (Treiber) bzw. als PDF in eine Datei
             if (!PrinterLanguages.IsRaw(language)) return await PrintRasterAsync(job, engine, printer, printerName, ct).ConfigureAwait(false);
+            warnings.AddRange(MediaFit.Check(job.Document, printer));
             data = await Task.Run(() => PrinterLanguages.WriteJobBytes(job, engine, language, maxBytes, ct, beforeBlock, profile, warnings), ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

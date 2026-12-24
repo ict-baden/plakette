@@ -147,7 +147,7 @@ OW = `openWorldHint`; all four and a title are set on every tool.
 | `label_get` | `document`/`path`, `view` (`outline`, `full`, `items`, `setup`, `data`, `assets`), `itemIds`, `label`, `page`, `cursor` | the file format, redacted, plus `nextCursor` | yes | no | yes | no | up to 200,000 characters per page |
 | `label_edit` | `document` (also `live`), `operations`, `expectedRevision`, `description`, `dryRun` | `{revision, created, changed, deleted, issues, dryRun}` | no | no | no | no | an operator mode that allows editing |
 | `label_undo` | `document`, `steps` (1 … 50) | `{revision, undone}` | no | no | no | no | |
-| `label_check` | `document`/`path`, `printerId` | findings `{severity, code, itemId, label, page, message}` with the warnings of the printer profile | yes | no | yes | no | |
+| `label_check` | `document`/`path`, `printerId` | findings `{severity, code, itemId, label, page, message}` with the warnings of the printer profile, also when the label does not fit the loaded roll (`print.mediaSize`) or is wider than the printer can print (`print.headWidth`) | yes | no | yes | no | |
 | `label_preview` | `document`/`path`, `label`, `page`, `maxPx` ≤ 1568, `values`, `record`, `showBounds` | PNG plus `{px, dpi, missing, errors}` | yes | no | yes | no | `record` only with `ai.readData` |
 | `label_printer_code` | `document`/`path`, `language`, `label`, `quantity` ≤ 10, `values` | printer code as text (non-printable bytes as `\xNN`) | yes | no | yes | no | at most 200,000 characters |
 | `data_resolve` | `document`, `label`, `values`, `record`, `cursor` | values of the data sources and resolved contents per item, errors | yes | no | yes | no | records only with `ai.readData` |

@@ -43,7 +43,10 @@ public sealed record ProfileNotes(
 /// Eine Warnung zum Druck (Spezifikation 0.3 §4.4): Sie blockiert den Druck nicht, wird aber auf der Seite Drucken, in der
 /// Befehlszeile (stderr bzw. <c>warnings</c> bei <c>--json</c>) und im Druckprotokoll gemeldet – nie still weggelassen.
 /// </summary>
-/// <param name="Code">Fester Code (<see cref="ProfileWarnings.OmittedCode"/>, <see cref="ProfileWarnings.UncheckedCode"/>).</param>
+/// <param name="Code">
+/// Fester Code (<see cref="ProfileWarnings.OmittedCode"/>, <see cref="ProfileWarnings.UncheckedCode"/>,
+/// <see cref="MediaFit.MediaCode"/>, <see cref="MediaFit.HeadCode"/>).
+/// </param>
 /// <param name="Message">Meldung in der Sprache der Oberfläche.</param>
 /// <param name="Path">Betroffene Einstellung (Pfad relativ zum Etikett) bzw. Objekt; null = der ganze Auftrag.</param>
 public sealed record PrintWarning(string Code, string Message, string? Path = null)

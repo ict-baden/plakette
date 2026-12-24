@@ -146,6 +146,7 @@ public static class PrinterLanguages
     /// erwarten lässt – für die Druckprüfung vor dem Senden (Seite Drucken). Ausgelassene Einstellungen des Profils
     /// (<c>print.profileOmitted</c>) in jeder Rohsprache; beim ZPL-Erzeuger dazu <c>print.profileUnchecked</c>, wenn das Profil
     /// Hinweise, aber keine vollständige Befehlsliste hat. Die Befehlsprüfung der erzeugten Bytes (C5) kommt erst beim Druck.
+    /// Davor die Hinweise zu eingelegtem Material und Druckbreite (<see cref="MediaFit"/>).
     /// </summary>
     public static IReadOnlyList<PrintWarning> ExpectedWarnings(LabelDocument document, PrinterDefinition printer)
     {
@@ -155,7 +156,7 @@ public static class PrinterLanguages
         var language = Resolve(document, printer);
         if (!IsRaw(language) || !PrinterLanguageCatalog.IsImplemented(language)) return [];
         var profile = PrinterProfiles.For(printer);
-        var warnings = new List<PrintWarning>(ProfileWarnings.Omitted(document, profile));
+        List<PrintWarning> warnings = [.. MediaFit.Check(document, printer), .. ProfileWarnings.Omitted(document, profile)];
         bool zplWriter = language == PrinterLanguage.Zpl && document.Setup?.Printer?.WholeLabelAsGraphic != true;
         if (zplWriter && profile.Notes is { SupportedZplCommands: null }) warnings.Add(ProfileWarnings.UncheckedWarning());
         return warnings;
@@ -304,6 +305,8 @@ public static class PrinterLanguages
         if (Conflict(job.Document, printer) is { } conflict) throw ZplException.General(conflict);
         var language = Resolve(job.Document, printer);
         if (!IsRaw(language)) throw ZplException.General(DeviceStrings.Device_Language_RasterNotOnThisPath);
+        if (printer is not null && warnings is not null)
+            foreach (var warning in MediaFit.Check(job.Document, printer)) warnings.Add(warning);
         return WriteJobBytes(job, engine, language, maxBytes, ct, null, printer is null ? null : PrinterProfiles.For(printer), warnings);
     }
 

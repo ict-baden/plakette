@@ -1046,8 +1046,8 @@ internal static class LabelCommand
 
     internal static (PrinterDefinition? Printer, bool FromSettings) ResolvePrinter(LabelCommandOptions options, LabelDocument document, CliContext context, List<string> problems)
     {
-        if (options.NetworkAddress is { } address) return (new PrinterDefinition("cli-network", address, PrinterKind.Network, address), false);
-        if (options.FilePath is { } file) return (new PrinterDefinition("cli-file", file, PrinterKind.File, file), false);
+        if (options.NetworkAddress is { } address) return (new PrinterDefinition("cli-network", address, PrinterKind.Network, address) { AdHoc = true }, false);
+        if (options.FilePath is { } file) return (new PrinterDefinition("cli-file", file, PrinterKind.File, file) { AdHoc = true }, false);
 
         var settings = SettingsStore.Load(context.SettingsPath, out var settingsProblem);
         if (settingsProblem is not null) context.Error.WriteLine(Format(CliStrings.Cli_Note, settingsProblem));

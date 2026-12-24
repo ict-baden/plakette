@@ -277,7 +277,7 @@ public sealed class JobRunner(JobRunnerOptions options)
             }
         }
 
-        var printer = render ? new PrinterDefinition("render", "ZPL", PrinterKind.File, "") : ResolvePrinter(job, rows);
+        var printer = render ? new PrinterDefinition("render", "ZPL", PrinterKind.File, "") { AdHoc = true } : ResolvePrinter(job, rows);
         var databases = LoadDatabases(document, path, prompts, starts, ct, job);
         int quantity = job.Quantity ?? (databases is { DrivesQuantity: true, LabelCount: > 0 } ? databases.LabelCount : 1);
         int copies = job.Copies ?? 1;
@@ -403,7 +403,7 @@ public sealed class JobRunner(JobRunnerOptions options)
                 throw new CommandFileException(At(job, Format(ProductionStrings.Production_Job_FileNameInvalid, name)));
             if (Path.GetExtension(name).Length == 0) name += ".zpl";
             string target = Path.Combine(Path.GetFullPath(Options.OutputFolder), name);
-            return new PrinterDefinition("file:" + name, name, PrinterKind.File, target);
+            return new PrinterDefinition("file:" + name, name, PrinterKind.File, target) { AdHoc = true };
         }
         string? wanted = job.Printer ?? Options.DefaultPrinter;
         PrinterDefinition? printer;

@@ -223,4 +223,10 @@
   <data name="Print_Settings_CheckStatus" xml:space="preserve">
     <value>Druckerstatus vor dem Druck prüfen</value>
   </data>
+  <data name="Print_Media_SizeMismatch" xml:space="preserve">
+    <value>Das Etikett misst {0}, laut Druckerkarte liegt in „{1}“ aber {2}. Bitte das Etikett oder die eingelegten Etiketten auf der Seite Drucker prüfen.</value>
+  </data>
+  <data name="Print_Media_HeadTooNarrow" xml:space="preserve">
+    <value>Der Druck ist {0} mm breit, laut Druckerkarte druckt „{1}“ aber höchstens {2} mm. Was übersteht, fehlt auf dem Druck.</value>
+  </data>
 </root>

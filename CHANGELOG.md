@@ -4,6 +4,10 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- **Hint when the label does not fit the printer:** the page *Print* says so when the label has another size than the labels loaded according to the printer card (more than 1 mm off, continuous material only by width), and when it is wider than the printer can print – before, an A4 page went to a 4-inch printer without a word. The same hints come on stderr of `print` (and in `warnings` with `--json`), in the results of the AI tools `print` and `label_check`, in the log of a form and in the print log, with the codes `print.mediaSize` and `print.headWidth`. Nothing is blocked. If the hint is wrong, correct the loaded labels or the printer family on the page *Printers*. See [Print](docs/usage.md#print).
+
 ### Changed
 
 - **macOS 13 (Ventura) is now the oldest supported macOS**, before it was macOS 12: current versions of PDFium, the library that reads PDF files, no longer run on macOS 12. On an older Mac stay with [Plakette 1.6.0](https://github.com/ict-baden/plakette/releases/tag/v1.6.0); it does not get the security update below. Windows and Linux requirements stay the same.

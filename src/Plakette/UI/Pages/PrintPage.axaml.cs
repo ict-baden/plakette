@@ -493,8 +493,9 @@ public partial class PrintPage : UserControl, IPage
     /// <summary>
     /// Hinweise vor dem Druck: zuerst, warum der gewählte Drucker nicht druckt (Spezifikation 0.3 §5.3: unbekannte bzw. noch
     /// nicht gedruckte Sprache; Sprachen von Etikett und Drucker passen nicht – der Druck ist dann gesperrt), dann Drucker mit
-    /// anderem dpi als das Etikett und – §4.4 – die Profilwarnungen des gewählten Druckers (Einstellungen, die er nicht
-    /// auswertet; ungeprüfte Befehle). Die übrigen Hinweise sperren den Druck nicht.
+    /// anderem dpi als das Etikett, eingelegtes Material und Druckbreite (<see cref="MediaFit"/>, bei einer Gruppe die ihrer
+    /// Mitglieder) und – §4.4 – die Profilwarnungen des gewählten Druckers (Einstellungen, die er nicht auswertet; ungeprüfte
+    /// Befehle). Die übrigen Hinweise sperren den Druck nicht.
     /// </summary>
     private void UpdateDpiNotice(LabelDocument document)
     {
@@ -504,6 +505,9 @@ public partial class PrintPage : UserControl, IPage
         // Spezifikation 0.3 §7 C14: Brother P-touch druckt immer mit 180 dpi – ein Unterschied der Auflösungen zählt dort nicht
         if (printer is not null && printer.Dpi != document.Setup.Dpi && !BrotherPtLanguage.IgnoresLabelDpi(PrinterLanguages.Resolve(document, printer)))
             lines.Add(Format(PrintStrings.Print_Page_DpiMismatch, document.Setup.Dpi, printer.Dpi));
+        if (printer is { Kind: PrinterKind.Group })
+            lines.AddRange(State.Settings.Printers.Where(p => printer.Members.Contains(p.Id, StringComparer.OrdinalIgnoreCase))
+                .SelectMany(p => MediaFit.Check(document, p)).Select(w => w.Message));
         lines.AddRange(ProfileNotices(document, printer));
         DpiNotice.IsVisible = lines.Count > 0;
         DpiText.Text = string.Join(Environment.NewLine, lines);
