@@ -82,7 +82,7 @@ public sealed class SendStateTests : IDisposable
         using var a = new ResettingPrinter(reset: true, "a");
         using var b = new ResettingPrinter(reset: false, "b");
         var result = await PrintAsync(service, Group(a.Definition, b.Definition), a.Definition, b.Definition);
-        Assert.False(result.Success);
+        Assert.False(result.Success, $"{result.Message} | b: {b.Received}");
         Assert.Equal(SendState.Unclear, result.SendState);
         Assert.Contains("ist unklar", result.Message, StringComparison.Ordinal);
         Assert.Contains("Hallo", a.Received, StringComparison.Ordinal);

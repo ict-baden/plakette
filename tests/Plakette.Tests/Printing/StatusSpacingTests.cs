@@ -170,7 +170,8 @@ public sealed class StatusSpacingTests
         var address = "127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port.ToString(CultureInfo.InvariantCulture);
         var printer = new PrinterDefinition("t", "Verschlüsselt", PrinterKind.Network, address) { CertificateSha256 = TlsTransport.Fingerprint(certificate) };
 
-        var status = await PrinterQuery.QueryLanguageStatusAsync(printer, new FixedProtocol(), null, CancellationToken.None);
+        // Eigene Höchstdauer: Der Handschlag beider Seiten läuft hier im selben Prozess
+        var status = await PrinterQuery.QueryLanguageStatusAsync(printer, new FixedProtocol(), null, CancellationToken.None, TimeSpan.FromSeconds(30));
         Assert.Equal(PrinterState.Ready, status.State);
         Assert.Equal(["?"], requests);
 

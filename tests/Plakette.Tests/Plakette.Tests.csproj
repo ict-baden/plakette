@@ -7,6 +7,9 @@
     <!-- auch unter Linux/macOS wiederherstellbar (das Windows-Ziel wird dort nur nicht ausgeführt) -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <IsPackable>false</IsPackable>
+    <!-- Nachgebaute Drucker und Plakette teilen sich im Test einen Threadpool. Warten auf einem Rechner mit wenigen Kernen
+         mehrere Tests blockierend, kommt eine Antwort sonst erst nach Sekunden dran, und Zeitgrenzen der App laufen ab -->
+    <ThreadPoolMinThreads>64</ThreadPoolMinThreads>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'">

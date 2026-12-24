@@ -9,6 +9,7 @@ namespace Plakette.Tests.TestSupport;
 /// <summary>
 /// Ein Netzwerkdrucker auf 127.0.0.1, der Aufträge ganz liest. Mit <c>reset</c> setzt er die Verbindung danach zurück (hartes
 /// Schließen): Für den Sender ist dann unklar, ob gedruckt wurde. Die ersten <c>good</c> Aufträge nimmt er auch dann richtig an.
+/// Er läuft in einem eigenen Thread: Plakette wartet nur 2 s auf das Schließen, danach gilt der Auftrag als gesendet.
 /// </summary>
 internal sealed class ResettingPrinter : IDisposable
 {
@@ -19,18 +20,18 @@ internal sealed class ResettingPrinter : IDisposable
     {
         _listener.Start();
         Definition = new PrinterDefinition(id, id, PrinterKind.Network, _listener.LocalEndpoint.ToString()!);
-        _ = Task.Run(async () =>
+        new Thread(() =>
         {
             try
             {
                 for (int number = 0; ; number++)
                 {
-                    using var client = await _listener.AcceptTcpClientAsync();
+                    using var client = _listener.AcceptTcpClient();
                     bool resetting = reset && number >= good;
                     var stream = client.GetStream();
                     var buffer = new byte[64 * 1024];
                     int read;
-                    while ((read = await stream.ReadAsync(buffer)) > 0)
+                    while ((read = stream.Read(buffer)) > 0)
                     {
                         string all;
                         lock (_received) all = _received.Append(Encoding.UTF8.GetString(buffer, 0, read)).ToString();
@@ -46,7 +47,7 @@ internal sealed class ResettingPrinter : IDisposable
             {
                 // Listener zu
             }
-        });
+        }) { IsBackground = true, Priority = ThreadPriority.AboveNormal }.Start();
     }
 
     /// <summary>Der eingerichtete Drucker (Kennung = Name).</summary>
