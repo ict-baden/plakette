@@ -81,7 +81,9 @@
               "x": 5,
               "y": 13,
               "content": "Type: {Type}",
-              "fontHeightMm": 4
+              "fontHeightMm": 4,
+              "boxWidthMm": 62,
+              "autoFit": "fontSize"
             },
             {
               "type": "text",

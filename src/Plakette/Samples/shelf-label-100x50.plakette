@@ -34,7 +34,9 @@
               "x": 4,
               "y": 4,
               "content": "{Location}",
-              "fontHeightMm": 16
+              "fontHeightMm": 14,
+              "boxWidthMm": 62,
+              "autoFit": "fontSize"
             },
             {
               "type": "line",
@@ -52,7 +54,9 @@
               "x": 4,
               "y": 30,
               "content": "{Content}",
-              "fontHeightMm": 5
+              "fontHeightMm": 5,
+              "boxWidthMm": 92,
+              "autoFit": "fontSize"
             },
             {
               "type": "barcode",

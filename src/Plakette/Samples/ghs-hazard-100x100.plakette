@@ -95,7 +95,9 @@
               "x": 5,
               "y": 4,
               "content": "{Product}",
-              "fontHeightMm": 6
+              "fontHeightMm": 6,
+              "boxWidthMm": 90,
+              "autoFit": "fontSize"
             },
             {
               "type": "text",

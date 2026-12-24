@@ -75,10 +75,13 @@
               "id": "71000004",
               "name": "Medium",
               "x": 34,
-              "y": 12,
+              "y": 14.75,
               "content": "{Medium}",
-              "fontHeightMm": 14,
-              "bold": true
+              "fontHeightMm": 10.5,
+              "bold": true,
+              "boxWidthMm": 132,
+              "alignment": "center",
+              "autoFit": "fontSize"
             }
           ]
         }

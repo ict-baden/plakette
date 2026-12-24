@@ -35,7 +35,7 @@
               "type": "text",
               "id": "70000002",
               "name": "Owner",
-              "x": 3,
+              "x": 4.5,
               "y": 3,
               "content": "Property of Example Ltd.",
               "fontHeightMm": 2.5
@@ -44,7 +44,7 @@
               "type": "text",
               "id": "70000003",
               "name": "Inventory",
-              "x": 3,
+              "x": 4.5,
               "y": 9,
               "content": "{Inventory}",
               "fontHeightMm": 4
@@ -53,11 +53,11 @@
               "type": "barcode",
               "id": "70000004",
               "name": "Inventory barcode",
-              "x": 3,
+              "x": 4.5,
               "y": 15,
               "content": "{Inventory}",
               "heightMm": 7,
-              "moduleWidthDots": 1,
+              "moduleWidthDots": 2,
               "humanReadable": "none"
             }
           ]

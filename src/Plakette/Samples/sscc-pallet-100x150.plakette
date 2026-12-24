@@ -39,14 +39,14 @@
           "name": "Batch",
           "prompt": "Batch",
           "defaultValue": "L2026-11",
-          "maxLength": 20
+          "maxLength": 12
         },
         {
           "type": "prompt",
           "name": "Count",
           "prompt": "Number of trade units",
           "defaultValue": "48",
-          "maxLength": 8,
+          "maxLength": 4,
           "allowed": "digits"
         },
         {
@@ -74,7 +74,7 @@
               "type": "text",
               "id": "6d000002",
               "name": "Ship to caption",
-              "x": 6,
+              "x": 7,
               "y": 6,
               "content": "SHIP TO",
               "fontHeightMm": 2.5
@@ -83,10 +83,12 @@
               "type": "text",
               "id": "6d000003",
               "name": "Ship to",
-              "x": 6,
+              "x": 7,
               "y": 11,
               "content": "{ShipTo}",
-              "fontHeightMm": 4.5
+              "fontHeightMm": 4.5,
+              "boxWidthMm": 86,
+              "autoFit": "fontSize"
             },
             {
               "type": "line",
@@ -101,7 +103,7 @@
               "type": "text",
               "id": "6d000005",
               "name": "Content caption",
-              "x": 6,
+              "x": 7,
               "y": 24,
               "content": "CONTENT (02) / BATCH (10) / COUNT (37)",
               "fontHeightMm": 2.5
@@ -110,16 +112,18 @@
               "type": "text",
               "id": "6d000006",
               "name": "Content",
-              "x": 6,
+              "x": 7,
               "y": 29,
               "content": "{Gtin}  {Batch}  {Count}",
-              "fontHeightMm": 4
+              "fontHeightMm": 4,
+              "boxWidthMm": 86,
+              "autoFit": "fontSize"
             },
             {
               "type": "barcode",
               "id": "6d000007",
               "name": "Content barcode",
-              "x": 6,
+              "x": 7,
               "y": 38,
               "content": "(02){Gtin}(10){Batch}(37){Count}",
               "symbology": "gs1_128",
@@ -139,7 +143,7 @@
               "type": "text",
               "id": "6d000009",
               "name": "SSCC caption",
-              "x": 6,
+              "x": 7,
               "y": 76,
               "content": "SSCC (00)",
               "fontHeightMm": 2.5
@@ -148,7 +152,7 @@
               "type": "barcode",
               "id": "6d00000a",
               "name": "SSCC",
-              "x": 6,
+              "x": 7,
               "y": 82,
               "content": "{CompanyPrefix}{Serial}",
               "symbology": "sscc",

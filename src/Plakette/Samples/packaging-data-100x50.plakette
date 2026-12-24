@@ -51,7 +51,9 @@
               "x": 27,
               "y": 5,
               "content": "{Material}",
-              "fontHeightMm": 4
+              "fontHeightMm": 4,
+              "boxWidthMm": 45,
+              "autoFit": "fontSize"
             },
             {
               "type": "textBox",

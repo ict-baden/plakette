@@ -34,11 +34,13 @@
               "type": "text",
               "id": "6c000001",
               "name": "Bin",
-              "x": 3,
+              "x": 4,
               "y": 3,
               "content": "{Bin}",
               "fontHeightMm": 16,
-              "bold": true
+              "bold": true,
+              "boxWidthMm": 76,
+              "autoFit": "fontSize"
             },
             {
               "type": "symbol",
@@ -74,7 +76,7 @@
               "type": "barcode",
               "id": "6c000004",
               "name": "Bin barcode",
-              "x": 3,
+              "x": 4,
               "y": 24,
               "content": "{Bin}",
               "heightMm": 12,

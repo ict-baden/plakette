@@ -28,7 +28,7 @@
               "type": "text",
               "id": "5d000001",
               "name": "Serial text",
-              "x": 2,
+              "x": 4,
               "y": 2,
               "content": "S/N {Serial}",
               "fontHeightMm": 3.5
@@ -46,7 +46,7 @@
               "type": "barcode",
               "id": "5d000003",
               "name": "Serial barcode",
-              "x": 2,
+              "x": 4,
               "y": 8,
               "content": "{Serial}",
               "heightMm": 10,

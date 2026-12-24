@@ -90,7 +90,9 @@
               "x": 6,
               "y": 27,
               "content": "{Recipient}",
-              "fontHeightMm": 6
+              "fontHeightMm": 6,
+              "boxWidthMm": 88,
+              "autoFit": "fontSize"
             },
             {
               "type": "text",
@@ -99,7 +101,9 @@
               "x": 6,
               "y": 36,
               "content": "{Street}",
-              "fontHeightMm": 5
+              "fontHeightMm": 5,
+              "boxWidthMm": 88,
+              "autoFit": "fontSize"
             },
             {
               "type": "text",
@@ -108,7 +112,9 @@
               "x": 6,
               "y": 44,
               "content": "{City}",
-              "fontHeightMm": 5
+              "fontHeightMm": 5,
+              "boxWidthMm": 88,
+              "autoFit": "fontSize"
             },
             {
               "type": "line",

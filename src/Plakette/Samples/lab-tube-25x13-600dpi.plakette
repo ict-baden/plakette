@@ -41,31 +41,35 @@
               "y": 1,
               "content": "{SampleId}",
               "symbology": "dataMatrix",
-              "moduleWidthDots": 5
+              "moduleWidthDots": 8
             },
             {
               "type": "text",
               "id": "6e000002",
               "name": "Sample ID",
-              "x": 12,
+              "x": 8.5,
               "y": 1.5,
               "content": "{SampleId}",
-              "fontHeightMm": 1.8
+              "fontHeightMm": 1.8,
+              "boxWidthMm": 16,
+              "autoFit": "fontSize"
             },
             {
               "type": "text",
               "id": "6e000003",
               "name": "Code",
-              "x": 12,
+              "x": 8.5,
               "y": 5,
               "content": "{Patient}",
-              "fontHeightMm": 1.8
+              "fontHeightMm": 1.8,
+              "boxWidthMm": 16,
+              "autoFit": "fontSize"
             },
             {
               "type": "text",
               "id": "6e000004",
               "name": "Date",
-              "x": 12,
+              "x": 8.5,
               "y": 8.5,
               "content": "{Taken}",
               "fontHeightMm": 1.6

@@ -43,7 +43,9 @@
               "x": 3,
               "y": 2,
               "content": "{Product}",
-              "fontHeightMm": 4
+              "fontHeightMm": 4,
+              "boxWidthMm": 51,
+              "autoFit": "fontSize"
             },
             {
               "type": "text",
