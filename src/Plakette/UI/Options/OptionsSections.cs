@@ -48,7 +48,6 @@ internal sealed partial class OptionsSections
         // B14: Bibliothek und Betrieb (UI/Library/LibraryOptions.cs)
         Library.LibraryOptions.Build(_b, _state);
         BuildAdministration();
-        UpdateNotice.Changed += ShowUpdate;
     }
 
     /// <summary>Die Abschnitte für die Sprungmarken.</summary>
@@ -423,6 +422,12 @@ internal sealed partial class OptionsSections
         var panel = new StackPanel { Spacing = 6 };
         _updateText.Classes.Add("caption");
         panel.Children.Add(_updateText);
+        // Statisches Ereignis: Dauerhaft angemeldet hielte es die Seite samt Fenster und Zustand fest, auch nach dem Schließen
+        _updateText.WhileAttached(() =>
+        {
+            UpdateNotice.Changed += ShowUpdate;
+            ShowUpdate();
+        }, () => UpdateNotice.Changed -= ShowUpdate);
         panel.Children.Add(OptionsBuilder.Button("", OptionsStrings.Options_Update_CheckNow,
             () => Ui.Run(_state, async () => await UpdateNotice.CheckNowAsync(_state), OptionsStrings.Options_Update_CheckNow)));
         _b.Group("", OptionsStrings.Options_Update_Title, OptionsStrings.Options_Update_WhatIsSent, panel);

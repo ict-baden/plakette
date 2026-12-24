@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Avalonia.Threading;
 using Plakette.Core.Model;
 using Plakette.UI;
@@ -158,5 +159,82 @@ public sealed class PageSubscriptionUiTests
             Assert.Equal(0, Listening(state, designer.Session));
             Assert.Equal(0, Listening(state, printers));
         });
+    }
+
+    /// <summary>Alle statischen Ereignisse von Plakette mit den Empfängern aus der Oberfläche, die gerade darauf hören.</summary>
+    private static List<(string Event, object Listener)> StaticListeners() =>
+        [.. from type in typeof(AppState).Assembly.GetTypes().Concat(typeof(LabelSetup).Assembly.GetTypes())
+            where !type.ContainsGenericParameters
+            from field in type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            where typeof(Delegate).IsAssignableFrom(field.FieldType) && type.GetEvent(field.Name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic) is not null
+            from handler in (field.GetValue(null) as Delegate)?.GetInvocationList() ?? []
+            where handler.Target?.GetType().FullName?.StartsWith("Plakette.UI.", StringComparison.Ordinal) == true
+            select ($"{type.Name}.{field.Name}", handler.Target!)];
+
+    [Fact]
+    public void Geschlossenes_Fenster_hoert_auf_kein_statisches_Ereignis_mehr()
+    {
+        UiSession.Run(() =>
+        {
+            var before = StaticListeners().Select(l => l.Listener).ToHashSet(ReferenceEqualityComparer.Instance);
+            using var state = AppState.OpenDemo(strict: true);
+            var window = new MainWindow(state);
+            window.Show();
+            try
+            {
+                foreach (var slug in MainWindow.PageSlugs)
+                {
+                    window.ShowPage(slug);
+                    Dispatcher.UIThread.RunJobs();
+                    // Gegenprobe: Der Hinweis auf neue Versionen kommt in den Einstellungen an, solange sie zu sehen sind
+                    if (slug == "einstellungen")
+                        Assert.Contains(StaticListeners(), l => l.Event == "UpdateNotice.Changed" && !before.Contains(l.Listener));
+                }
+            }
+            finally
+            {
+                window.CloseDiscarding();
+            }
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal([], StaticListeners().Where(l => !before.Contains(l.Listener)).Select(l => $"{l.Event}: {l.Listener.GetType().Name}"));
+        });
+    }
+
+    /// <summary>
+    /// Ein festgehaltenes Fenster kostet mit seinen Seiten rund 30 MB; der Testlauf in einem Prozess wuchs so auf über 11 GB.
+    /// </summary>
+    [Fact]
+    public void Geschlossene_Fenster_gibt_der_Speicher_wieder_frei()
+    {
+        const int Count = 3;
+        var windows = new List<WeakReference>();
+        for (int i = 0; i < Count; i++) UiSession.Run(() => windows.Add(OpenAndClose()));
+        int alive = Count;
+        for (int attempt = 0; attempt < 10 && alive > 1; attempt++)
+        {
+            UiSession.Run(() => Dispatcher.UIThread.RunJobs());
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            alive = windows.Count(w => w.IsAlive);
+        }
+        // Das zuletzt gezeigte Fenster darf der Renderer ohne Bildschirm noch halten, bis das nächste zeichnet
+        Assert.True(alive <= 1, $"{alive} von {Count} geschlossenen Fenstern sind noch im Speicher");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static WeakReference OpenAndClose()
+        {
+            using var state = AppState.OpenDemo(strict: true);
+            var window = new MainWindow(state);
+            window.Show();
+            foreach (var slug in MainWindow.PageSlugs)
+            {
+                window.ShowPage(slug);
+                Dispatcher.UIThread.RunJobs();
+            }
+            window.CloseDiscarding();
+            Dispatcher.UIThread.RunJobs();
+            return new WeakReference(window);
+        }
     }
 }
