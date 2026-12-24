@@ -6,8 +6,19 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Nur kleine Schritte gemeinsam, damit der Pull Request übernehmbar bleibt; neue Hauptversionen kommen einzeln.
+      # Zu jedem Paket gehören die Version in THIRD-PARTY-NOTICES.txt und die Versionskommentare in den csproj.
       nuget:
         patterns: ["*"]
+        exclude-patterns: ["bblanchon.PDFium*", "ModelContextProtocol*"]
+        update-types: ["minor", "patch"]
+      # PDFium wechselt alle paar Wochen die Hauptversion und liest fremde Dateien: für sich, damit Sicherheitsupdates
+      # nicht auf anderes warten. Lizenztexte (Anhang 3 der Notices) und macOS-Mindestversion (minos) mitprüfen.
+      pdfium:
+        patterns: ["bblanchon.PDFium*"]
+      # Fest auf eine Version (AiNoticesTests): anheben nur nach erneutem Test beider Protokollgenerationen
+      mcp:
+        patterns: ["ModelContextProtocol*"]
     ignore:
       # Avalonia 12 bindet SkiaSharp 3.119.x und HarfBuzzSharp 8.x; eine neue Hauptversion nur zusammen mit Avalonia
       # (sonst passen verwaltete und native Teile nicht zusammen). Plakette.Core nutzt SkiaSharp direkt, dieselbe Version.
@@ -15,8 +26,26 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "HarfBuzzSharp*"
         update-types: ["version-update:semver-major"]
-      # ZXingCpp: Ein Update braucht auch packaging/zxing/versions.env (Tag und Commit der nativen Bibliothek) und
-      # THIRD-PARTY-NOTICES.txt (Eintrag 1) – die CI-Prüfung packaging/zxing/check.sh schlägt sonst fehl
+      # Ab 5.2 verlangt Svg.Skia HarfBuzzSharp 14
+      - dependency-name: "Svg.Skia"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # ZXingCpp nur von Hand: Ein Update braucht auch packaging/zxing/versions.env (Tag und Commit der nativen
+      # Bibliothek) und THIRD-PARTY-NOTICES.txt (Eintrag 1) – die CI-Prüfung packaging/zxing/check.sh schlägt sonst fehl
+      - dependency-name: "ZXingCpp"
+      # Datenbanktreiber: neue Hauptversionen erst nach einer Probe gegen echte Server
+      - dependency-name: "Microsoft.Data.SqlClient*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "MySqlConnector"
+        update-types: ["version-update:semver-major"]
+      # Teile von .NET: Hauptversion wie das Ziel net10.0
+      - dependency-name: "Microsoft.Data.Sqlite"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Data.Odbc"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.IO.Ports"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
