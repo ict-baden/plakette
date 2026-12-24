@@ -235,6 +235,48 @@ public sealed class AllLabelsCommandTests : IDisposable
         Assert.Equal(["Seite 1 SN700", "Seite 2 SN701", "Seite 3 SN702"], Pages("aus.zpl"));
     }
 
+    [Theory]
+    [InlineData("--start", "Serie=700", false)]
+    [InlineData("--start", "Serie=700", true)]
+    [InlineData("--werte", "werte.values", false)]
+    public void Etiketten_die_den_Zaehler_nicht_drucken_geht_der_Startwert_nichts_an(string option, string value, bool switchedOff)
+    {
+        // Etikett 1 fragt nicht und hat ihn nur in der Variablenliste bzw. ausgeschaltet
+        File.WriteAllText(_temp.File("werte.values"), "Serie=700\n");
+        if (option == "--werte") value = _temp.File(value);
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            Asked(label);
+            if (i > 1) return;
+            var counter = (CounterVariable)label.Variables[0];
+            (counter.PromptForStart, counter.Enabled) = (false, !switchedOff);
+            if (!switchedOff) label.MainPage.Items.RemoveAt(1);
+        }));
+        var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--datei", _temp.File("aus.zpl"), option, value);
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1", "Seite 2 SN700", "Seite 3 SN701"], Pages("aus.zpl"));
+        Assert.Equal("702", DynamicValues.Read(path)["Serie"].Value);
+    }
+
+    [Fact]
+    public void Ein_Zaehler_der_bei_Aenderung_neu_beginnt_beginnt_im_Etikett_mit_anderem_Wert_neu()
+    {
+        var path = Save(AllLabelsTests.Three((label, i) =>
+        {
+            Asked(label);
+            label.Variables.Add(new ConstantVariable { Name = "Ort", Value = i < 3 ? "Lager" : "Versand" });
+            ((CounterVariable)label.Variables[0]).ResetOnChangeOf = "Ort";
+        }));
+        for (int run = 0; run < 2; run++)
+        {
+            var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--menge", "2", "--datei", _temp.File("aus.zpl"));
+            Assert.True(code == CommandLine.ExitOk, error);
+            // Das erste Etikett schließt wie ein einzelner Druck an den gemerkten Stand an
+            int first = 100 + 2 * run;
+            Assert.Equal([$"Seite 1 SN{first}", $"Seite 1 SN{first + 1}", $"Seite 2 SN{first + 2}", $"Seite 2 SN{first + 3}", "Seite 3 SN100", "Seite 3 SN101"], Pages("aus.zpl"));
+        }
+    }
+
     [Fact]
     public void Erreicht_ein_Etikett_genau_das_Maximum_druckt_das_naechste_keine_Nummer_doppelt()
     {

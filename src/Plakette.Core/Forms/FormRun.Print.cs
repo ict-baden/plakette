@@ -298,13 +298,14 @@ internal sealed partial class FormRun
                 case PromptVariable:
                     prompts[variable.Name] = value;
                     break;
-                case CounterVariable { PromptForStart: true }:
+                case CounterVariable { PromptForStart: true } counter:
                     if (!session.Values.IsStart(variable.Name))
                     {
                         if (!context.Reprint || session.Values.LastPrinted(variable.Name, path) is not { } last) break;
                         value = last;
                     }
-                    if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start)) starts[variable.Name] = start;
+                    // Über Text gezählt, gehören führende Nullen zur Nummer („0009“)
+                    if (counter.Mode == CounterMode.Numeric && long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start)) starts[variable.Name] = start;
                     else prompts[variable.Name] = value;
                     break;
             }
@@ -334,6 +335,7 @@ internal sealed partial class FormRun
             // Eine eingegebene Nummer gilt für einen Ablauf
             StartOnce = entered,
             Reprinted = context.Reprint ? [.. entered.Where(n => !session.Values.IsStart(n))] : [],
+            SameNumber = [.. entered.Where(n => session.Values.RepeatsNumber(n, opened.Path))],
             GlobalVariablesPath = Services.GlobalVariablesPath,
             PrinterName = printer?.Name ?? "",
             DefaultPrinterName = Services.Printing?.DefaultPrinter?.Name ?? "",

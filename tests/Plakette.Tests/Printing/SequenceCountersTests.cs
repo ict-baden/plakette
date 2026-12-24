@@ -39,8 +39,7 @@ public sealed class SequenceCountersTests
         // Etikett 1 hat keinen Zähler, 3 einen gewöhnlichen, 5 schreibt den Namen anders
         var labels = Labels(null, Counter(), Counter(c => c.RememberLastValue = false), Counter(), Counter(c => c.Name = "SERIE"));
         Assert.Equal([1, 3, 4], labels.LabelsWith("serie"));
-        Assert.Equal([false, false, false, true, true], Enumerable.Range(0, 5).Select(i => labels.Continues(i, "Serie")));
-        Assert.False(labels.Continues(4, "Nr"));
+        Assert.True(labels.Begins(4, "Nr"));
         Assert.Equal([true, true, true, false, false], Enumerable.Range(0, 5).Select(i => labels.Begins(i, "Serie")));
         Assert.Null(labels.Refusal());
     }

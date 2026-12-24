@@ -209,6 +209,17 @@ public sealed class FormValues
     }
 
     /// <summary>
+    /// Druckt das Etikett <paramref name="path"/> in diesem Ablauf noch einmal dieselbe eingegebene Nummer? Nicht in einem Formular, das selbst
+    /// weiterzählt: Dort bestimmt sein Schritt die nächste.
+    /// </summary>
+    internal bool RepeatsNumber(string name, string? path)
+    {
+        lock (_gate)
+            return _next.TryGetValue(name, out var next) && next is { Held: true, CountedByForm: false, Printed: { } printed } && !IsEntered(name, next)
+                && string.Equals(printed.Path, path, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Eine Aktion zählt den Wert selbst weiter: Der erste Schritt nach einem Druck beginnt bei der gedruckten Nummer – sonst zählten
     /// Merkwert und Aktion, und jede zweite Nummer fiele aus. In Zählrichtung führt er mindestens zur nächsten freien
     /// (<paramref name="atLeast"/>). null = der Wert im Feld gilt.

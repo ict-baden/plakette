@@ -70,5 +70,21 @@ public sealed class DynamicValuesTests : IDisposable
     }
 
     [Fact]
+    public void Die_Ruecksetz_Datenquelle_steht_als_Kennzeichen_am_Ende_der_Zeile()
+    {
+        var source = RememberedValue.Mark("Müller GmbH");
+        string text = DynamicValues.Serialize(new Dictionary<string, RememberedValue> { ["A"] = new("5", 1, Now, source), ["B"] = new("6", 0, Now) });
+        Assert.DoesNotContain("GmbH", text, StringComparison.Ordinal);
+        // Die ersten sieben Felder wie bisher (1.6.0 liest nur sie), ohne Datenquelle bleibt die Zeile, wie sie war
+        var lines = text.Split('\n');
+        Assert.Equal((8, 7), (lines[0].Split('\t').Length, lines[1].Split('\t').Length));
+        var values = DynamicValues.Parse(text);
+        Assert.Equal(new RememberedValue("5", 1, Now, source), values["A"]);
+        Assert.Null(values["B"].ResetSource);
+        // Ein fremdes achtes Feld ist keins
+        Assert.Null(DynamicValues.Parse("A\t5\t0\t\t\t\t5\tirgendwas\n")["A"].ResetSource);
+    }
+
+    [Fact]
     public void Ohne_Datei_leer() => Assert.Empty(DynamicValues.Read(Next, Fallback));
 }

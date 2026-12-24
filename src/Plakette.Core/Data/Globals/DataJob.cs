@@ -61,6 +61,12 @@ public sealed record DataJobOptions
     /// gilt dann dagegen als Anfang der neuen Reihe.
     /// </summary>
     public IReadOnlyCollection<string> Reprinted { get; init; } = [];
+
+    /// <summary>
+    /// Zähler aus <see cref="StartOnce"/>, die mit derselben Nummer beginnen wie der vorige Druck desselben Ablaufs (zwei Druckaktionen in
+    /// einem Knopf): Bei „Etiketten je Wert“ zählen die Etiketten beider Drucke zusammen.
+    /// </summary>
+    public IReadOnlyCollection<string> SameNumber { get; init; } = [];
 }
 
 /// <summary>
@@ -226,6 +232,9 @@ public sealed class DataJob
         if (_options.StartOnce.Count > 0 && remembered.Count > 0)
         {
             var before = Remembered(_options, out var problem);
+            if (_options.SameNumber.Count > 0)
+                remembered = remembered.ToDictionary(v => v.Key, v => _options.SameNumber.Contains(v.Key, StringComparer.OrdinalIgnoreCase) && before.TryGetValue(v.Key, out var last)
+                    ? Engine.Together(v.Key, last, v.Value) : v.Value, StringComparer.OrdinalIgnoreCase);
             // Nicht lesbar: Ob die Nummern ein Nachdruck waren, ist offen – die Eingabe setzt den Stand dann nicht zurück
             remembered = remembered.Where(v => !_options.StartOnce.Contains(v.Key, StringComparer.OrdinalIgnoreCase)
                 || (before.TryGetValue(v.Key, out var last) ? !Engine.IsReprint(v.Key, last, v.Value, _options.Reprinted.Contains(v.Key, StringComparer.OrdinalIgnoreCase)) : problem is null)).ToDictionary(StringComparer.OrdinalIgnoreCase);
@@ -294,6 +303,8 @@ public sealed class DataJob
         if (!remembers) return context;
         Exception? problem;
         var values = options.Chain is { } chain ? chain.RememberedFor(options, out problem) : Remembered(options, out problem);
+        // Ein einzelner Druck zählt nach dem vorigen weiter, auch wenn sich die Rücksetz-Datenquelle seither geändert hat
+        if (options.Chain is null) values = DataJobChain.WithoutSources(values);
         context = context with { Remembered = values };
         if (problem is null || preview) return context;
         // Ohne Leserecht (nicht nur gerade gesperrt) gilt der Stand am Ausweichort, dort schreibt auch der Druck

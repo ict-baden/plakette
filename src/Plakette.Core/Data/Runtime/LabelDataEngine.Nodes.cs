@@ -278,6 +278,10 @@ public sealed partial class LabelDataEngine
 
         public CounterValue ValueAt(Evaluation evaluation, int index) => _run.At(index, i => evaluation.ValueAt(_run.Spec.ResetOnChangeOf!, i));
 
+        /// <summary>Kennzeichen der Rücksetz-Datenquelle beim Etikett <paramref name="index"/>; null = keine oder ohne Wert.</summary>
+        public string? SourceAt(Evaluation evaluation, int index) =>
+            index >= 0 && _run.Spec.ResetOnChangeOf is { } source && evaluation.ValueAt(source, index) is { } value ? RememberedValue.Mark(value) : null;
+
         protected override Outcome OwnRaw(Evaluation evaluation)
         {
             if (!_configOk) return Outcome.Fail(Name, () => Format(Strings.Data_Counter_RepeatInvalid, Name));

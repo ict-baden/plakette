@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Plakette.Core.Data;
 
@@ -132,7 +134,21 @@ public sealed record DataContext
 /// letzte vor dem Ende des Zählers.
 /// </param>
 /// <param name="ResetTime">Zeitpunkt, zu dem der Zähler zuletzt lief (für das Rücksetzen mit Datum/Uhrzeit); null = keiner.</param>
-public sealed record RememberedValue(string Value, int Repeat = 0, DateTimeOffset? ResetTime = null);
+/// <param name="ResetSource">
+/// Kennzeichen (<see cref="Mark"/>) des Werts, den die Rücksetz-Datenquelle (<see cref="CounterVariable.ResetOnChangeOf"/>) beim letzten
+/// Etikett hatte; null = keine oder unbekannt.
+/// </param>
+public sealed record RememberedValue(string Value, int Repeat = 0, DateTimeOffset? ResetTime = null, string? ResetSource = null)
+{
+    /// <summary>
+    /// Kennzeichen eines Werts zum Vergleichen (Anfang des SHA-256, 16 Hex-Ziffern): Die Rücksetz-Datenquelle selbst soll sich niemand
+    /// merken, ihr Inhalt (etwa ein Kundenname) steht deshalb nicht in der Datei.
+    /// </summary>
+    internal static string Mark(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)).AsSpan(0, MarkLength / 2));
+
+    /// <summary>Länge eines Kennzeichens.</summary>
+    internal const int MarkLength = 16;
+}
 
 /// <summary>Art eines Werts, den der Drucker selbst bildet.</summary>
 public enum PrinterFieldKind

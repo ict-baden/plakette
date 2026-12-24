@@ -17,7 +17,7 @@ namespace Plakette.Cli.Batch;
 /// Spalten werden mit Hinweis übergangen. Trennzeichen, Kodierung und Kopfzeile erkennt Plakette wie im
 /// Datenbank-Assistenten. Alle Zeilen werden vorher geprüft; ein Fehler in einer Zeile druckt nichts.
 /// Gewöhnliche Zähler beginnen je Zeile neu; globale Zähler und solche mit „Letzten Wert merken“ laufen über alle Zeilen
-/// weiter (<see cref="DataJobChain"/>). Beim Drucken sind ihre Nummern vor dem Senden reserviert und danach verbraucht,
+/// weiter (<see cref="DataJobChain"/>), solange sich ihre Rücksetz-Datenquelle nicht ändert. Beim Drucken sind ihre Nummern vor dem Senden reserviert und danach verbraucht,
 /// beim Umwandeln bleiben Speicher und gemerkte Werte unverändert.
 /// </summary>
 internal static class CsvRun
@@ -89,7 +89,7 @@ internal static class CsvRun
         {
             for (int attempt = 1; ; attempt++)
             {
-                chain = new DataJobChain();
+                chain = new DataJobChain { FollowsLastRun = true };
                 generated = Generate(options, document, rows, columns, basePrompts, starts, printer, chain, context, ct);
                 if (generated.Errors.Count > 0 || options.Kind != LabelCommandKind.Print || chain.TryReserve()) break;
                 if (attempt == MaxAttempts)

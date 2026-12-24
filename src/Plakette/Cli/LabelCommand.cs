@@ -627,7 +627,7 @@ internal static class LabelCommand
                 var label = labels[index];
                 string title = LabelSequence.Title(label, index);
                 int current = index;
-                if (PrepareLabel(options, label, context, new JobSource(file, index), new SequencePlace(sequence.Chain, title, name => counters.Continues(current, name)), out var one) is { } failed)
+                if (PrepareLabel(options, label, context, new JobSource(file, index), new SequencePlace(sequence.Chain, title, name => counters.Begins(current, name)), out var one) is { } failed)
                     return failed;
                 prepared.Add(one!);
                 sequence.Add(new LabelSequenceItem(title, one!.Job, one.Data, one.Printer));
@@ -764,8 +764,8 @@ internal static class LabelCommand
     /// <summary>Ein Etikett bei <c>--etikett alle</c>.</summary>
     /// <param name="Chain">Die Zählerstände nach den vorigen Etiketten.</param>
     /// <param name="Title">Das Etikett in Meldungen (<see cref="LabelSequence.Title"/>).</param>
-    /// <param name="Continues">Zählt der Zähler mit diesem Namen nach einem früheren Etikett weiter (<see cref="SequenceCounters.Continues"/>)?</param>
-    private sealed record SequencePlace(DataJobChain Chain, string Title, Func<string, bool> Continues);
+    /// <param name="Begins">Gilt in diesem Etikett der Startwert des Zählers mit diesem Namen (<see cref="SequenceCounters.Begins"/>)?</param>
+    private sealed record SequencePlace(DataJobChain Chain, string Title, Func<string, bool> Begins);
 
     /// <summary>
     /// Bereitet ein Etikett vor und prüft es: Eingaben, Drucker, Datenbanken, Menge, Zähler, Daten- und Objektfehler. Bei einem
@@ -792,14 +792,15 @@ internal static class LabelCommand
         Batch.ContentOverrides.Apply(document, options.Sets, problems);
         // --etikett alle: nur die Werte, nach denen dieses Etikett fragt (dass ein anderes die übrigen kennt, ist geprüft)
         IReadOnlyList<KeyValuePair<string, string>> variables = title is null ? options.Variables : [.. options.Variables.Where(v => Find(document, v.Key) is not null)];
-        // Ein Startwert ist der Anfang der Folge: Gemerkte Zähler zählen in den weiteren Etiketten von dort weiter, auch wenn diese nicht fragen
-        IReadOnlyList<KeyValuePair<string, long>> given = place is null ? options.Starts : [.. options.Starts.Where(s => Find(document, s.Key) is not null && !place.Continues(s.Key))];
+        // Ein Startwert ist der Anfang der Folge, er gilt für das erste Etikett, das den Zähler druckt: Gemerkte Zähler zählen in den weiteren
+        // von dort weiter, und Etiketten, die ihn nur in der Variablenliste haben, geht er nichts an
+        IReadOnlyList<KeyValuePair<string, long>> given = place is null ? options.Starts : [.. options.Starts.Where(s => Find(document, s.Key) is not null && place.Begins(s.Key))];
         var prompts = ResolvePrompts(document, variables, problems);
         var starts = ResolveStarts(document, given, problems);
         // B10/B13: Druckwerte aus einer Datei (.values, .defaults, .plakette-values); --var und --start gehen vor
         if (options.ValuesPath is { } valuesPath) ExportCommand.ApplyValues(document, valuesPath, prompts, starts, variables, given, context, problems);
         if (place is not null)
-            foreach (var name in starts.Keys.Where(place.Continues).ToList()) starts.Remove(name);
+            foreach (var name in starts.Keys.Where(n => !place.Begins(n)).ToList()) starts.Remove(name);
         // B17: Variablen mit serieller Eingabe („beim Druck lesen“), die weder --var noch die Wertedatei angibt, vom Gerät lesen
         DeviceCommand.ReadSerial(document, prompts, context, problems);
         PrinterDefinition? printer = null;

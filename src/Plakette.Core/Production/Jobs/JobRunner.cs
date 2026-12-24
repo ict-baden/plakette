@@ -101,7 +101,7 @@ public sealed class JobRunner(JobRunnerOptions options)
         PrintSession? session = null;
         var pending = new List<(int Index, Prepared Job)>();
         // Gesendet wird gesammelt: Die Aufträge reichen den Stand der gemerkten Zähler bis dahin untereinander weiter
-        var chain = new DataJobChain();
+        var chain = new DataJobChain { FollowsLastRun = true };
         var counting = new Dictionary<string, SemaphoreSlim>(SettingsStore.PathComparer);
 
         try
@@ -177,7 +177,7 @@ public sealed class JobRunner(JobRunnerOptions options)
     {
         ArgumentNullException.ThrowIfNull(job);
         string path = TemplatePath(job);
-        var prepared = Prepare(job, path, LoadTemplate(path, job), 1, "", ct, chain: null, render: true);
+        var prepared = Prepare(job, path, LoadTemplate(path, job), 1, "", ct, new DataJobChain { FollowsLastRun = true }, render: true);
         try
         {
             // Spezifikation 0.3 §4.2: ausdrücklicher ZPL-Weg – ein Etikett mit Bindung an eine andere Sprache bricht ab
@@ -250,7 +250,7 @@ public sealed class JobRunner(JobRunnerOptions options)
 
     private sealed record Prepared(ProductionJob Source, PrintJob Print, PrinterDefinition Printer, DataJob Data);
 
-    private Prepared Prepare(ProductionJob job, string path, LabelDocument document, int rows, string lastError, CancellationToken ct, DataJobChain? chain, bool render = false)
+    private Prepared Prepare(ProductionJob job, string path, LabelDocument document, int rows, string lastError, CancellationToken ct, DataJobChain chain, bool render = false)
     {
         if (FeatureSwitches.UsedDisabled(document, Options.Settings) is { Count: > 0 } disabled)
             throw new CommandFileException(At(job, Format(ProductionStrings.Production_Job_FeatureDisabled, string.Join(", ", disabled.Select(FeatureSwitches.DisplayName)))));

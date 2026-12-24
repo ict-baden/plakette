@@ -122,6 +122,81 @@ public sealed class CsvRunCounterTests : IDisposable
         Assert.Equal(["AX1 SN7", "AX2 SN7", "AX3 SN7"], Serials("a.zpl"));
     }
 
+    // ================= Zurücksetzen bei Änderung =================
+
+    /// <summary>Ein gemerkter Zähler, der je Artikel neu beginnt.</summary>
+    private string PerArticle(Action<CounterVariable>? change = null)
+    {
+        var counter = new CounterVariable { Name = "Serie", Start = 1, RememberLastValue = true, ResetOnChangeOf = "Artikel" };
+        change?.Invoke(counter);
+        return Label(counter);
+    }
+
+    /// <summary>Druckt (oder wandelt um) je Zeile zwei Etiketten; „X1 1,2 | X2 1,2“ sind zwei Zeilen.</summary>
+    private string Rows(string label, string articles, bool print = true, params string[] options)
+    {
+        File.WriteAllText(_temp.File("zeilen.csv"), "Artikel\n" + string.Concat(articles.Select(a => a + "\n")));
+        string[] target = print ? ["drucken", label, "--datei", _temp.File("r.zpl")] : ["umwandeln", label, _temp.File("r.zpl")];
+        var (code, error) = Run([.. target, "--csv", _temp.File("zeilen.csv"), "--menge", "2", .. options]);
+        Assert.True(code == CommandLine.ExitOk, error);
+        return string.Join(' ', Serials("r.zpl").Select(s => s[1..].Replace(" SN", "", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Ein_Zaehler_je_Artikel_beginnt_bei_jedem_Wechsel_der_Zeile_neu()
+    {
+        var label = PerArticle();
+        Assert.Equal("A1 A2 B1 B2 C1 C2", Rows(label, "ABC", print: false));
+        Assert.Equal("A1 A2 B1 B2 C1 C2", Rows(label, "ABC"));
+        // Der nächste Lauf mit anderem Anfang beginnt neu, mit demselben Artikel zählt er weiter – auch in den Zeilen
+        Assert.Equal("A1 A2 B1 B2 C1 C2", Rows(label, "ABC"));
+        Assert.Equal("C3 C4 C5 C6 A1 A2 C1 C2", Rows(label, "CCAC"));
+        Assert.Equal("C3 C4", Rows(label, "C", print: false));
+        Assert.Equal("C3 C4", Rows(label, "C"));
+    }
+
+    [Fact]
+    public void Ein_einzelner_Druck_zaehlt_wie_bisher_weiter_und_der_naechste_Lauf_kennt_seinen_Artikel()
+    {
+        var label = PerArticle();
+        Assert.Equal("A1 A2", Rows(label, "A"));
+        string Single(string article)
+        {
+            Assert.Equal(CommandLine.ExitOk, Run("drucken", label, "--var", "Artikel=" + article, "--datei", _temp.File("e.zpl")).Code);
+            return Serials("e.zpl").Single();
+        }
+        Assert.Equal("AB SN3", Single("B"));
+        Assert.Equal("AC SN4", Single("C"));
+        Assert.Equal("C5 C6 D1 D2", Rows(label, "CD"));
+    }
+
+    [Fact]
+    public void Ohne_bekannten_Artikel_zaehlt_die_erste_Zeile_weiter()
+    {
+        // Von einer Version bis 1.6.0 geschrieben
+        var label = PerArticle();
+        File.WriteAllText(DynamicValues.PathNextTo(label), "Serie\t7\t0\t2026-11-27\t08:00:00\t+00:00\t7\n");
+        Assert.Equal("A7 A8 B1 B2", Rows(label, "AB"));
+    }
+
+    [Theory]
+    // Gleiche Etiketten stehen einmal im ZPL (^PQ2)
+    [InlineData("je Wert", "A1 A2 B1", "B2 A1")]
+    [InlineData("Startwert", "A700 A701 A702 A703 B1 B2", "B3 B4 A1 A2")]
+    [InlineData("Maximum", "A1 A2 A1 A2 B1 B2", "B1 B2 A1 A2")]
+    public void Der_Neubeginn_kennt_Etiketten_je_Wert_Startwert_und_Grenze(string what, string first, string second)
+    {
+        var label = PerArticle(c =>
+        {
+            if (what == "je Wert") c.RepeatEach = 2;
+            if (what == "Startwert") c.PromptForStart = true;
+            // Am Ende beginnt ein Zähler je Artikel mit dem nächsten Auftrag neu
+            if (what == "Maximum") c.Maximum = "2";
+        });
+        Assert.Equal(first, Rows(label, "AAB", true, what == "Startwert" ? ["--start", "Serie=700"] : []));
+        Assert.Equal(second, Rows(label, "BA"));
+    }
+
     /// <summary>Beim zweiten Blick auf die Uhr (zweite Zeile) zählt ein anderer Auftrag um 10 weiter.</summary>
     private sealed class Competitor(GlobalVariableStore store) : IClock
     {

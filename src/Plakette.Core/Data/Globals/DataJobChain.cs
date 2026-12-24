@@ -10,7 +10,8 @@ namespace Plakette.Core.Data;
 /// (Auftragsdateien, Druck-API, <c>--csv</c>). Die Datei der gemerkten Werte (<c>.dvv</c>) und – ohne Reservierung je
 /// Auftrag – der Speicher der globalen Variablen zeigen bis nach dem Senden den Stand vor dem Lauf; ohne die Kette bekäme
 /// jeder Auftrag dieselbe Nummer. Ein Auftrag liest die Stände über <see cref="DataJobOptions.Chain"/>, nach jedem
-/// übernommenen Auftrag zählt <see cref="Advance"/> weiter (ein abgelehnter verbraucht so keine Nummer).
+/// übernommenen Auftrag zählt <see cref="Advance"/> weiter (ein abgelehnter verbraucht so keine Nummer). Ein gemerkter Zähler
+/// mit <see cref="CounterVariable.ResetOnChangeOf"/> beginnt neu, wenn ein Auftrag einen anderen Wert dieser Datenquelle hat als der vorige.
 /// </summary>
 /// <remarks>
 /// Zwei Verwendungen: Mit Reservierung je Auftrag (<see cref="DataJob.Prepare"/>, Auftragsdateien) reicht die Kette nur die
@@ -35,6 +36,12 @@ public sealed class DataJobChain
     private IReadOnlyDictionary<string, GlobalVariable>? _loaded;
     private Dictionary<string, GlobalVariable>? _globals;
     private GlobalReservation? _reservation;
+
+    /// <summary>
+    /// Gilt auch der Wechsel der Rücksetz-Datenquelle vom vorigen Lauf zum ersten Auftrag? Ja bei Läufen über Datenzeilen
+    /// (Auftragsdateien, Druck-API, <c>--csv</c>); „Alle Etiketten“ beginnt wie ein einzelner Druck mit dem gemerkten Stand.
+    /// </summary>
+    public bool FollowsLastRun { get; init; }
 
     /// <summary>
     /// Die gemerkten Werte des Etiketts für den nächsten Auftrag (die Datei wird einmal gelesen); nicht gespeichert gibt es sie nur in
@@ -137,7 +144,17 @@ public sealed class DataJobChain
     private Remembered Of(DataJobOptions options)
     {
         string path = options.LabelFilePath ?? "";
-        if (!_remembered.TryGetValue(path, out var entry)) _remembered[path] = entry = new Remembered(DataJob.Remembered(options, out var problem), problem);
+        if (!_remembered.TryGetValue(path, out var entry)) _remembered[path] = entry = Read();
         return entry;
+
+        Remembered Read()
+        {
+            var values = DataJob.Remembered(options, out var problem);
+            return new Remembered(FollowsLastRun ? values : WithoutSources(values), problem);
+        }
     }
+
+    /// <summary>Die Werte ohne den der Rücksetz-Datenquelle: Der nächste Auftrag zählt in jedem Fall weiter.</summary>
+    internal static IReadOnlyDictionary<string, RememberedValue> WithoutSources(IReadOnlyDictionary<string, RememberedValue> values) =>
+        values.ToDictionary(v => v.Key, v => v.Value with { ResetSource = null }, StringComparer.OrdinalIgnoreCase);
 }

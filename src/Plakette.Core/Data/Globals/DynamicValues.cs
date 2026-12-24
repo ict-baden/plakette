@@ -15,7 +15,8 @@ namespace Plakette.Core.Data;
 /// <remarks>
 /// Je Variable eine Zeile, Felder durch Tabulator getrennt: Name, Wert (nur ASCII, andere Zeichen als „?“), Stand der
 /// Wiederholung (−1 = Wert verbraucht, der Zähler ist zu Ende), Datum und Uhrzeit des letzten Laufs (<c>yyyy-MM-dd</c>, <c>HH:mm:ss</c>, Ortszeit mit Versatz als
-/// sechstes Feld), Wert vollständig (UTF-8). Tabulatoren und Zeilenumbrüche im Wert stehen als
+/// sechstes Feld), Wert vollständig (UTF-8); bei einem Zähler mit „Zurücksetzen bei Änderung“ als achtes Feld das Kennzeichen der
+/// Datenquelle (<see cref="RememberedValue.ResetSource"/>, Versionen bis 1.6.0 übergehen es). Tabulatoren und Zeilenumbrüche im Wert stehen als
 /// <c>&lt;HT&gt;</c>/<c>&lt;CR&gt;</c>/<c>&lt;LF&gt;</c> (Sonderzeichen-Syntax). Beim Lesen gilt der vollständige
 /// Wert, sonst der ASCII-Wert. Die Datei ist UTF-8 ohne BOM.
 /// </remarks>
@@ -167,7 +168,9 @@ public static class DynamicValues
                 offset = t.ToString("zzz", CultureInfo.InvariantCulture);
             }
             sb.Append(name).Append('\t').Append(ascii).Append('\t').Append(CounterValue.Stored(value.Repeat).ToString(CultureInfo.InvariantCulture))
-              .Append('\t').Append(date).Append('\t').Append(time).Append('\t').Append(offset).Append('\t').Append(full).Append('\n');
+              .Append('\t').Append(date).Append('\t').Append(time).Append('\t').Append(offset).Append('\t').Append(full);
+            if (value.ResetSource is { } source) sb.Append('\t').Append(source);
+            sb.Append('\n');
         }
         return sb.ToString();
     }
@@ -190,7 +193,8 @@ public static class DynamicValues
                 string stamp = fields[3] + "T" + (fields[4].Length > 0 ? fields[4] : "00:00:00") + (fields.Length >= 6 ? fields[5] : "");
                 if (DateTimeOffset.TryParse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var parsed)) reset = parsed;
             }
-            result[fields[0]] = new RememberedValue(value, repeat, reset);
+            string? source = fields.Length >= 8 && fields[7].Length == RememberedValue.MarkLength && fields[7].All(char.IsAsciiHexDigitLower) ? fields[7] : null;
+            result[fields[0]] = new RememberedValue(value, repeat, reset, source);
         }
         return result;
     }

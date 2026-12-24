@@ -25,6 +25,11 @@ internal sealed record CounterSpec
     public string? Maximum { get; init; }
     public bool Rollover { get; init; }
     public string? ResetOnChangeOf { get; init; }
+    /// <summary>
+    /// Kennzeichen des Werts, den <see cref="ResetOnChangeOf"/> beim letzten Etikett des vorigen Auftrags hatte: Hat das erste Etikett einen
+    /// anderen, beginnt der Zähler neu. null = unbekannt, es geht mit <see cref="Initial"/> weiter.
+    /// </summary>
+    public string? LastSource { get; init; }
     public string? Alphabet { get; init; }
     /// <summary>Feste Breite (feste Länge) des gezählten Werts; null = wächst.</summary>
     public int? FixedWidth { get; init; }
@@ -89,8 +94,9 @@ internal sealed class CounterRun(CounterSpec spec)
         if (index < _index || _index < 0)
         {
             _index = 0;
-            _current = Initial();
             _lastSource = Spec.ResetOnChangeOf is null ? null : source(0);
+            bool changed = Spec.LastSource is { } last && _lastSource is { } first && RememberedValue.Mark(first) != last;
+            _current = changed ? new CounterRun(Spec with { Initial = Spec.Restart, InitialRepeat = 0 }).Initial() : Initial();
         }
         while (_index < index)
         {

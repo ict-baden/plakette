@@ -347,6 +347,52 @@ public sealed class FormCounterTests : IDisposable
         NoMessages(host);
     }
 
+    [Theory]
+    [InlineData(2, "1", "500 500 501 501 502 502")]
+    [InlineData(4, "1", "500 500 500 500 501 501")]
+    [InlineData(3, "1", "500 500 500 501 501 501")]
+    // Gleiche Etiketten stehen einmal im ZPL (^PQ2)
+    [InlineData(2, "2", "500 500 501 502 503 504")]
+    [InlineData(2, "3", "500,501 500,501 502,503 503,504 505,506 506,507")]
+    [InlineData(1, "1", "500 500 501 502 503 504")]
+    public async Task Zwei_Druckaktionen_mit_einer_eingegebenen_Nummer_zaehlen_als_Etiketten_je_Wert_zusammen(int each, string quantity, string printed)
+    {
+        var (session, host, printing) = await Station((counter, _) => counter.RepeatEach = each);
+        await session.SetValueAsync("Serie", "500", CancellationToken.None);
+        for (int i = 0; i < 3; i++) await session.Run(PrintPart("l1", quantity), PrintPart("l2", quantity));
+        NoMessages(host);
+        Assert.Equal(printed, Numbers(printing));
+    }
+
+    [Fact]
+    public async Task Am_Ende_des_Zaehlers_ist_die_letzte_Nummer_nach_zwei_Druckaktionen_verbraucht()
+    {
+        var (session, host, printing) = await Station((counter, _) => (counter.RepeatEach, counter.Maximum) = (2, "500"));
+        await session.SetValueAsync("Serie", "500", CancellationToken.None);
+        await session.Run(PrintPart("l1"), PrintPart("l2"));
+        NoMessages(host);
+        await session.Run(PrintPart("l1"));
+        Assert.Contains("500", Assert.Single(host.Messages).Text, StringComparison.Ordinal);
+        Assert.Equal("500 500", Numbers(printing));
+    }
+
+    [Theory]
+    [InlineData(CounterMode.Smart, AllowedCharacters.Any, "0008 0009 0009 0042 0043")]
+    [InlineData(CounterMode.CharacterSet, AllowedCharacters.Digits, "0008 0009 0009 0042 0043")]
+    [InlineData(CounterMode.CharacterSet, AllowedCharacters.Hexadecimal, "0008 0009 0009 0042 0043")]
+    [InlineData(CounterMode.Numeric, AllowedCharacters.Any, "8 9 9 42 43")]
+    public async Task Ein_Zaehler_ueber_Text_behaelt_beim_Nachdruck_und_bei_einer_Eingabe_seine_fuehrenden_Nullen(CounterMode mode, AllowedCharacters allowed, string printed)
+    {
+        var (session, host, printing) = await Station((counter, _) =>
+            (counter.Mode, counter.StartText, counter.Start, counter.Allowed) = (mode, mode == CounterMode.Numeric ? null : "0008", 8, allowed));
+        // Zweimal drucken, nachdrucken, eine Nummer eingeben
+        foreach (int button in new[] { 0, 0, 1 }) await Press(session, button);
+        await session.SetValueAsync("Serie", "0042", CancellationToken.None);
+        foreach (int button in new[] { 0, 0 }) await Press(session, button);
+        NoMessages(host);
+        Assert.Equal(printed, string.Join(' ', printing.Sent.Select((_, i) => System.Text.RegularExpressions.Regex.Match(printing.Text(i), "SN([0-9]+)").Groups[1].Value)));
+    }
+
     [Fact]
     public async Task Druckt_daneben_ein_Etikett_ohne_Abfrage_fuehrt_der_Schritt_zur_naechsten_freien_Nummer()
     {

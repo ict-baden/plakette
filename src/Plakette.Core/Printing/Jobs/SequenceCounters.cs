@@ -34,16 +34,8 @@ public sealed class SequenceCounters
     }
 
     /// <summary>
-    /// Zählt der Zähler <paramref name="name"/> im Etikett <paramref name="index"/> weiter, weil ein früheres Etikett schon Nummern von ihm
-    /// vergibt? Dann gilt dort kein Startwert: Er vergäbe Nummern, die schon vergeben sind.
-    /// </summary>
-    /// <param name="index">Stelle des Etiketts in der Folge.</param>
-    /// <param name="name">Name des Zählers.</param>
-    public bool Continues(int index, string name) => Has(index, name) && LabelsWith(name) is [var first, ..] && index > first;
-
-    /// <summary>
-    /// Beginnt die Folge des Zählers <paramref name="name"/> im Etikett <paramref name="index"/>, gilt also dessen Startwert? Vergibt ihn
-    /// kein Etikett, das erste, das ihn hat. Ein Zähler, der dort nichts merkt, beginnt immer selbst.
+    /// Beginnt die Folge des Zählers <paramref name="name"/> im Etikett <paramref name="index"/>, gilt also dessen Startwert? In den
+    /// weiteren vergäbe er Nummern, die schon vergeben sind. Vergibt den Zähler kein Etikett, das erste, das ihn hat. Ein Zähler, der dort nichts merkt, beginnt immer selbst.
     /// </summary>
     /// <param name="index">Stelle des Etiketts in der Folge.</param>
     /// <param name="name">Name des Zählers.</param>

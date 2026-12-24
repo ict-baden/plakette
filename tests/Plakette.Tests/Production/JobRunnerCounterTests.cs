@@ -31,11 +31,13 @@ public sealed class JobRunnerCounterTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
-    private void Template(string name)
+    private void Template(string name, Action<CounterVariable>? change = null)
     {
         var document = new LabelDocument { Setup = new LabelSetup { WidthMm = 100, HeightMm = 25 } };
         document.Variables.Add(new PromptVariable { Name = "Artikel", Required = true });
-        document.Variables.Add(new CounterVariable { Name = "Serie", Start = 100, RememberLastValue = true });
+        var counter = new CounterVariable { Name = "Serie", Start = 100, RememberLastValue = true };
+        change?.Invoke(counter);
+        document.Variables.Add(counter);
         document.Items.Add(new TextItem { Id = "t1", X = 2, Y = 2, Content = "A{Artikel} SN{Serie}", FontHeightMm = 2 });
         LabelFile.Save(LabelValidator.Normalize(document), _temp.File("v", name + ".plakette"));
     }
@@ -69,6 +71,25 @@ public sealed class JobRunnerCounterTests : IDisposable
         Assert.Equal([true, false, true], outcomes.Select(o => o.Success));
         Assert.Equal(["AY1 SN103", "AY3 SN104", "AY3 SN105"], Serials(File.ReadAllText(_temp.File("p.zpl"))));
         Assert.Equal("106", Next());
+    }
+
+    [Fact]
+    public async Task Ein_Zaehler_je_Artikel_beginnt_bei_jedem_Wechsel_neu_auch_im_naechsten_Lauf()
+    {
+        Template("s", c => (c.Start, c.ResetOnChangeOf) = (1, "Artikel"));
+        async Task<string> Run(string articles)
+        {
+            var outcomes = await Runner(Printer("p")).RunAsync(CommandFiles.Parse("Artikel;_QUANTITY\n" + string.Concat(articles.Select(a => a + ";3\n")), "a.csv", CommandFileFormat.Csv), default);
+            Assert.All(outcomes, o => Assert.True(o.Success, o.Message));
+            return string.Join(' ', Serials(File.ReadAllText(_temp.File("p.zpl"))).Select(s => s[1..].Replace(" SN", "", StringComparison.Ordinal)));
+        }
+        Assert.Equal("A1 A2 A3 A4 A5 A6 B1 B2 B3 C1 C2 C3", await Run("AABC"));
+        // Derselbe Artikel geht in der nächsten Datei weiter, ein anderer beginnt neu; die Druck-API zeigt dieselben Nummern
+        Assert.Equal(["AC SN4"], Serials(System.Text.Encoding.UTF8.GetString(Runner(Printer("p")).RenderZpl(new ProductionJob { Variables = [new("Artikel", "C")] }, default))));
+        Assert.Equal(["AA SN1"], Serials(System.Text.Encoding.UTF8.GetString(Runner(Printer("p")).RenderZpl(new ProductionJob { Variables = [new("Artikel", "A")] }, default))));
+        Assert.Equal("C4 C5 C6", await Run("C"));
+        Assert.Equal("A1 A2 A3", await Run("A"));
+        Assert.Equal("B1 B2 B3", await Run("B"));
     }
 
     [Fact]
