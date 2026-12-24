@@ -51,9 +51,15 @@
   --label N|all        print label N of the file (from 1) or all labels
   --append             print/convert to file: append instead of replacing
   --values FILE        initial values from a .values/.defaults file (name=value or XML)
+  --allow-custom-zpl   print only: send the label’s own printer commands; without it, such a label is not printed
+  --allow-permanent    print only: allow permanent RFID locks and storing permanently in the printer (E, B)
+  --printer-language KEY
+                       convert only: write the job in another printer language
+                       (zpl, epl2, cpcl, tspl, dpl, sbpl, jscript, brotherQl, brotherPt, raster)
 Printer status:
-  {0} status HOST[:PORT] | status --printer NAME
-                       state of a network printer (~HS); exit code 0 OK, 1 warning, 2 critical, 3 unknown</value>
+  {0} status HOST[:PORT] | status --printer NAME [--timeout SECONDS]
+                       state of a network printer; exit code 0 OK, 1 warning, 2 critical, 3 unknown
+                       --timeout: longest wait for the answer (1 to 120 seconds, default 3)</value>
   </data>
   <data name="Job_Cli_LabelMissing" xml:space="preserve">
     <value>The file has no label {0} (it has {1}).</value>

@@ -54,9 +54,15 @@
   --label N|all        imprimir la etiqueta N del archivo (desde 1) o todas
   --append             imprimir/convertir a archivo: anexar en lugar de reemplazar
   --values ARCHIVO     valores iniciales de un archivo .values/.defaults (nombre=valor o XML)
+  --allow-custom-zpl   solo print: enviar los comandos de impresora propios de la etiqueta; sin esta opción, esa etiqueta no se imprime
+  --allow-permanent    solo print: permitir bloqueos RFID permanentes y guardar de forma permanente en la impresora (E, B)
+  --printer-language CLAVE
+                       solo convert: escribir el trabajo en otro lenguaje de impresora
+                       (zpl, epl2, cpcl, tspl, dpl, sbpl, jscript, brotherQl, brotherPt, raster)
 Estado de la impresora:
-  {0} status HOST[:PUERTO] | status --printer NOMBRE
-                       estado de una impresora de red (~HS); código 0 OK, 1 advertencia, 2 crítico, 3 desconocido</value>
+  {0} status HOST[:PUERTO] | status --printer NOMBRE [--timeout SEGUNDOS]
+                       estado de una impresora de red; código 0 OK, 1 advertencia, 2 crítico, 3 desconocido
+                       --timeout: espera máxima de la respuesta (de 1 a 120 segundos, por defecto 3)</value>
   </data>
   <data name="Job_Cli_LabelMissing" xml:space="preserve">
     <value>El archivo no tiene la etiqueta {0} (tiene {1}).</value>

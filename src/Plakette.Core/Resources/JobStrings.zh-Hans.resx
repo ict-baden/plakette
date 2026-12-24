@@ -54,9 +54,15 @@
   --label N|all        打印文件中的第 N 个标签（从 1 开始）或全部标签
   --append             打印/转换到文件：追加而不是替换
   --values 文件        来自 .values/.defaults 文件的初始值（name=value 或 XML）
+  --allow-custom-zpl   仅 print：发送标签中的自定义打印机命令；不加此选项时，此类标签不会打印
+  --allow-permanent    仅 print：允许永久锁定 RFID 和永久存储到打印机（E、B）
+  --printer-language 代码
+                       仅 convert：用另一种打印机语言写入作业
+                       （zpl、epl2、cpcl、tspl、dpl、sbpl、jscript、brotherQl、brotherPt、raster）
 打印机状态：
-  {0} status 主机[:端口] | status --printer 名称
-                       网络打印机的状态（~HS）；退出码 0 正常，1 警告，2 严重，3 未知</value>
+  {0} status 主机[:端口] | status --printer 名称 [--timeout 秒]
+                       网络打印机的状态；退出码 0 正常，1 警告，2 严重，3 未知
+                       --timeout：等待回答的最长时间（1 到 120 秒，默认 3）</value>
   </data>
   <data name="Job_Cli_LabelMissing" xml:space="preserve">
     <value>文件中没有第 {0} 个标签（共有 {1} 个）。</value>

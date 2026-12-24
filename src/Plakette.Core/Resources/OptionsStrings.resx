@@ -43,11 +43,16 @@
   </data>
   <data name="Options_Cli_StartHelp" xml:space="preserve">
     <value>Start options of the user interface (combinable, also as --option=value):
-  {0} [&lt;file&gt;] [--new] [--page start|designer|print|printers|settings|about]
+  {0} [&lt;file&gt;] [--new] [--page start|designer|forms|library|datasources|print|printers|history|settings|about]
       [--language en|de|es|fr|zh-Hans] [--settings &lt;file.json&gt;] [--sample &lt;name&gt;] [--new-window]
       --new: begin with a new label; --sample: begin with a sample label (e.g. shipping-label-100x150);
       --settings: another settings file for this run; --new-window: never hand over to a running Plakette
-      German names: --neu, --seite, --sprache, --einstellungen, --beispiel, --neues-fenster</value>
+  {0} &lt;file&gt; --run-form[=&lt;id&gt;] | --form-only[=&lt;id&gt;] [--printer &lt;name&gt;] [--value &lt;name&gt;=&lt;value&gt;]…
+      --run-form: run a form of the file in its own window (without &lt;id&gt;: the start form); --form-only: the same without the main window;
+      --printer and --value preset the printer and the variables of the form
+  {0} --new-solution
+      begin with a new file with one empty form
+      German names: --neu, --seite, --sprache, --einstellungen, --beispiel, --neues-fenster, --formular, --nur-formular, --drucker, --wert, --neue-solution</value>
   </data>
   <data name="Options_Color_Black" xml:space="preserve">
     <value>#RRGGBB (empty = black)</value>
@@ -454,7 +459,7 @@
   <data name="Options_Help_admin_Body" xml:space="preserve">
     <value>## Installation
 
-The MSI installs silently with msiexec /i Plakette.msi /qn. Properties: INSTALLFOLDER, DESKTOPSHORTCUT=1, ASSOCIATEZPL=1 (offer Plakette in Open with for .zpl and .prn), LANGUAGE=de (default language), UPDATECHECK=0 (switch the version check off by policy). Linux: .deb or tar.gz with install.sh; macOS: Plakette.app.
+The MSI installs silently with msiexec /i Plakette.msi /qn. Properties: INSTALLFOLDER, DESKTOPSHORTCUT=1, ASSOCIATEZPL=1 (offer Plakette in Open with for .zpl and .prn), LANGUAGE=de (default language), UPDATECHECK=0 (switch the version check off by policy), AIENABLED=0 (switch AI assistants off by policy). Linux: .deb or tar.gz with install.sh; macOS: Plakette.app.
 
 ## Defaults and policies
 
@@ -478,7 +483,7 @@ The page Settings › Administration shows what applies on this computer. Severa
 
 • plakette label.plakette – open a label
 • --new – begin with a new label, --sample NAME – begin with a sample
-• --page NAME – begin on a page (start, designer, print, printers, settings, about)
+• --page NAME – begin on a page (start, designer, forms, library, datasources, print, printers, history, settings, about)
 • --language CODE – language for this run (en, de, es, fr, zh-Hans)
 • --settings FILE – use another settings file
 • --new-window – always a separate window
@@ -508,7 +513,7 @@ Databases and lists you need often (the article database, Customers.xlsx) are se
 
 • Insert objects with the command bar; new objects get the defaults from Settings › New objects and labels, or the style you used last.
 • Drag to move, drag a handle to resize; the grid and snapping follow Settings › Grid and snapping.
-• Arrow keys move by one grid step, with Shift by 0.1 mm.
+• Arrow keys move by one grid step, with Ctrl by 0.1 mm; with Shift they resize.
 • A red frame marks an object that cannot be printed as it is; the message tells you why.
 • Drag the separators between the lists, the work surface and the properties; Plakette remembers their position.
 
@@ -522,7 +527,7 @@ Printer fonts print fastest; graphic fonts print exactly as shown. The preview o
 
 • Double-click a .plakette file, use Open with, or drag it onto the Plakette window.
 • Save as also writes a ZPL template with fields, print data, PDF, SVG or PNG – these are exports; to keep working, save as .plakette.
-• Modules in the program folder can import other formats; without a module they are not offered.
+• Open also reads ZPL and the print files of the other printer languages, pictures and PDF pages; modules in the program folder can add more formats.
 • Recently used labels and folders are listed on the page Start; the previews are cached on this computer only.
 
 ## Samples
@@ -537,6 +542,7 @@ Plakette comes with sample labels (shipping label, product label with EAN-13, sh
 
 • Choose the printer, enter the inputs, quantity and copies per label.
 • Check the first and the last label in the preview; counters show their values.
+• A file with several labels, for example an imported PDF: Label of the file prints all of them or a single one.
 • Save as ZPL writes the job to a file instead of a printer.
 
 Plakette sends the printer data directly in the printer's language (ZPL by default): to a network printer (TCP 9100), to a raw queue of the system or to a file; printers without a label language print as raster through their driver. Problems are reported before anything is sent; nothing is printed half. Large jobs can ask for confirmation first (Settings › Confirmations).</value>
@@ -559,7 +565,7 @@ The test label checks the connection. The default printer is used when no other 
   <data name="Options_Help_privacy_Body" xml:space="preserve">
     <value>Plakette works offline and sends nothing on its own: no telemetry, no usage statistics, no licence server, no account.
 
-• Connections are made only when you print to a network printer, open a link, or switch on the version check.
+• Connections are made only to what you set up or start: printers (printing, status, the printer search when you start it), the database servers of your labels, targets of form actions, links you open, and the version check if you switch it on.
 • The version check sends one HTTPS request without data about you or the computer; it never downloads or installs anything.
 • Settings, recently used files and window positions stay in your user folder; previews of recent labels are cached locally.
 • Secret values are protected by the system (Windows DPAPI, macOS keychain, Linux Secret Service) and never appear in labels, logs or messages. Without a keyring on Linux they are stored in a file only your account can read, and Plakette says so.</value>
@@ -608,7 +614,7 @@ Inside a text field, undo and redo belong to the field.</value>
 
 ## Your first label
 
-• On the page Start, enter width, height and resolution, or pick a common size, then click Create.
+• On the page Start, choose your printer or its kind, then a label format, and click Create label; Skip leads straight to width, height and resolution. In the simple view, one click creates a label for your printer.
 • Or open one of the sample labels: it opens as a new, untitled label, the sample itself stays unchanged.
 • In the Designer, insert text, barcodes, lines, rectangles, ellipses and images and drag them into place.
 • Save with Ctrl+S, print with Ctrl+P.

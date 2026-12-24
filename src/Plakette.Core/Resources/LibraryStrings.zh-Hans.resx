@@ -76,9 +76,9 @@
   </data>
   <data name="Library_Cli_Help" xml:space="preserve">
     <value>库与运行：
-  {0} convert --batch &lt;源文件夹&gt; &lt;目标文件夹&gt; [--recursive] [--overwrite] [--library &lt;文件夹&gt;]
-      将已安装模块可读取的所有文件（ZPL、EPL2、CPCL …）转换为 .plakette，并为每个文件生成报告
-  {0} import &lt;文件|文件夹&gt; [&lt;目标&gt;] [--library &lt;文件夹&gt;]
+  {0} convert --batch &lt;源文件夹&gt; &lt;目标文件夹&gt; [--recursive] [--overwrite] [--library &lt;文件夹&gt;] [--details]
+      将已安装模块可读取的所有文件（ZPL、EPL2、CPCL …）转换为 .plakette，并为每个文件生成报告（--details：也列出原样导入的内容）
+  {0} import &lt;文件|文件夹&gt; [&lt;目标&gt;] [--recursive] [--overwrite] [--library &lt;文件夹&gt;] [--details]
       转换一个文件或一个文件夹（也可转换到库中）
   {0} migrate &lt;文件|文件夹&gt; [--output &lt;文件夹&gt;] [--recursive] [--dry-run] [--no-backup]
       将旧的 Plakette 文件升级到当前格式版本（备份 *.v1.bak）

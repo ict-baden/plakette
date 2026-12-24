@@ -54,9 +54,15 @@
   --label N|all        imprimer l’étiquette N du fichier (à partir de 1) ou toutes
   --append             impression/conversion vers fichier : ajouter au lieu de remplacer
   --values FICHIER     valeurs initiales d’un fichier .values/.defaults (nom=valeur ou XML)
+  --allow-custom-zpl   print uniquement : envoyer les commandes d’imprimante propres à l’étiquette ; sans cette option, une telle étiquette n’est pas imprimée
+  --allow-permanent    print uniquement : autoriser les verrouillages RFID permanents et le stockage permanent dans l’imprimante (E, B)
+  --printer-language CLÉ
+                       convert uniquement : écrire la tâche dans un autre langage d’imprimante
+                       (zpl, epl2, cpcl, tspl, dpl, sbpl, jscript, brotherQl, brotherPt, raster)
 État de l’imprimante :
-  {0} status HÔTE[:PORT] | status --printer NOM
-                       état d’une imprimante réseau (~HS) ; code 0 OK, 1 avertissement, 2 critique, 3 inconnu</value>
+  {0} status HÔTE[:PORT] | status --printer NOM [--timeout SECONDES]
+                       état d’une imprimante réseau ; code 0 OK, 1 avertissement, 2 critique, 3 inconnu
+                       --timeout : attente maximale de la réponse (1 à 120 secondes, 3 par défaut)</value>
   </data>
   <data name="Job_Cli_LabelMissing" xml:space="preserve">
     <value>Le fichier n’a pas d’étiquette {0} (il en a {1}).</value>

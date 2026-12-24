@@ -76,9 +76,9 @@
   </data>
   <data name="Library_Cli_Help" xml:space="preserve">
     <value>Bibliothèque et exploitation :
-  {0} convert --batch &lt;dossier source&gt; &lt;dossier cible&gt; [--recursive] [--overwrite] [--library &lt;dossier&gt;]
-      convertir en .plakette tous les fichiers lus par un module installé (ZPL, EPL2, CPCL …), avec un rapport par fichier
-  {0} import &lt;fichier|dossier&gt; [&lt;cible&gt;] [--library &lt;dossier&gt;]
+  {0} convert --batch &lt;dossier source&gt; &lt;dossier cible&gt; [--recursive] [--overwrite] [--library &lt;dossier&gt;] [--details]
+      convertir en .plakette tous les fichiers lus par un module installé (ZPL, EPL2, CPCL …), avec un rapport par fichier (--details : aussi ce qui a été repris à l’identique)
+  {0} import &lt;fichier|dossier&gt; [&lt;cible&gt;] [--recursive] [--overwrite] [--library &lt;dossier&gt;] [--details]
       convertir un fichier ou un dossier (aussi dans une bibliothèque)
   {0} migrate &lt;fichier|dossier&gt; [--output &lt;dossier&gt;] [--recursive] [--dry-run] [--no-backup]
       mettre les anciens fichiers Plakette à la version de format actuelle (sauvegarde *.v1.bak)

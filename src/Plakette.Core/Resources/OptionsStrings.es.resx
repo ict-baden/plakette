@@ -46,11 +46,16 @@
   </data>
   <data name="Options_Cli_StartHelp" xml:space="preserve">
     <value>Opciones de inicio de la interfaz (combinables, también como --opción=valor):
-  {0} [&lt;archivo&gt;] [--new] [--page start|designer|print|printers|settings|about]
+  {0} [&lt;archivo&gt;] [--new] [--page start|designer|forms|library|datasources|print|printers|history|settings|about]
       [--language en|de|es|fr|zh-Hans] [--settings &lt;archivo.json&gt;] [--sample &lt;nombre&gt;] [--new-window]
       --new: empezar con una etiqueta nueva; --sample: empezar con una etiqueta de ejemplo (p. ej. shipping-label-100x150);
       --settings: otro archivo de configuración para esta ejecución; --new-window: no entregar nunca a un Plakette abierto
-      Nombres alemanes: --neu, --seite, --sprache, --einstellungen, --beispiel, --neues-fenster</value>
+  {0} &lt;archivo&gt; --run-form[=&lt;id&gt;] | --form-only[=&lt;id&gt;] [--printer &lt;nombre&gt;] [--value &lt;nombre&gt;=&lt;valor&gt;]…
+      --run-form: ejecutar un formulario del archivo en su propia ventana (sin &lt;id&gt;, el formulario de inicio); --form-only: lo mismo sin la ventana principal;
+      --printer y --value indican la impresora y las variables del formulario
+  {0} --new-solution
+      empezar con un archivo nuevo con un formulario vacío
+      Nombres alemanes: --neu, --seite, --sprache, --einstellungen, --beispiel, --neues-fenster, --formular, --nur-formular, --drucker, --wert, --neue-solution</value>
   </data>
   <data name="Options_Color_Black" xml:space="preserve">
     <value>#RRGGBB (vacío = negro)</value>
@@ -457,7 +462,7 @@
   <data name="Options_Help_admin_Body" xml:space="preserve">
     <value>## Instalación
 
-El MSI se instala en silencio con msiexec /i Plakette.msi /qn. Propiedades: INSTALLFOLDER, DESKTOPSHORTCUT=1, ASSOCIATEZPL=1 (ofrecer Plakette en Abrir con para .zpl y .prn), LANGUAGE=de (idioma predeterminado), UPDATECHECK=0 (desactivar la consulta de versión por directiva). Linux: .deb o tar.gz con install.sh; macOS: Plakette.app.
+El MSI se instala en silencio con msiexec /i Plakette.msi /qn. Propiedades: INSTALLFOLDER, DESKTOPSHORTCUT=1, ASSOCIATEZPL=1 (ofrecer Plakette en Abrir con para .zpl y .prn), LANGUAGE=de (idioma predeterminado), UPDATECHECK=0 (desactivar la consulta de versión por directiva), AIENABLED=0 (desactivar los asistentes de IA por directiva). Linux: .deb o tar.gz con install.sh; macOS: Plakette.app.
 
 ## Valores predeterminados y directivas
 
@@ -481,7 +486,7 @@ La página Configuración › Administración muestra lo que se aplica en este e
 
 • plakette etiqueta.plakette: abrir una etiqueta
 • --new: empezar con una etiqueta nueva, --sample NOMBRE: empezar con un ejemplo
-• --page NOMBRE: empezar en una página (start, designer, print, printers, settings, about)
+• --page NOMBRE: empezar en una página (start, designer, forms, library, datasources, print, printers, history, settings, about)
 • --language CÓDIGO: idioma para esta ejecución (en, de, es, fr, zh-Hans)
 • --settings ARCHIVO: usar otro archivo de configuración
 • --new-window: siempre una ventana aparte
@@ -511,7 +516,7 @@ Las bases de datos y listas que necesita a menudo (la base de artículos, Client
 
 • Inserte objetos con la barra de comandos; los objetos nuevos reciben los valores de Configuración › Objetos y etiquetas nuevos o el último estilo usado.
 • Arrastre para mover y arrastre un tirador para cambiar el tamaño; la cuadrícula y el ajuste siguen Configuración › Cuadrícula y ajuste.
-• Las flechas mueven un paso de cuadrícula; con Mayús, 0,1 mm.
+• Las flechas mueven un paso de cuadrícula; con Ctrl, 0,1 mm; con Mayús cambian el tamaño.
 • Un marco rojo indica un objeto que no puede imprimirse así; el mensaje explica por qué.
 • Arrastre los separadores entre las listas, la superficie y las propiedades; Plakette recuerda su posición.
 
@@ -525,7 +530,7 @@ Las fuentes de impresora imprimen más rápido; las fuentes gráficas, exactamen
 
 • Haga doble clic en un archivo .plakette, use Abrir con o arrástrelo a la ventana de Plakette.
 • Guardar como también escribe una plantilla ZPL con campos, datos de impresión, PDF, SVG o PNG; son exportaciones: para seguir trabajando, guarde como .plakette.
-• Los módulos de la carpeta del programa pueden importar otros formatos; sin módulo no se ofrecen.
+• Abrir también lee ZPL y los archivos de impresión de los demás lenguajes de impresora, imágenes y páginas PDF; los módulos de la carpeta del programa pueden añadir más formatos.
 • Las etiquetas y carpetas recientes aparecen en la página Inicio; las vistas previas solo se guardan en este equipo.
 
 ## Ejemplos
@@ -540,6 +545,7 @@ Plakette incluye etiquetas de ejemplo (envío, producto con EAN-13, estantería,
 
 • Elija la impresora e introduzca las entradas, la cantidad y las copias por etiqueta.
 • Compruebe la primera y la última etiqueta en la vista previa; los contadores muestran sus valores.
+• Un archivo con varias etiquetas, por ejemplo un PDF importado: Etiqueta del archivo imprime todas o una sola.
 • Guardar como ZPL escribe el trabajo en un archivo en lugar de en una impresora.
 
 Plakette envía los datos de impresión directamente en el lenguaje de la impresora (ZPL por defecto): a una impresora de red (TCP 9100), a una cola sin formato del sistema o a un archivo; las impresoras sin lenguaje de etiquetas imprimen como ráster a través de su controlador. Los problemas se notifican antes de enviar nada; nunca se imprime a medias. Los trabajos grandes pueden pedir confirmación (Configuración › Confirmaciones).</value>
@@ -562,7 +568,7 @@ La etiqueta de prueba comprueba la conexión. La impresora predeterminada se usa
   <data name="Options_Help_privacy_Body" xml:space="preserve">
     <value>Plakette funciona sin conexión y no envía nada por su cuenta: sin telemetría, sin estadísticas de uso, sin servidor de licencias, sin cuenta.
 
-• Solo hay conexiones cuando imprime en una impresora de red, abre un enlace o activa la consulta de versión.
+• Solo hay conexiones con lo que usted configura o inicia: impresoras (impresión, estado, búsqueda de impresoras cuando la inicia), los servidores de bases de datos de sus etiquetas, destinos de acciones de formulario, enlaces que abre y la consulta de versión si la activa.
 • La consulta de versión envía una solicitud HTTPS sin datos sobre usted ni el equipo; nunca descarga ni instala nada.
 • La configuración, los archivos recientes y las posiciones de ventana quedan en su carpeta de usuario; las vistas previas de las etiquetas recientes se guardan localmente.
 • El sistema protege los valores secretos (Windows DPAPI, llavero de macOS, Secret Service de Linux); nunca aparecen en etiquetas, registros ni mensajes. Sin llavero en Linux se guardan en un archivo que solo su cuenta puede leer, y Plakette lo indica.</value>
@@ -611,7 +617,7 @@ Dentro de un campo de texto, deshacer y rehacer pertenecen al campo.</value>
 
 ## Su primera etiqueta
 
-• En la página Inicio, introduzca ancho, alto y resolución, o elija un tamaño habitual, y pulse Crear.
+• En la página Inicio, elija su impresora o su tipo, después un formato, y pulse Crear etiqueta; Omitir lleva directamente al ancho, el alto y la resolución. En la vista sencilla, un clic crea una etiqueta para su impresora.
 • O abra una de las etiquetas de ejemplo: se abre como etiqueta nueva sin nombre; el ejemplo no cambia.
 • En el Diseñador, inserte textos, códigos de barras, líneas, rectángulos, elipses e imágenes y arrástrelos a su sitio.
 • Guarde con Ctrl+S e imprima con Ctrl+P.

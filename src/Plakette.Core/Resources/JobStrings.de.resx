@@ -51,9 +51,16 @@
   --etikett N|alle     Etikett N der Datei (ab 1) oder alle Etiketten drucken
   --anhaengen          Druck/Umwandeln in Datei: anhängen statt ersetzen
   --werte DATEI        Anfangswerte aus einer .values-/.defaults-Datei (name=wert oder XML)
+  --eigene-zpl-erlauben
+                       nur drucken: die eigenen Druckerbefehle des Etiketts senden; ohne die Angabe wird ein solches Etikett nicht gedruckt
+  --dauerhaft-erlauben nur drucken: dauerhafte RFID-Sperren und dauerhaftes Speichern im Drucker (E, B) erlauben
+  --druckersprache KÜRZEL
+                       nur umwandeln: den Auftrag in einer anderen Druckersprache schreiben
+                       (zpl, epl2, cpcl, tspl, dpl, sbpl, jscript, brotherQl, brotherPt, raster)
 Druckerzustand:
-  {0} status HOST[:PORT] | status --drucker NAME
-                       Zustand eines Netzwerkdruckers (~HS); Exitcode 0 OK, 1 Warnung, 2 kritisch, 3 unbekannt</value>
+  {0} status HOST[:PORT] | status --drucker NAME [--zeitlimit SEKUNDEN]
+                       Zustand eines Netzwerkdruckers; Exitcode 0 OK, 1 Warnung, 2 kritisch, 3 unbekannt
+                       --zeitlimit: so lange höchstens auf die Antwort warten (1 bis 120 Sekunden, Standard 3)</value>
   </data>
   <data name="Job_Cli_LabelMissing" xml:space="preserve">
     <value>Die Datei hat kein Etikett {0} (sie hat {1}).</value>

@@ -76,9 +76,9 @@
   </data>
   <data name="Library_Cli_Help" xml:space="preserve">
     <value>Biblioteca y funcionamiento:
-  {0} convert --batch &lt;carpeta origen&gt; &lt;carpeta destino&gt; [--recursive] [--overwrite] [--library &lt;carpeta&gt;]
-      convertir a .plakette todos los archivos que lee un módulo instalado (ZPL, EPL2, CPCL …), con un informe por archivo
-  {0} import &lt;archivo|carpeta&gt; [&lt;destino&gt;] [--library &lt;carpeta&gt;]
+  {0} convert --batch &lt;carpeta origen&gt; &lt;carpeta destino&gt; [--recursive] [--overwrite] [--library &lt;carpeta&gt;] [--details]
+      convertir a .plakette todos los archivos que lee un módulo instalado (ZPL, EPL2, CPCL …), con un informe por archivo (--details: también lo adoptado 1:1)
+  {0} import &lt;archivo|carpeta&gt; [&lt;destino&gt;] [--recursive] [--overwrite] [--library &lt;carpeta&gt;] [--details]
       convertir un archivo o una carpeta (también a una biblioteca)
   {0} migrate &lt;archivo|carpeta&gt; [--output &lt;carpeta&gt;] [--recursive] [--dry-run] [--no-backup]
       llevar archivos antiguos de Plakette a la versión de formato actual (copia *.v1.bak)

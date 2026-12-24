@@ -43,11 +43,16 @@
   </data>
   <data name="Options_Cli_StartHelp" xml:space="preserve">
     <value>Startangaben der Oberfläche (kombinierbar, auch als --option=wert):
-  {0} [&lt;datei&gt;] [--neu] [--seite start|designer|drucken|drucker|einstellungen|info]
+  {0} [&lt;datei&gt;] [--neu] [--seite start|designer|formulare|bibliothek|datenquellen|drucken|drucker|verlauf|einstellungen|info]
       [--sprache en|de|es|fr|zh-Hans] [--einstellungen &lt;datei.json&gt;] [--beispiel &lt;name&gt;] [--neues-fenster]
       --neu: mit einem neuen Etikett beginnen; --beispiel: mit einem Beispiel-Etikett beginnen (z. B. shipping-label-100x150);
       --einstellungen: eine andere Einstellungsdatei für diesen Lauf; --neues-fenster: nie an ein laufendes Plakette übergeben
-      Englische Namen: --new, --page, --language, --settings, --sample, --new-window</value>
+  {0} &lt;datei&gt; --formular[=&lt;id&gt;] | --nur-formular[=&lt;id&gt;] [--drucker &lt;name&gt;] [--wert &lt;name&gt;=&lt;wert&gt;]…
+      --formular: ein Formular der Datei im eigenen Fenster ausführen (ohne &lt;id&gt; das Startformular); --nur-formular: ebenso, aber ohne Hauptfenster;
+      --drucker und --wert geben den Drucker und die Variablen des Formulars vor
+  {0} --neue-solution
+      mit einer neuen Datei mit einem leeren Formular beginnen
+      Englische Namen: --new, --page, --language, --settings, --sample, --new-window, --run-form, --form-only, --printer, --value, --new-solution</value>
   </data>
   <data name="Options_Color_Black" xml:space="preserve">
     <value>#RRGGBB (leer = schwarz)</value>
@@ -454,7 +459,7 @@
   <data name="Options_Help_admin_Body" xml:space="preserve">
     <value>## Installation
 
-Das MSI installiert still mit msiexec /i Plakette.msi /qn. Eigenschaften: INSTALLFOLDER, DESKTOPSHORTCUT=1, ASSOCIATEZPL=1 (Plakette bei Öffnen mit für .zpl und .prn anbieten), LANGUAGE=de (Standardsprache), UPDATECHECK=0 (Versionsabfrage per Richtlinie abschalten). Linux: .deb oder tar.gz mit install.sh; macOS: Plakette.app.
+Das MSI installiert still mit msiexec /i Plakette.msi /qn. Eigenschaften: INSTALLFOLDER, DESKTOPSHORTCUT=1, ASSOCIATEZPL=1 (Plakette bei Öffnen mit für .zpl und .prn anbieten), LANGUAGE=de (Standardsprache), UPDATECHECK=0 (Versionsabfrage per Richtlinie abschalten), AIENABLED=0 (KI-Assistenten per Richtlinie abschalten). Linux: .deb oder tar.gz mit install.sh; macOS: Plakette.app.
 
 ## Vorgaben und Richtlinien
 
@@ -478,7 +483,7 @@ Die Seite Einstellungen › Verwaltung zeigt, was auf diesem Rechner gilt. Mehre
 
 • plakette etikett.plakette – ein Etikett öffnen
 • --neu – mit einem neuen Etikett beginnen, --beispiel NAME – mit einem Beispiel beginnen
-• --seite NAME – auf einer Seite beginnen (start, designer, drucken, drucker, einstellungen, info)
+• --seite NAME – auf einer Seite beginnen (start, designer, formulare, bibliothek, datenquellen, drucken, drucker, verlauf, einstellungen, info)
 • --sprache CODE – Sprache für diesen Lauf (en, de, es, fr, zh-Hans)
 • --einstellungen DATEI – eine andere Einstellungsdatei verwenden
 • --neues-fenster – immer ein eigenes Fenster
@@ -508,7 +513,7 @@ Datenbanken und Listen, die Sie oft brauchen (Artikel-DB, Kundenliste.xlsx), leg
 
 • Objekte über die Befehlsleiste einfügen; neue Objekte bekommen die Vorgaben aus Einstellungen › Neue Objekte und Etiketten oder den zuletzt benutzten Stil.
 • Ziehen verschiebt, Ziehen an einem Griff ändert die Größe; Raster und Fangen folgen Einstellungen › Raster und Fangen.
-• Pfeiltasten verschieben um einen Rasterschritt, mit Umschalt um 0,1 mm.
+• Pfeiltasten verschieben um einen Rasterschritt, mit Strg um 0,1 mm; mit Umschalt ändern sie die Größe.
 • Ein roter Rahmen markiert ein Objekt, das so nicht gedruckt werden kann; die Meldung sagt, warum.
 • Die Trenner zwischen Listen, Arbeitsfläche und Eigenschaften lassen sich ziehen; Plakette merkt sich ihre Lage.
 
@@ -522,7 +527,7 @@ Druckerschriften drucken am schnellsten, Grafikschriften genau wie angezeigt. Di
 
 • Eine .plakette-Datei doppelklicken, Öffnen mit verwenden oder auf das Plakette-Fenster ziehen.
 • Speichern unter schreibt auch eine ZPL-Vorlage mit Feldern, Druckdaten, PDF, SVG oder PNG – das sind Exporte; zum Weiterarbeiten als .plakette speichern.
-• Module im Programmordner können andere Formate einlesen; ohne Modul werden sie nicht angeboten.
+• Öffnen liest auch ZPL und Druckdateien der anderen Druckersprachen, Bilder und PDF-Seiten; Module im Programmordner können weitere Formate hinzufügen.
 • Zuletzt verwendete Etiketten und Ordner stehen auf der Seite Start; die Vorschaubilder liegen nur auf diesem Rechner.
 
 ## Beispiele
@@ -537,6 +542,7 @@ Plakette bringt Beispiel-Etiketten mit (Versandetikett, Artikeletikett mit EAN-1
 
 • Drucker wählen, Eingaben, Menge und Kopien je Etikett eintragen.
 • In der Vorschau das erste und das letzte Etikett prüfen; Zähler zeigen ihre Werte.
+• Datei mit mehreren Etiketten, zum Beispiel ein importiertes PDF: Etikett der Datei druckt alle oder ein einzelnes.
 • Als ZPL speichern schreibt den Auftrag in eine Datei statt an einen Drucker.
 
 Plakette sendet die Druckdaten direkt in der Sprache des Druckers (Standard ZPL): an einen Netzwerkdrucker (TCP 9100), an eine Rohdaten-Warteschlange des Systems oder in eine Datei; Drucker ohne Etikettensprache drucken als Raster über ihren Treiber. Probleme werden gemeldet, bevor etwas gesendet wird; nichts wird halb gedruckt. Große Aufträge können vorher nachfragen (Einstellungen › Rückfragen).</value>
@@ -559,7 +565,7 @@ Das Testetikett prüft die Verbindung. Der Standarddrucker gilt, wenn kein ander
   <data name="Options_Help_privacy_Body" xml:space="preserve">
     <value>Plakette arbeitet offline und sendet von sich aus nichts: keine Telemetrie, keine Nutzungsstatistik, kein Lizenzserver, kein Konto.
 
-• Verbindungen entstehen nur, wenn Sie an einen Netzwerkdrucker drucken, einen Link öffnen oder die Versionsabfrage einschalten.
+• Verbindungen gehen nur zu dem, was Sie eingerichtet haben oder starten: Drucker (Drucken, Zustand, Druckersuche, wenn Sie sie starten), Datenbankserver Ihrer Etiketten, Ziele von Formularaktionen, Links, die Sie öffnen, und die Versionsabfrage, wenn Sie sie einschalten.
 • Die Versionsabfrage sendet eine HTTPS-Anfrage ohne Daten über Sie oder den Rechner; sie lädt und installiert nie etwas.
 • Einstellungen, zuletzt verwendete Dateien und Fensterpositionen bleiben in Ihrem Benutzerordner; Vorschaubilder zuletzt verwendeter Etiketten liegen lokal.
 • Geheime Werte schützt das System (Windows DPAPI, macOS-Schlüsselbund, Linux Secret Service); sie erscheinen nie in Etiketten, Protokollen oder Meldungen. Ohne Schlüsselbund unter Linux liegen sie in einer Datei, die nur Ihr Konto lesen kann, und Plakette sagt das.</value>
@@ -608,7 +614,7 @@ In einem Textfeld gehören Rückgängig und Wiederholen dem Feld.</value>
 
 ## Ihr erstes Etikett
 
-• Auf der Seite Start Breite, Höhe und Auflösung eingeben oder eine gängige Größe wählen, dann Anlegen.
+• Auf der Seite Start den Drucker oder seine Art wählen, dann ein Format, und Etikett anlegen; Überspringen führt gleich zu Breite, Höhe und Auflösung. In der einfachen Ansicht entsteht mit einem Klick ein Etikett für Ihren Drucker.
 • Oder ein Beispiel-Etikett öffnen: Es öffnet als neues, unbenanntes Etikett, das Beispiel selbst bleibt unverändert.
 • Im Designer Text, Barcodes, Linien, Rechtecke, Ellipsen und Bilder einfügen und an ihren Platz ziehen.
 • Mit Strg+S speichern, mit Strg+P drucken.

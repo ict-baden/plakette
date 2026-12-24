@@ -46,11 +46,16 @@
   </data>
   <data name="Options_Cli_StartHelp" xml:space="preserve">
     <value>界面的启动选项（可组合，也可写作 --选项=值）：
-  {0} [&lt;文件&gt;] [--new] [--page start|designer|print|printers|settings|about]
+  {0} [&lt;文件&gt;] [--new] [--page start|designer|forms|library|datasources|print|printers|history|settings|about]
       [--language en|de|es|fr|zh-Hans] [--settings &lt;文件.json&gt;] [--sample &lt;名称&gt;] [--new-window]
       --new：以新标签开始；--sample：以示例标签开始（例如 shipping-label-100x150）；
       --settings：本次运行使用其他设置文件；--new-window：从不交给正在运行的 Plakette
-      德语名称：--neu、--seite、--sprache、--einstellungen、--beispiel、--neues-fenster</value>
+  {0} &lt;文件&gt; --run-form[=&lt;id&gt;] | --form-only[=&lt;id&gt;] [--printer &lt;名称&gt;] [--value &lt;名称&gt;=&lt;值&gt;]…
+      --run-form：在单独的窗口中运行文件中的表单（不写 &lt;id&gt; 时为启动表单）；--form-only：同上，但不显示主窗口；
+      --printer 和 --value 预设表单的打印机和变量
+  {0} --new-solution
+      以带有一个空表单的新文件开始
+      德语名称：--neu、--seite、--sprache、--einstellungen、--beispiel、--neues-fenster、--formular、--nur-formular、--drucker、--wert、--neue-solution</value>
   </data>
   <data name="Options_Color_Black" xml:space="preserve">
     <value>#RRGGBB（空 = 黑色）</value>
@@ -457,7 +462,7 @@
   <data name="Options_Help_admin_Body" xml:space="preserve">
     <value>## 安装
 
-MSI 可通过 msiexec /i Plakette.msi /qn 静默安装。属性：INSTALLFOLDER、DESKTOPSHORTCUT=1、ASSOCIATEZPL=1（在 .zpl 和 .prn 的“打开方式”中提供 Plakette）、LANGUAGE=de（默认语言）、UPDATECHECK=0（通过策略关闭版本检查）。Linux：.deb 或带 install.sh 的 tar.gz；macOS：Plakette.app。
+MSI 可通过 msiexec /i Plakette.msi /qn 静默安装。属性：INSTALLFOLDER、DESKTOPSHORTCUT=1、ASSOCIATEZPL=1（在 .zpl 和 .prn 的“打开方式”中提供 Plakette）、LANGUAGE=de（默认语言）、UPDATECHECK=0（通过策略关闭版本检查）、AIENABLED=0（通过策略关闭 AI 助手）。Linux：.deb 或带 install.sh 的 tar.gz；macOS：Plakette.app。
 
 ## 默认值和策略
 
@@ -481,7 +486,7 @@ MSI 可通过 msiexec /i Plakette.msi /qn 静默安装。属性：INSTALLFOLDER�
 
 • plakette label.plakette——打开标签
 • --new——以新标签开始，--sample 名称——以示例开始
-• --page 名称——从某页面开始（start、designer、print、printers、settings、about）
+• --page 名称——从某页面开始（start、designer、forms、library、datasources、print、printers、history、settings、about）
 • --language 代码——本次运行的语言（en、de、es、fr、zh-Hans）
 • --settings 文件——使用其他设置文件
 • --new-window——始终使用单独窗口
@@ -511,7 +516,7 @@ MSI 可通过 msiexec /i Plakette.msi /qn 静默安装。属性：INSTALLFOLDER�
 
 • 通过命令栏插入对象；新对象使用“设置 › 新对象和标签”中的默认值或上次使用的样式。
 • 拖动可移动，拖动控制点可调整大小；网格和对齐遵循“设置 › 网格和对齐”。
-• 方向键按一个网格步长移动，按住 Shift 移动 0.1 毫米。
+• 方向键按一个网格步长移动，按住 Ctrl 移动 0.1 毫米；按住 Shift 则调整大小。
 • 红色边框表示该对象无法按原样打印；消息会说明原因。
 • 可以拖动列表、工作区和属性之间的分隔条；Plakette 会记住其位置。
 
@@ -525,7 +530,7 @@ MSI 可通过 msiexec /i Plakette.msi /qn 静默安装。属性：INSTALLFOLDER�
 
 • 双击 .plakette 文件、使用“打开方式”，或将其拖到 Plakette 窗口上。
 • “另存为”还可写入带字段的 ZPL 模板、打印数据、PDF、SVG 或 PNG——这些都是导出；如需继续编辑，请另存为 .plakette。
-• 程序文件夹中的模块可以导入其他格式；没有模块时不会提供这些格式。
+• “打开”也可读取 ZPL 和其他打印机语言的打印文件、图片和 PDF 页面；程序文件夹中的模块可以添加更多格式。
 • 最近使用的标签和文件夹列在“开始”页面上；预览图仅保存在本机。
 
 ## 示例
@@ -540,6 +545,7 @@ Plakette 附带示例标签（发货标签、带 EAN-13 的商品标签、货架
 
 • 选择打印机，输入内容、数量和每个标签的份数。
 • 在预览中检查第一个和最后一个标签；计数器会显示其值。
+• 包含多个标签的文件，例如导入的 PDF：“文件中的标签”可打印全部或其中一个。
 • “另存为 ZPL”将作业写入文件而不是打印机。
 
 Plakette 以打印机的语言（默认 ZPL）直接发送打印数据：发送到网络打印机（TCP 9100）、系统的原始队列或文件；没有标签语言的打印机通过其驱动程序以光栅方式打印。发送前会报告问题；绝不会只打印一半。大型作业可先请求确认（设置 › 确认）。</value>
@@ -562,7 +568,7 @@ Plakette 以打印机的语言（默认 ZPL）直接发送打印数据：发送�
   <data name="Options_Help_privacy_Body" xml:space="preserve">
     <value>Plakette 离线工作，不会主动发送任何内容：无遥测、无使用统计、无许可证服务器、无帐户。
 
-• 只有在打印到网络打印机、打开链接或开启版本检查时才会建立连接。
+• 只会连接到您设置或启动的目标：打印机（打印、状态、由您启动的打印机搜索）、标签使用的数据库服务器、表单操作的目标、您打开的链接，以及您开启的版本检查。
 • 版本检查发送一次不含您或本机数据的 HTTPS 请求；从不下载或安装任何内容。
 • 设置、最近使用的文件和窗口位置保存在您的用户文件夹中；最近标签的预览图缓存在本地。
 • 机密值由系统保护（Windows DPAPI、macOS 钥匙串、Linux Secret Service），从不出现在标签、日志或消息中。在没有密钥环的 Linux 上，它们保存在只有您的帐户可读取的文件中，Plakette 会提示这一点。</value>
@@ -611,7 +617,7 @@ Plakette 以打印机的语言（默认 ZPL）直接发送打印数据：发送�
 
 ## 您的第一个标签
 
-• 在“开始”页面输入宽度、高度和分辨率，或选择常用尺寸，然后单击“创建”。
+• 在“开始”页面选择打印机或其类型，然后选择标签格式并单击“创建标签”；“跳过”可直接输入宽度、高度和分辨率。在简单视图中，单击一次即可为您的打印机创建标签。
 • 或打开一个示例标签：它会作为新的未命名标签打开，示例本身保持不变。
 • 在设计器中插入文本、条形码、线条、矩形、椭圆和图片，并拖到合适位置。
 • 按 Ctrl+S 保存，按 Ctrl+P 打印。

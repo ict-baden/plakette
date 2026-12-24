@@ -73,9 +73,9 @@
   </data>
   <data name="Library_Cli_Help" xml:space="preserve">
     <value>Library and operation:
-  {0} convert --batch &lt;source folder&gt; &lt;target folder&gt; [--recursive] [--overwrite] [--library &lt;folder&gt;]
-      convert all files that an installed module reads (ZPL, EPL2, CPCL …) to .plakette, with a report per file
-  {0} import &lt;file|folder&gt; [&lt;target&gt;] [--library &lt;folder&gt;]
+  {0} convert --batch &lt;source folder&gt; &lt;target folder&gt; [--recursive] [--overwrite] [--library &lt;folder&gt;] [--details]
+      convert all files that an installed module reads (ZPL, EPL2, CPCL …) to .plakette, with a report per file (--details: also what was taken over 1:1)
+  {0} import &lt;file|folder&gt; [&lt;target&gt;] [--recursive] [--overwrite] [--library &lt;folder&gt;] [--details]
       convert one file or a folder (also into a library)
   {0} migrate &lt;file|folder&gt; [--output &lt;folder&gt;] [--recursive] [--dry-run] [--no-backup]
       bring older Plakette files to the current format version (backup *.v1.bak)

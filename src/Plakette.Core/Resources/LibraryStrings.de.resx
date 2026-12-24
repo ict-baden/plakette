@@ -73,9 +73,9 @@
   </data>
   <data name="Library_Cli_Help" xml:space="preserve">
     <value>Bibliothek und Betrieb:
-  {0} umwandeln --stapel &lt;quellordner&gt; &lt;zielordner&gt; [--rekursiv] [--ueberschreiben] [--bibliothek &lt;ordner&gt;]
-      alle Dateien, die ein installiertes Modul liest (ZPL, EPL2, CPCL …), in .plakette umwandeln, mit Bericht je Datei
-  {0} importieren &lt;datei|ordner&gt; [&lt;ziel&gt;] [--bibliothek &lt;ordner&gt;]
+  {0} umwandeln --stapel &lt;quellordner&gt; &lt;zielordner&gt; [--rekursiv] [--ueberschreiben] [--bibliothek &lt;ordner&gt;] [--details]
+      alle Dateien, die ein installiertes Modul liest (ZPL, EPL2, CPCL …), in .plakette umwandeln, mit Bericht je Datei (--details: auch, was 1:1 übernommen wurde)
+  {0} importieren &lt;datei|ordner&gt; [&lt;ziel&gt;] [--rekursiv] [--ueberschreiben] [--bibliothek &lt;ordner&gt;] [--details]
       eine Datei oder einen Ordner umwandeln (auch in eine Bibliothek)
   {0} migrieren &lt;datei|ordner&gt; [--ziel &lt;ordner&gt;] [--rekursiv] [--probe] [--ohne-sicherung]
       ältere Plakette-Dateien auf die aktuelle Formatversion bringen (Sicherung *.v1.bak)
