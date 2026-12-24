@@ -41,7 +41,7 @@ internal sealed partial class AppState
         Document = document;
         DocumentPath = full;
         IsDirty = false;
-        LabelGeneration++;
+        CountNewLabel();
         DocumentChanged?.Invoke();
         return null;
     }

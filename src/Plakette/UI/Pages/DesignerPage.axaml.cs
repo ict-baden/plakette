@@ -88,6 +88,9 @@ public partial class DesignerPage : UserControl, IPage
         NoVariablesText.Text = string.Format(CultureInfo.CurrentCulture, DesignerStrings.Designer_Variables_Empty,
             Core.Data.Template.Placeholder(DesignerStrings.Designer_Props_Name));
 
+        // „Alle Etiketten“: Die Seite Drucken wählt das Etikett vor, das der Designer zeigt
+        state.DesignerLabel = () => _session.ShownLabelIndex;
+
         _session.Edited += OnEdited;
         _session.Replaced += OnReplaced;
         _session.Switched += () => _fitPending = true;

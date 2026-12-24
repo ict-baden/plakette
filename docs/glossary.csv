@@ -276,3 +276,4 @@ print file,Druckdatei,archivo de impresión,fichier d’impression,打印文件,
 dot size (DPL),Punktgröße (DPL),tamaño de punto (DPL),taille de point (DPL),点大小（DPL）,DPL-Befehl D; vergrößert Schriften und Barcodes (C18b)
 base reference point,Bezugspunkt,punto de referencia base,point de référence de base,基准参考点,SBPL <R>/<N>: verschiebt den Ursprung der Felder (C18b)
 saved data source,gespeicherte Datenquelle,origen de datos guardado,source de données enregistrée,已保存的数据源,"Seite Datenquellen: einmal angelegte Verbindung, auf die Etiketten verweisen (datenquellen.json)"
+labels of the file,Etiketten der Datei,etiquetas del archivo,étiquettes du fichier,文件中的标签,"Datei mit mehreren Etiketten, z. B. ein importiertes PDF; „Alle Etiketten der Datei“ auf der Seite Drucken"

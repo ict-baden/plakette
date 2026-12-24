@@ -97,6 +97,19 @@ internal sealed partial class DesignerSession
         }
     }
 
+    /// <summary>
+    /// Das Etikett der Datei, das der Designer im aktiven Reiter zeigt bzw. beim nächsten Mal zeigt (die Seite kann gerade
+    /// verborgen sein und einen Wechsel des Reiters oder der Datei noch nicht kennen).
+    /// </summary>
+    internal int ShownLabelIndex
+    {
+        get
+        {
+            if (!ReferenceEquals(_tab, _state.ActiveTab)) return _tabStates.TryGetValue(_state.ActiveTab, out var saved) ? Math.Max(0, saved.LabelIndex) : 0;
+            return ReferenceEquals(_document, _state.Document) ? LabelIndex : 0;
+        }
+    }
+
     // ================= Zusammengesetzte Schritte =================
 
     /// <summary>

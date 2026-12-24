@@ -1042,6 +1042,9 @@ Nur drucken, wenn Sie der Herkunft der Datei vertrauen. Drucken?</value>
   <data name="Job_All_PdfPrinter" xml:space="preserve">
     <value>„{0}“ schreibt ein PDF, und jedes Etikett würde das vorige ersetzen. Wählen Sie ein einzelnes Etikett oder „Als PDF speichern …“ (vollständige Ansicht), das alle Etiketten in eine Datei schreibt.</value>
   </data>
+  <data name="Job_All_UseSavePdf" xml:space="preserve">
+    <value>„Als PDF speichern …“ schreibt alle Etiketten der Datei in ein PDF.</value>
+  </data>
   <data name="Job_All_Database" xml:space="preserve">
     <value>liest Datensätze aus einer Datenbank und lässt sich nur einzeln drucken. Wählen Sie oben dieses Etikett.</value>
   </data>

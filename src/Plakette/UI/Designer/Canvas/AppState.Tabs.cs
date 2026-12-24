@@ -26,7 +26,18 @@ internal sealed class DocumentTab
 
     /// <summary>Kennung für die Wiederherstellungsdatei des Reiters.</summary>
     internal string RecoveryKey { get; set; } = Guid.NewGuid().ToString("N");
+
+    /// <summary>Welche Etiketten der Datei die Seite Drucken druckt; null = noch nicht gewählt (das im Designer gezeigte).</summary>
+    internal PrintLabelChoice? PrintChoice { get; set; }
 }
+
+/// <summary>Die Wahl auf der Seite Drucken bei einer Datei mit mehreren Etiketten.</summary>
+/// <param name="All">Alle Etiketten der Datei.</param>
+/// <param name="Index">Sonst: welches (0-basiert).</param>
+/// <param name="ShownThen">
+/// Das Etikett, das der Designer bei der Wahl zeigte: Bearbeitet man danach ein anderes, gilt wieder das gezeigte.
+/// </param>
+internal sealed record PrintLabelChoice(bool All, int Index = 0, int ShownThen = 0);
 
 /// <summary>Mehrere offene Dateien in Reitern (B3, IC-337/IC-388) und die Ansichtsoptionen des Designers.</summary>
 internal sealed partial class AppState
@@ -85,6 +96,16 @@ internal sealed partial class AppState
         tab.Path = DocumentPath;
         tab.IsDirty = IsDirty;
     }
+
+    /// <summary>Ein anderes Etikett im aktiven Reiter (neu, geöffnet, importiert): Die Wahl auf der Seite Drucken beginnt neu.</summary>
+    private void CountNewLabel(PrintLabelChoice? choice = null)
+    {
+        LabelGeneration++;
+        if (choice is not null || _activeTab is not null) ActiveTab.PrintChoice = choice;
+    }
+
+    /// <summary>Das Etikett der Datei, das der Designer im aktiven Reiter zeigt (setzt die Seite Designer); null = Designer noch nie gezeigt.</summary>
+    internal Func<int>? DesignerLabel { get; set; }
 
     private void Activate(DocumentTab tab)
     {

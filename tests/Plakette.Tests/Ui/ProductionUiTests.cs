@@ -184,6 +184,44 @@ public sealed class ProductionUiTests : IDisposable
     }
 
     [Fact]
+    public void Freigegebene_Datei_druckt_jedes_ihrer_Etiketten_einzeln_und_zusammen()
+    {
+        var monitor = Monitor(new ProductionSettings { ApprovalLock = true });
+        var path = _temp.File("drei.plakette");
+        LabelFile.Save(LabelValidator.Normalize(Printing.AllLabelsTests.Three()), path);
+        monitor.Approve(path, LabelFile.Load(path), "anna", "geprüft");
+        UiSession.Run(async () =>
+        {
+            using var state = AppState.OpenDemo(strict: false);
+            var target = _temp.File("aus.zpl");
+            state.UpdateSettings(s => s with { Printers = [new PrinterDefinition("d", "Ablage", PrinterKind.File, target)], DefaultPrinterId = "d" });
+            Assert.True(state.OpenFile(path));
+            var window = Show(state, "drucken");
+            try
+            {
+                var print = (PrintPage)window.PageFor("drucken");
+                foreach (var (label, expected) in new[] { ((int?)1, new[] { "Seite 2" }), (null, ["Seite 1", "Seite 2", "Seite 3"]) })
+                {
+                    print.ChooseLabel(label);
+                    Dispatcher.UIThread.RunJobs();
+                    await print.PrintAsync();
+                    Assert.Equal(expected, Printing.AllLabelsTests.Pages(File.ReadAllText(target)));
+                }
+
+                // Geändert und nicht wieder freigegeben: gesperrt
+                File.Delete(target);
+                state.Document.Labels[1].MainPage.Items[0].X = 5;
+                await print.PrintAsync();
+                Assert.False(File.Exists(target));
+            }
+            finally
+            {
+                window.CloseDiscarding();
+            }
+        });
+    }
+
+    [Fact]
     public void Nur_lesen_zeigt_den_Hinweis_auf_der_Seite_Drucken()
     {
         Monitor(new ProductionSettings { ReadOnly = true });

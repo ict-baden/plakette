@@ -16,12 +16,15 @@ internal static class PrintChecks
     /// <summary>Rückfrage vor großen Aufträgen (Tests: feste Antwort); Standard: Dialog über <paramref name="owner"/>.</summary>
     internal static Func<Visual, string, Task<bool>>? Confirm { get; set; }
 
-    /// <summary>Darf <paramref name="job"/> an <paramref name="printer"/> gehen? false mit Meldung bzw. nach „Nein“.</summary>
-    public static async Task<bool> AllowAsync(Visual owner, AppState state, PrinterDefinition printer, PrintJob job)
+    /// <summary>
+    /// Dürfen <paramref name="jobs"/> (ein Auftrag bzw. einer je Etikett der Datei) an <paramref name="printer"/> gehen? false mit
+    /// Meldung bzw. nach „Nein“. Für die Rückfrage zählen alle zusammen.
+    /// </summary>
+    public static async Task<bool> AllowAsync(Visual owner, AppState state, PrinterDefinition printer, IReadOnlyList<PrintJob> jobs)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(printer);
-        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(jobs);
         var settings = state.Settings;
         string? feature = printer.Kind switch
         {
@@ -34,14 +37,14 @@ internal static class PrintChecks
             state.Report(NoticeKind.Error, string.Format(CultureInfo.CurrentCulture, OptionsStrings.Options_Feature_DisabledInsert, FeatureSwitches.DisplayName(feature)));
             return false;
         }
-        if (FeatureSwitches.UsedDisabled(job.Document, settings) is { Count: > 0 } used)
+        if (jobs.SelectMany(j => FeatureSwitches.UsedDisabled(j.Document, settings)).Distinct().ToList() is { Count: > 0 } used)
         {
             state.Report(NoticeKind.Error, string.Format(CultureInfo.CurrentCulture, OptionsStrings.Options_Feature_DisabledInsert,
                 string.Join(", ", used.Select(FeatureSwitches.DisplayName))));
             return false;
         }
 
-        long total = (long)job.Quantity * job.Copies;
+        long total = jobs.Sum(j => (long)j.Quantity * j.Copies);
         if (settings.ConfirmPrintAbove <= 0 || total <= settings.ConfirmPrintAbove) return true;
         var question = string.Format(CultureInfo.CurrentCulture, OptionsStrings.Options_Print_ConfirmLarge, total, printer.Name);
         var confirm = Confirm ?? ((visual, text) => Dialogs.ConfirmAsync(visual, OptionsStrings.Options_Print_ConfirmLargeTitle, text));

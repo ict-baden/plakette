@@ -557,15 +557,15 @@ public sealed class OptionsUiTests : IDisposable
             PrintChecks.Confirm = (_, text) => { asked.Add(text); return Task.FromResult(false); };
             try
             {
-                Assert.False(await PrintChecks.AllowAsync(window, state, printer, job));
+                Assert.False(await PrintChecks.AllowAsync(window, state, printer, [job]));
                 Assert.Contains("1200", Assert.Single(asked), StringComparison.Ordinal);
 
                 state.UpdateSettings(s => s with { ConfirmPrintAbove = 0 });
-                Assert.True(await PrintChecks.AllowAsync(window, state, printer, job));
+                Assert.True(await PrintChecks.AllowAsync(window, state, printer, [job]));
                 Assert.Single(asked);
 
                 state.UpdateSettings(s => s with { DisabledFeatures = [Core.Settings.Policies.FeatureSwitches.PrintToFile] });
-                Assert.False(await PrintChecks.AllowAsync(window, state, printer, job));
+                Assert.False(await PrintChecks.AllowAsync(window, state, printer, [job]));
                 Assert.Single(asked);
             }
             finally

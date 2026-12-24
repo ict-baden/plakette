@@ -57,6 +57,13 @@ internal sealed class InputCard
     /// <summary>Name der Variablen.</summary>
     public string Name => Variable.Name;
 
+    /// <summary>Bei „Alle Etiketten“: die Etiketten der Datei (0-basiert), die nach diesem Wert fragen.</summary>
+    public HashSet<int> Labels { get; } = [];
+
+    /// <summary>Nennt unter dem Titel die Etiketten, für die der Wert gilt (nur, wenn nicht alle danach fragen).</summary>
+    public void ShowScope(string text) =>
+        _text.Children.Insert(1, new TextBlock { Text = text, Classes = { "caption" }, Margin = new(0, 2, 0, 0), TextWrapping = TextWrapping.Wrap });
+
     /// <summary>Titel der Karte (Frage bzw. „Startwert von …“).</summary>
     public string Header { get; }
 

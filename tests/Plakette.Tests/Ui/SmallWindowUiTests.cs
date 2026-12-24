@@ -19,7 +19,7 @@ namespace Plakette.Tests.Ui;
 /// </summary>
 public sealed class SmallWindowUiTests
 {
-    private static void WithWindow(string language, double width, double height, Action<AppState, MainWindow> test)
+    internal static void WithWindow(string language, double width, double height, Action<AppState, MainWindow> test)
     {
         UiSession.Run(() =>
         {
@@ -57,7 +57,30 @@ public sealed class SmallWindowUiTests
         return probe.DesiredSize.Width;
     }
 
-    private static void Show(MainWindow window, string slug)
+    /// <summary>Was auf <paramref name="page"/> rechts abgeschnitten ist (leer = nichts).</summary>
+    internal static List<string> CutOff(Window window, Control page)
+    {
+        var cut = new List<string>();
+        foreach (var control in page.GetVisualDescendants().OfType<Control>())
+        {
+            if (control is not (Button or TextBlock or TextBox or ComboBox) || !control.IsEffectivelyVisible || control.Bounds.Width <= 0) continue;
+            // Teile von Bildlaufleisten und Schiebereglern liegen absichtlich unter dem Rand
+            if (control.FindAncestorOfType<Track>() is not null || control.FindAncestorOfType<ScrollBar>() is not null) continue;
+            if (control.TranslatePoint(default, window) is not { } at || at.X < -1000) continue;
+            // Rechter Rand: das Fenster bzw. das nächste Element, das seinen Inhalt abschneidet
+            double right = window.Bounds.Width;
+            foreach (var ancestor in control.GetVisualAncestors().OfType<Control>())
+                if (ancestor.ClipToBounds && ancestor.TranslatePoint(default, window) is { } a)
+                    right = Math.Min(right, a.X + ancestor.Bounds.Width);
+            // Ein gestreckter Text ist breiter als seine Zeichen – zählt, wie weit die Zeichen reichen
+            double width = control is TextBlock text ? Math.Min(text.Bounds.Width, NaturalWidth(text)) : control.Bounds.Width;
+            if (at.X + width > right + 0.5)
+                cut.Add($"{control.GetType().Name} {control.Name} „{(control as TextBlock)?.Text}“ ({at.X:0} + {control.Bounds.Width:0} > {right:0})");
+        }
+        return cut;
+    }
+
+    internal static void Show(MainWindow window, string slug)
     {
         window.ShowPage(slug);
         Dispatcher.UIThread.RunJobs();
@@ -141,24 +164,7 @@ public sealed class SmallWindowUiTests
             foreach (var slug in new[] { "designer", "drucken", "drucker", "formulare", "bibliothek", "start", "einstellungen", "verlauf" })
             {
                 Show(window, slug);
-                var page = window.PageFor(slug);
-                var cut = new List<string>();
-                foreach (var control in page.GetVisualDescendants().OfType<Control>())
-                {
-                    if (control is not (Button or TextBlock or TextBox or ComboBox) || !control.IsEffectivelyVisible || control.Bounds.Width <= 0) continue;
-                    // Teile von Bildlaufleisten und Schiebereglern liegen absichtlich unter dem Rand
-                    if (control.FindAncestorOfType<Track>() is not null || control.FindAncestorOfType<ScrollBar>() is not null) continue;
-                    if (control.TranslatePoint(default, window) is not { } at || at.X < -1000) continue;
-                    // Rechter Rand: das Fenster bzw. das nächste Element, das seinen Inhalt abschneidet
-                    double right = window.Bounds.Width;
-                    foreach (var ancestor in control.GetVisualAncestors().OfType<Control>())
-                        if (ancestor.ClipToBounds && ancestor.TranslatePoint(default, window) is { } a)
-                            right = Math.Min(right, a.X + ancestor.Bounds.Width);
-                    // Ein gestreckter Text ist breiter als seine Zeichen – zählt, wie weit die Zeichen reichen
-                    double width = control is TextBlock text ? Math.Min(text.Bounds.Width, NaturalWidth(text)) : control.Bounds.Width;
-                    if (at.X + width > right + 0.5)
-                        cut.Add($"{control.GetType().Name} {control.Name} „{(control as TextBlock)?.Text}“ ({at.X:0} + {control.Bounds.Width:0} > {right:0})");
-                }
+                var cut = CutOff(window, window.PageFor(slug));
                 Assert.True(cut.Count == 0, $"{slug}: abgeschnitten: {string.Join("; ", cut.Take(5))}");
             }
         });

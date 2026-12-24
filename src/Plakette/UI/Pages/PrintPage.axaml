@@ -10,6 +10,19 @@
             <!-- ========== Drucker, Menge, Kopien ========== -->
             <Border x:Name="OptionsCard" Classes="card" Padding="16,12,16,14">
                 <StackPanel>
+                    <!-- Datei mit mehreren Etiketten: alle oder eines (PrintPage.AllLabels.cs) -->
+                    <StackPanel x:Name="LabelField" IsVisible="False" Margin="0,0,0,12">
+                        <TextBlock Text="{x:Static l:JobStrings.Job_Page_Label}" Classes="caption" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="LabelBox" HorizontalAlignment="Stretch" SelectionChanged="Label_SelectionChanged"
+                                  AutomationProperties.Name="{x:Static l:JobStrings.Job_Page_Label}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock x:Name="PerLabelText" Text="{x:Static l:JobStrings.Job_All_PerLabel}" Classes="caption" Margin="0,6,0,0" IsVisible="False"/>
+                    </StackPanel>
                     <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto">
                         <TextBlock Text="{x:Static l:PrintStrings.Print_Page_Printer}" Classes="caption" Margin="0,0,0,4"/>
                         <TextBlock Grid.Column="1" Text="{x:Static l:PrintStrings.Print_Page_Quantity}" Classes="caption" Margin="16,0,0,4"/>

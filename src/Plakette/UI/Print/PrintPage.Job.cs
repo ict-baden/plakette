@@ -51,7 +51,6 @@ public partial class PrintPage
     private Control? _pagesField;
     private readonly NumericUpDown _setsBox = Number(1, JobSettings.MaxSets);
     private readonly NumericUpDown _skippedBox = Number(0, JobSettings.MaxSkipped, 0);
-    private readonly ComboBox _labelBox = new() { MinWidth = 200 };
     private readonly ComboBox _modeBox = new() { MinWidth = 180 };
     private readonly NumericUpDown _darknessBox = Number(0, Core.Format.LabelValidator.MaxDarkness, null);
     private readonly NumericUpDown _speedBox = Number(Core.Format.LabelValidator.MinSpeedIps, Core.Format.LabelValidator.MaxSpeedIps, null);
@@ -72,7 +71,7 @@ public partial class PrintPage
     private bool _testPrint;
     private bool _storing;
     private QuantityResult? _quantityResult;
-    private int _labelIndex;
+    private readonly TextBlock _singleOnly = new() { Text = JobStrings.Job_All_SingleOnly, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), IsVisible = false };
 
     private const int ZplWriterMaxQuantity = Core.Zpl.ZplWriter.MaxQuantity;
 
@@ -98,16 +97,6 @@ public partial class PrintPage
         _modeBox.ItemsSource = new[] { DesignerStrings.Designer_Props_PrinterDefault }.Concat(Designer.PropertyPanel.PrintModeChoices.Select(c => c.Label)).ToList();
         _modeBox.SelectedIndex = 0;
         _modeBox.SelectionChanged += (_, _) => RequestRefresh();
-        _labelBox.SelectionChanged += (_, _) =>
-        {
-            if (_labelBox.SelectedIndex >= 0 && _labelBox.SelectedIndex != _labelIndex)
-            {
-                _labelIndex = _labelBox.SelectedIndex;
-                _previewIndex = 0;
-                SyncDocument();
-                RequestRefresh();
-            }
-        };
         _toFileBox.Content = JobStrings.Job_Page_ToFile;
         _appendBox.Content = JobStrings.Job_Page_Append;
         _toFileBox.IsCheckedChanged += (_, _) => _appendBox.IsEnabled = _toFileBox.IsChecked == true;
@@ -135,7 +124,6 @@ public partial class PrintPage
         var more = new WrapPanel();
         more.Children.Add(Labeled(JobStrings.Job_Page_Sets, _setsBox));
         more.Children.Add(Labeled(JobStrings.Job_Page_Skipped, _skippedBox));
-        more.Children.Add(Labeled(JobStrings.Job_Page_Label, _labelBox));
         _moreExpander.Header = JobStrings.Job_Page_More;
         _moreExpander.Content = more;
         _moreExpander.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -184,12 +172,14 @@ public partial class PrintPage
         var panel = new StackPanel();
         panel.Children.Add(modes);
         panel.Children.Add(_quantityNote);
+        panel.Children.Add(_singleOnly);
         panel.Children.Add(_moreExpander);
         panel.Children.Add(_settingsExpander);
         panel.Children.Add(_storeExpander);
         JobHost.Content = panel;
         PreviewPartHost.Content = _partBox;
         _quantityNote.Classes.Add("caption");
+        _singleOnly.Classes.Add("caption");
         _statusText.Classes.Add("caption");
     }
 
@@ -253,21 +243,10 @@ public partial class PrintPage
     /// <summary>Die Bedienelemente des Auftrags (Tests).</summary>
     internal (NumericUpDown Pages, NumericUpDown Sets, NumericUpDown Skipped, ComboBox Label, ComboBox Mode, NumericUpDown Darkness, NumericUpDown Speed,
         CheckBox ToFile, CheckBox Append, ComboBox Storage, TextBox FormatName, CheckBox Recall, ComboBox Part, TextBlock Status, TextBlock QuantityNote) JobControls =>
-        (_pagesBox, _setsBox, _skippedBox, _labelBox, _modeBox, _darknessBox, _speedBox, _toFileBox, _appendBox, _storageBox, _formatNameBox, _recallBox, _partBox, _statusText, _quantityNote);
+        (_pagesBox, _setsBox, _skippedBox, LabelBox, _modeBox, _darknessBox, _speedBox, _toFileBox, _appendBox, _storageBox, _formatNameBox, _recallBox, _partBox, _statusText, _quantityNote);
 
     /// <summary>Die Menge der Etiketten nach Mengenart (Seiten, unbegrenzt) – so viele druckt der Auftrag.</summary>
     internal int EffectiveQuantity => _quantityResult?.Quantity ?? Quantity ?? 1;
-
-    /// <summary>Das Etikett der Datei, das gedruckt wird (B10: auswählbar, wenn die Datei mehrere hat).</summary>
-    internal LabelDocument SourceDocument
-    {
-        get
-        {
-            var document = State.Document;
-            int count = (document.Labels ?? []).Count(l => l is not null);
-            return count > 1 && _labelIndex > 0 && _labelIndex < count ? JobPreparation.ForLabel(document, _labelIndex) : document;
-        }
-    }
 
     /// <summary>Die Einstellungen nur für diesen Auftrag.</summary>
     private PrinterOverrides Overrides => new()
@@ -297,26 +276,30 @@ public partial class PrintPage
     /// <summary>Nach jedem Abgleich mit dem Etikett: Auswahl der Etiketten, Seitenteile, sichtbare Mengenarten, Name im Drucker.</summary>
     private void SyncJobControls(LabelDocument document)
     {
-        var labels = (State.Document.Labels ?? []).Where(l => l is not null).ToList();
-        var names = labels.Select((l, i) => string.IsNullOrWhiteSpace(l.Name) ? string.Format(CultureInfo.CurrentCulture, JobStrings.Job_Page_LabelNumber, i + 1) : l.Name).ToList();
-        if (_labelIndex >= names.Count) _labelIndex = 0;
-        if (_labelBox.ItemsSource is not List<string> current || !current.SequenceEqual(names))
+        SyncLabelBox();
+        bool all = AllLabels;
+        // „Alle Etiketten“: was nur für ein Etikett Sinn hat, gilt mit seiner Vorgabe und ist gesperrt
+        if (all)
         {
-            _labelBox.ItemsSource = names;
-            _labelBox.SelectedIndex = _labelIndex;
+            _labelsMode.IsChecked = true;
+            _setsBox.Value = 1;
+            _skippedBox.Value = 0;
+            _recallBox.IsChecked = false;
         }
-        _labelBox.IsEnabled = names.Count > 1;
+        _singleOnly.IsVisible = all;
+        _pagesMode.IsEnabled = _unlimitedMode.IsEnabled = _pagesBox.IsEnabled = _setsBox.IsEnabled = !all;
+        _testButton.IsEnabled = _recallBox.IsEnabled = _storageBox.IsEnabled = _formatNameBox.IsEnabled = !all;
 
         var geometry = JobGeometry.For(document.Setup);
         _pagesMode.IsVisible = _pagesBox.IsVisible = geometry.CellsPerPage > 1 || geometry.Sheet;
         if (_pagesField is not null) _pagesField.IsVisible = _pagesBox.IsVisible;
-        _skippedBox.IsEnabled = geometry.CellsPerPage > 1 || geometry.Sheet;
+        _skippedBox.IsEnabled = !all && (geometry.CellsPerPage > 1 || geometry.Sheet);
 
         var label = document.PrimaryLabel;
         var parts = new List<(string, PreviewPart)> { (JobStrings.Job_Page_PartFront, PreviewPart.Front) };
-        if (label.FindPage(PageRole.Body, PageSide.Back) is { } back && back.Items.Count > 0) parts.Add((JobStrings.Job_Page_PartBack, PreviewPart.Back));
-        if (label.FindPage(PageRole.Header, PageSide.Front) is { } header && header.Items.Count > 0) parts.Add((JobStrings.Job_Page_PartHeader, PreviewPart.Header));
-        if (label.FindPage(PageRole.Footer, PageSide.Front) is { } footer && footer.Items.Count > 0) parts.Add((JobStrings.Job_Page_PartFooter, PreviewPart.Footer));
+        if (!all && label.FindPage(PageRole.Body, PageSide.Back) is { } back && back.Items.Count > 0) parts.Add((JobStrings.Job_Page_PartBack, PreviewPart.Back));
+        if (!all && label.FindPage(PageRole.Header, PageSide.Front) is { } header && header.Items.Count > 0) parts.Add((JobStrings.Job_Page_PartHeader, PreviewPart.Header));
+        if (!all && label.FindPage(PageRole.Footer, PageSide.Front) is { } footer && footer.Items.Count > 0) parts.Add((JobStrings.Job_Page_PartFooter, PreviewPart.Footer));
         var partNames = parts.Select(p => p.Item1).ToList();
         if (_partBox.ItemsSource is not List<string> shown || !shown.SequenceEqual(partNames))
         {
@@ -334,7 +317,7 @@ public partial class PrintPage
         if (string.IsNullOrEmpty(_formatNameBox.Text)) _formatNameBox.PlaceholderText = Core.Zpl.ZplWriter.SuggestFormatName(label.Name);
         // Ein Etikett für das Speichern im Drucker öffnet den Bereich Store (Store-Formular)
         if (label.UseStoreForm) _storeExpander.IsExpanded = true;
-        _storeButton.IsEnabled = FeatureSwitches.StoreAllowed(State.Settings) && !IsBusy;
+        _storeButton.IsEnabled = FeatureSwitches.StoreAllowed(State.Settings) && !IsBusy && !all;
     }
 
     private List<PreviewPart> _parts = [PreviewPart.Front];
@@ -409,7 +392,7 @@ public partial class PrintPage
         {
             for (int cell = 0; cell < geometry.CellsPerPage; cell++)
             {
-                long slot = (long)PreviewIndex * geometry.CellsPerPage + cell - skipped;
+                long slot = (long)LabelPreviewIndex * geometry.CellsPerPage + cell - skipped;
                 var (column, row) = geometry.Place(cell);
                 var (x, y) = geometry.PreviewOrigin(column, row);
                 var rect = SKRect.Create((float)x * dotsPerMm, (float)y * dotsPerMm, (float)setup.WidthMm * dotsPerMm, (float)setup.HeightMm * dotsPerMm);
@@ -522,7 +505,7 @@ public partial class PrintPage
     /// <summary>Testdruck (UI-101, DR-014): ein Etikett mit den Anfangswerten, Pflichtangaben nicht geprüft.</summary>
     internal async Task TestPrintAsync()
     {
-        if (IsBusy) return;
+        if (IsBusy || AllLabels) return;
         _testPrint = true;
         try
         {
@@ -538,7 +521,7 @@ public partial class PrintPage
     /// <summary>Speichert das Etikett im Drucker (Store, DR-226 ff.); nur, wenn die Richtlinie es erlaubt.</summary>
     internal async Task StoreAsync()
     {
-        if (IsBusy) return;
+        if (IsBusy || AllLabels) return;
         if (!FeatureSwitches.StoreAllowed(State.Settings))
         {
             State.Report(NoticeKind.Error, JobStrings.Job_Page_StoreNotAllowed);
@@ -619,5 +602,5 @@ public partial class PrintPage
     private bool PrintsToFile => _toFileBox.IsChecked == true;
 
     /// <summary>Ist der gewählte Drucker an das Etikett gebunden? Dann wählt die Seite ihn vor (OB-087, UI-429).</summary>
-    private PrinterDefinition? BoundPrinter => PrinterBindings.Find(SourceDocument.Setup, State.Settings.Printers, State.Settings.DefaultPrinterId);
+    private PrinterDefinition? BoundPrinter => PrinterBindings.Find((AllLabels ? State.Document : SourceDocument).Setup, State.Settings.Printers, State.Settings.DefaultPrinterId);
 }

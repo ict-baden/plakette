@@ -442,7 +442,7 @@ public sealed class CatalogUiTests
                     Assert.True(list.Fix(list.Issues.First(i => i.CanFix)));
                     return Task.FromResult(false);
                 };
-                Assert.False(await PrintCheck.AllowAsync(window, state, null, new Core.Data.FixedClock(DateTimeOffset.Now), new Dictionary<string, string>()));
+                Assert.False(await PrintCheck.AllowAsync(window, state, [new PrintCheckTarget(() => state.Document, 0, null, null, new Dictionary<string, string>())], new Core.Data.FixedClock(DateTimeOffset.Now)));
                 Assert.NotNull(shown);
                 // Behoben im Designer: ein Schritt für Rückgängig
                 Assert.Equal(1.5, ((TextItem)state.Document.Items[0]).FontHeightMm);
@@ -450,10 +450,10 @@ public sealed class CatalogUiTests
                 Assert.Empty(shown!.Issues);
                 // Nichts mehr zu melden: ohne Frage
                 PrintCheck.Confirm = (_, _) => throw new InvalidOperationException();
-                Assert.True(await PrintCheck.AllowAsync(window, state, null, new Core.Data.FixedClock(DateTimeOffset.Now), new Dictionary<string, string>()));
+                Assert.True(await PrintCheck.AllowAsync(window, state, [new PrintCheckTarget(() => state.Document, 0, null, null, new Dictionary<string, string>())], new Core.Data.FixedClock(DateTimeOffset.Now)));
                 page.Session.Undo();
                 state.UpdateSettings(s => s with { CheckBeforePrint = false });
-                Assert.True(await PrintCheck.AllowAsync(window, state, null, new Core.Data.FixedClock(DateTimeOffset.Now), new Dictionary<string, string>()));
+                Assert.True(await PrintCheck.AllowAsync(window, state, [new PrintCheckTarget(() => state.Document, 0, null, null, new Dictionary<string, string>())], new Core.Data.FixedClock(DateTimeOffset.Now)));
             }
             finally
             {

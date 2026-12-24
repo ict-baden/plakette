@@ -88,7 +88,9 @@ internal sealed partial class AppState
         Document = result.Document;
         DocumentPath = null;
         IsDirty = true;
-        LabelGeneration++;
+        // Mehrere Seiten (PDF, TIFF): Die Seite Drucken druckt zuerst alle, bis der Benutzer selbst wählt
+        bool pages = result.Document.Labels.Count > 1 && string.Equals(result.Report.ImporterId, Core.Import.Raster.ImageFileImporter.ImporterId, StringComparison.OrdinalIgnoreCase);
+        CountNewLabel(pages ? new PrintLabelChoice(All: true) : null);
         if (!temporary && Path.GetDirectoryName(full) is { } folder)
             UpdateSettings(s => s with { RecentFolders = SettingsStore.WithRecentFolder(s.RecentFolders, folder) });
         DocumentChanged?.Invoke();

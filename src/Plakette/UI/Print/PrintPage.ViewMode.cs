@@ -26,20 +26,11 @@ public partial class PrintPage
     }
 
     /// <summary>
-    /// Kopien, Mengenart, Sätze, Überspringen, Etikett der Datei, Druckereinstellungen und „In Datei“/„Abrufen“ auf ihre
-    /// Vorgaben. Das Etikett: die Auswahl fehlt in der einfachen Ansicht, gedruckt wird das erste (der Designer weist bei
-    /// mehreren Etiketten auf die vollständige Ansicht hin).
+    /// Kopien, Mengenart, Sätze, Überspringen, Druckereinstellungen und „In Datei“/„Abrufen“ auf ihre Vorgaben. Welche Etiketten
+    /// der Datei gedruckt werden, wählt man in beiden Ansichten; das bleibt.
     /// </summary>
     private void ResetHiddenJobOptions()
     {
-        if (_labelBox.ItemCount > 0) _labelBox.SelectedIndex = 0;
-        if (_labelIndex != 0)
-        {
-            _labelIndex = 0;
-            _previewIndex = 0;
-            SyncDocument();
-            RequestRefresh();
-        }
         CopiesBox.Value = 1;
         _labelsMode.IsChecked = true;
         _setsBox.Value = 1;

@@ -224,7 +224,8 @@ public sealed class B10PrintUiTests
             await page.Running;
             Assert.Contains("Hinten", File.ReadAllText(output, Encoding.UTF8), StringComparison.Ordinal);
 
-            page.JobControls.Label.SelectedIndex = 1;
+            // Zuerst „Alle Etiketten“, darunter die einzelnen
+            page.JobControls.Label.SelectedIndex = 2;
             Dispatcher.UIThread.RunJobs();
             page.RefreshNow();
             Assert.Empty(page.Cards);

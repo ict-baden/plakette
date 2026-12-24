@@ -137,9 +137,17 @@ public sealed class LabelSequence
         Chain.Advance(item.Data);
     }
 
+    /// <summary>Übernimmt den Auftrag des Etiketts <paramref name="index"/> mit dem Nachweis der beantworteten Rückfragen.</summary>
+    public void Approve(int index, PrintJob job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        _items[index] = _items[index] with { Job = job };
+    }
+
     /// <summary>
     /// Prüft vor dem Senden jedes Etikett so, wie es <paramref name="printer"/> bekäme: Die Daten entstehen einmal zur Probe, gesendet
-    /// wird nichts. Leer = alle in Ordnung.
+    /// wird nichts. Leer = alle in Ordnung. Den Inhalt der Objekte prüft Raster nicht (ein falscher Barcode fehlte auf dem Bild) –
+    /// das macht der Aufrufer wie bei einem einzelnen Etikett.
     /// </summary>
     /// <param name="printer">Der Drucker (<see cref="CheckedPrinter"/>); null = Druck in Datei.</param>
     /// <param name="checking">Meldet die Stelle des Etiketts, das gerade geprüft wird; null = nichts.</param>
@@ -162,8 +170,10 @@ public sealed class LabelSequence
         try
         {
             if (PrinterLanguages.Conflict(item.Job.Document, printer) is { } conflict) return [new DataError(null, null, conflict)];
-            PrinterLanguages.ConvertJobBytes(item.Job, item.Data.Engine, ZplWriter.MaxJobBytes, ct, PrinterLanguages.Resolve(item.Job.Document, printer),
-                printer is null ? null : PrinterProfiles.For(printer));
+            var language = PrinterLanguages.Resolve(item.Job.Document, printer);
+            // Raster: Menge, Einrichtung und Daten; die Seiten entstehen erst beim Druck
+            if (!PrinterLanguages.IsRaw(language)) Languages.Raster.RasterPrinting.Prepare(item.Job, item.Data.Engine, PrintStrings.Print_Service_JobName, ct);
+            else PrinterLanguages.WriteJobBytes(item.Job, item.Data.Engine, language, ZplWriter.MaxJobBytes, ct, null, printer is null ? null : PrinterProfiles.For(printer));
             return [];
         }
         catch (ZplException ex)

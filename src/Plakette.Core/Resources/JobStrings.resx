@@ -1042,6 +1042,9 @@ Only print if you trust the source of the file. Print?</value>
   <data name="Job_All_PdfPrinter" xml:space="preserve">
     <value>“{0}” writes a PDF, and every label would replace the one before. Choose a single label or use “Save as PDF …” (full view), which puts all labels into one file.</value>
   </data>
+  <data name="Job_All_UseSavePdf" xml:space="preserve">
+    <value>“Save as PDF …” puts all labels of the file into one PDF.</value>
+  </data>
   <data name="Job_All_Database" xml:space="preserve">
     <value>reads records from a database and prints only on its own. Choose this label above.</value>
   </data>

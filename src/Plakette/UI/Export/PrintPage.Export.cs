@@ -46,7 +46,8 @@ public partial class PrintPage
     internal Task SavePdfToAsync(string path, ExportRequest? request = null)
     {
         if (IsBusy) return Running;
-        return Running = SavePdfCoreAsync(path, request ?? new ExportRequest(ExportFiles.Find("pdf")!, null, new Dictionary<string, string>()));
+        request ??= new ExportRequest(ExportFiles.Find("pdf")!, null, new Dictionary<string, string>());
+        return Running = AllLabels ? SavePdfAllCoreAsync(path, request) : SavePdfCoreAsync(path, request);
     }
 
     private async Task SavePdfCoreAsync(string path, ExportRequest request)
@@ -122,17 +123,16 @@ public partial class PrintPage
         var unused = new List<string>();
         foreach (var (name, value) in set.Values)
         {
-            var card = _cards.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
-            if (card?.TextBox is { } box)
+            // Bei „Alle Etiketten“ kann es mehrere Karten mit demselben Namen geben: Der Wert gilt für jede
+            bool used = false;
+            foreach (var card in _cards.Where(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
-                box.Text = value;
-                applied++;
+                if (card.TextBox is { } box) box.Text = value;
+                else if (card.StartBox is { } start && long.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long n)) start.Value = n;
+                else continue;
+                used = true;
             }
-            else if (card?.StartBox is { } start && long.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long n))
-            {
-                start.Value = n;
-                applied++;
-            }
+            if (used) applied++;
             else if (!unused.Contains(name, StringComparer.OrdinalIgnoreCase)) unused.Add(name);
         }
         RefreshNow();

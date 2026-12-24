@@ -166,6 +166,7 @@ public partial class PrintPage : UserControl, IPage
         }
         // Das Etikett kann sich geändert haben, während die Seite verborgen war
         _objectCheck.Clear();
+        ChooseLabels();
         UpdatePrinters();
         SyncDocument();
         RefreshNow();
@@ -255,72 +256,97 @@ public partial class PrintPage : UserControl, IPage
     /// </summary>
     private void SyncDocument()
     {
-        // B10: das gewählte Etikett der Datei
-        var document = SourceDocument;
+        // B10: das gewählte Etikett der Datei bzw. alle (PrintPage.AllLabels.cs)
+        ChooseLabels();
         int generation = State.LabelGeneration;
         bool sameLabel = generation == _cardsGeneration;
-        var signature = _labelIndex + "\u001D" + Signature(document);
         if (!sameLabel) _previewIndex = 0;
+        var labels = JobLabels;
+        var document = SourceDocument;
+        var signature = (AllLabels ? -1 : _labelIndex) + "\u001D" + string.Join("\u001D", labels.Select(Signature));
         if (!sameLabel || signature != _signature)
         {
             // Nur, was jemand geändert hat, bleibt; sonst gilt der (vielleicht geänderte) Standardwert
             var texts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var starts = new Dictionary<string, long?>(StringComparer.OrdinalIgnoreCase);
+            var key = CardKeys();
             foreach (var card in _cards.Where(_ => sameLabel))
             {
+                string name = key(card.Name);
                 if (!card.IsModified) continue;
-                if (card.TextBox is { } box) texts[card.Name] = box.Text ?? "";
-                else starts[card.Name] = card.Start;
+                if (card.TextBox is { } box) texts[name] = box.Text ?? "";
+                else starts[name] = card.Start;
             }
-            BuildCards(document, texts, starts);
+            BuildCards(labels, texts, starts);
             _signature = signature;
         }
         _cardsGeneration = generation;
-        _records.Sync(document, generation, Clock);
+        // Etiketten mit Datenbank druckt „Alle“ nicht mit (RefreshAllLabels): keine Auswahl der Datensätze
+        _records.Sync(AllLabels ? new LabelDocument() : document, generation, Clock);
         SyncJobControls(document);
     }
 
-    private void BuildCards(LabelDocument document, Dictionary<string, string> texts, Dictionary<string, long?> starts)
+    /// <summary>
+    /// Die Karten der abgefragten Variablen. Bei „Alle Etiketten“ bekommt dieselbe Variable in mehreren Etiketten eine Karte; eine
+    /// andere mit demselben Namen (anderer Standardwert, andere Regeln) hat ihre eigene und nennt ihr Etikett.
+    /// </summary>
+    private void BuildCards(IReadOnlyList<LabelDocument> labels, Dictionary<string, string> texts, Dictionary<string, long?> starts)
     {
         _cards.Clear();
         InputPanel.Children.Clear();
-        // Abfragereihenfolge, nur abgefragte Variablen, gemerkte Werte als Vorbelegung (B8); bei doppelten Namen die erste
-        var remembered = DataJob.PreviewContext(document, DataOptions()).Remembered;
-        foreach (var variable in LabelDataEngine.PromptedVariables(document))
+        var key = CardKeys();
+        for (int index = 0; index < labels.Count; index++)
         {
-            InputCard? card = variable switch
+            var document = labels[index];
+            // Abfragereihenfolge, nur abgefragte Variablen, gemerkte Werte als Vorbelegung (B8); bei doppelten Namen die erste
+            var remembered = DataJob.PreviewContext(document, DataOptions()).Remembered;
+            foreach (var variable in LabelDataEngine.PromptedVariables(document))
             {
-                PromptVariable prompt => InputCard.ForPrompt(prompt, texts.GetValueOrDefault(prompt.Name) ?? LabelDataEngine.InitialValue(prompt, remembered), RequestRefresh),
-                CounterVariable { PromptForStart: true, Mode: not CounterMode.Numeric } counter =>
-                    InputCard.ForTextCounter(counter, texts.GetValueOrDefault(counter.Name), RequestRefresh),
-                CounterVariable { PromptForStart: true } counter =>
-                    InputCard.ForCounter(counter, starts.TryGetValue(counter.Name, out var start) ? start : null, RequestRefresh, ReportReverted),
-                _ => null,
-            };
-            if (card is null) continue;
-            // B17: Wert von einem seriellen Gerät (Waage, Scanner)
-            if (variable is PromptVariable { SerialInput: not null } serial) Devices.SerialInputUi.Attach(card, serial, State);
-            _cards.Add(card);
-            InputPanel.Children.Add(card.Card);
+                if (_cards.FirstOrDefault(c => Signature(c.Variable) == Signature(variable)) is { } shared)
+                {
+                    shared.Labels.Add(index);
+                    continue;
+                }
+                string name = variable is PromptVariable or CounterVariable { PromptForStart: true } ? key(variable.Name) : variable.Name;
+                InputCard? card = variable switch
+                {
+                    PromptVariable prompt => InputCard.ForPrompt(prompt, texts.GetValueOrDefault(name) ?? LabelDataEngine.InitialValue(prompt, remembered), RequestRefresh),
+                    CounterVariable { PromptForStart: true, Mode: not CounterMode.Numeric } counter =>
+                        InputCard.ForTextCounter(counter, texts.GetValueOrDefault(name), RequestRefresh),
+                    CounterVariable { PromptForStart: true } counter =>
+                        InputCard.ForCounter(counter, starts.TryGetValue(name, out var start) ? start : null, RequestRefresh, ReportReverted),
+                    _ => null,
+                };
+                if (card is null) continue;
+                card.Labels.Add(index);
+                // B17: Wert von einem seriellen Gerät (Waage, Scanner)
+                if (variable is PromptVariable { SerialInput: not null } serial) Devices.SerialInputUi.Attach(card, serial, State);
+                _cards.Add(card);
+                InputPanel.Children.Add(card.Card);
+            }
         }
+        if (labels.Count > 1)
+            foreach (var card in _cards.Where(c => c.Labels.Count < labels.Count)) card.ShowScope(Scope(labels, card));
         NoInputsText.IsVisible = _cards.Count == 0;
     }
 
     /// <summary>Was die Karten bestimmt: Art, Name und Einstellungen der abgefragten Variablen.</summary>
-    private static string Signature(LabelDocument document) => string.Join("\u001F", document.Variables.Select(v => v switch
+    private static string Signature(LabelDocument document) => string.Join("\u001F", document.Variables.Select(Signature));
+
+    private static string Signature(Variable variable) => variable switch
     {
         PromptVariable p => $"P|{p.Name}|{p.Prompt}|{p.Description}|{p.DefaultValue}|{p.Required}|{p.MaxLength}|{p.Allowed}|{p.AskAtPrint}|{p.PromptOrder}|{p.DataType}|{p.InputFormat}|{string.Join("\u001E", p.Choices)}|{p.ChoicesOnly}|{p.Multiline is not null}|{p.Prefix}|{p.Suffix}|{p.Enabled}|{p.ValueFrom}",
         CounterVariable { PromptForStart: true } c => $"C|{c.Name}|{c.Start}|{c.Step}|{c.RepeatEach}|{c.Description}|{c.Mode}|{c.StartText}",
         _ => "",
-    }));
+    };
 
     /// <summary>Die Eingaben (Name → Text); ein geleertes Feld zählt als leere Eingabe.</summary>
-    private Dictionary<string, string> PromptValues() =>
-        _cards.Where(c => c.TextBox is not null).ToDictionary(c => c.Name, c => c.TextBox!.Text ?? "", StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> PromptValues(int? label = null) =>
+        CardsOf(label).Where(c => c.TextBox is not null).ToDictionary(c => c.Name, c => c.TextBox!.Text ?? "", StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Die abgefragten Startwerte (nur gültige).</summary>
-    private Dictionary<string, long> CounterStarts() =>
-        _cards.Where(c => c.Start is not null).ToDictionary(c => c.Name, c => c.Start!.Value, StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, long> CounterStarts(int? label = null) =>
+        CardsOf(label).Where(c => c.Start is not null).ToDictionary(c => c.Name, c => c.Start!.Value, StringComparer.OrdinalIgnoreCase);
 
     // ================= Menge, Kopien =================
 
@@ -361,6 +387,11 @@ public partial class PrintPage : UserControl, IPage
     /// </summary>
     internal void RefreshNow()
     {
+        if (AllLabels)
+        {
+            RefreshAllLabels();
+            return;
+        }
         var document = SourceDocument;
         _previewTime = Clock.Now;
         // B9: Datenbanken bestimmen die Menge (Datensätze × Etiketten je Datensatz); solange sie laden, wird nicht gedruckt
@@ -370,11 +401,7 @@ public partial class PrintPage : UserControl, IPage
         QuantityBox.IsEnabled = !driven;
         if (driven && (int?)QuantityBox.Value != databases!.LabelCount) QuantityBox.Value = databases.LabelCount;
         int? quantity = Quantity, copies = Copies;
-        var amountErrors = new List<string>();
-        if (quantity is null) amountErrors.Add(Format(PrintStrings.Print_Page_QuantityInvalid, ZplWriter.MaxQuantity));
-        if (copies is null) amountErrors.Add(Format(PrintStrings.Print_Page_CopiesInvalid, ZplWriter.MaxCopies));
-        AmountError.Text = string.Join("\n", amountErrors);
-        AmountError.IsVisible = amountErrors.Count > 0;
+        bool amountErrors = ShowAmountErrors();
 
         // B10: Menge nach Mengenart (Seiten, unbegrenzt) und Zählergrenzen
         int count = ResolveQuantity(document, quantity ?? 1, copies ?? 1, databases, DataJob.PreviewContext(document, DataOptions()) with { Databases = databases });
@@ -390,26 +417,45 @@ public partial class PrintPage : UserControl, IPage
         _previewIndex = Math.Clamp(_previewIndex, 0, PreviewCount - 1);
         PreviewValues = engine.Resolve(pages is null ? _previewIndex : 0);
 
-        // Fehler der Einrichtung und aller Objekte des gezeigten Etiketts (Barcode-Inhalt, Lage …), außer bei Objekten
-        // mit Datenfehler (der steht schon da)
-        var objectErrors = _objectCheck.Check(document, PreviewValues)
-            .Where(e => e.ItemId is null || !dataErrors.Any(d => d.ItemId == e.ItemId)).ToList();
-        // Spezifikation 0.3 §7 C4: was Brother QL-Raster ablehnen würde (Format, Schwarzes im Rand), steht vor dem Druck da;
-        // §7 C14: ebenso für Brother P-touch-Raster (Band, Länge, Schwarzes im Rand)
-        IReadOnlyList<DataError> languageErrors = dataErrors.Count == 0 && objectErrors.Count == 0 && PrinterRefusal(document, SelectedPrinter) is null
-            ? [.. BrotherQlPreview.Check(document, PreviewValues, PrinterLanguages.Resolve(document, SelectedPrinter)),
-                .. BrotherPtPreview.Check(document, PreviewValues, PrinterLanguages.Resolve(document, SelectedPrinter))]
-            : [];
-
-        ShowErrors([.. dataErrors, .. objectErrors, .. languageErrors]);
-        HasErrors |= amountErrors.Count > 0;
+        ShowErrors([.. dataErrors, .. ShownErrors(document, PreviewValues, dataErrors)]);
+        HasErrors |= amountErrors;
         RenderPreview(document);
-        UpdateDpiNotice(document);
+        UpdateDpiNotice([document]);
         UpdateState();
     }
 
+    /// <summary>Zeigt, ob Menge bzw. Kopien ungültig sind; true = ein Fehler.</summary>
+    private bool ShowAmountErrors()
+    {
+        var errors = new List<string>();
+        if (Quantity is null) errors.Add(Format(PrintStrings.Print_Page_QuantityInvalid, ZplWriter.MaxQuantity));
+        if (Copies is null) errors.Add(Format(PrintStrings.Print_Page_CopiesInvalid, ZplWriter.MaxCopies));
+        AmountError.Text = string.Join("\n", errors);
+        AmountError.IsVisible = errors.Count > 0;
+        return errors.Count > 0;
+    }
+
+    /// <summary>
+    /// Fehler der Einrichtung und aller Objekte des gezeigten Etiketts (Barcode-Inhalt, Lage …), außer bei Objekten mit einem
+    /// Datenfehler aus <paramref name="dataErrors"/> (der steht schon da).
+    /// </summary>
+    private IReadOnlyList<DataError> ShownErrors(LabelDocument document, ResolvedLabel values, IReadOnlyList<DataError> dataErrors)
+    {
+        var objectErrors = _objectCheck.Check(document, values)
+            .Where(e => e.ItemId is null || !dataErrors.Any(d => d.ItemId == e.ItemId)).ToList();
+        // Spezifikation 0.3 §7 C4: was Brother QL-Raster ablehnen würde (Format, Schwarzes im Rand), steht vor dem Druck da;
+        // §7 C14: ebenso für Brother P-touch-Raster (Band, Länge, Schwarzes im Rand)
+        return dataErrors.Count == 0 && objectErrors.Count == 0 && PrinterRefusal(document, SelectedPrinter) is null
+            ? [.. BrotherQlPreview.Check(document, values, PrinterLanguages.Resolve(document, SelectedPrinter)),
+                .. BrotherPtPreview.Check(document, values, PrinterLanguages.Resolve(document, SelectedPrinter))]
+            : objectErrors;
+    }
+
     /// <summary>Fehler mit Variable an deren Karte, alle anderen in die Liste; dazu ungültige Startwerte.</summary>
-    private void ShowErrors(IReadOnlyList<DataError> errors)
+    private void ShowErrors(IReadOnlyList<DataError> errors) => ShowErrors([.. errors.Select(e => ((int?)null, e))]);
+
+    /// <summary>Wie <see cref="ShowErrors(IReadOnlyList{DataError})"/>, bei „Alle Etiketten“ mit dem Etikett, zu dem der Fehler gehört.</summary>
+    private void ShowErrors(IReadOnlyList<(int? Label, DataError Error)> errors)
     {
         var byCard = new Dictionary<InputCard, List<string>>();
         foreach (var card in _cards)
@@ -418,14 +464,15 @@ public partial class PrintPage : UserControl, IPage
             if (card.StartBox is not null && card.Start is null) byCard[card].Add(PrintStrings.Print_Page_StartInvalid);
         }
         _generalErrors.Clear();
-        foreach (var error in errors)
+        foreach (var (label, error) in errors)
         {
-            var card = error.VariableName is null ? null : _cards.FirstOrDefault(c => string.Equals(c.Name, error.VariableName, StringComparison.OrdinalIgnoreCase));
+            var card = error.VariableName is null ? null : CardsOf(label).FirstOrDefault(c => string.Equals(c.Name, error.VariableName, StringComparison.OrdinalIgnoreCase));
+            string message = card is null && label is { } index ? AtLabel(index, error.Message) : error.Message;
             if (card is not null)
             {
-                if (!byCard[card].Contains(error.Message)) byCard[card].Add(error.Message);
+                if (!byCard[card].Contains(message)) byCard[card].Add(message);
             }
-            else if (!_generalErrors.Contains(error.Message)) _generalErrors.Add(error.Message);
+            else if (!_generalErrors.Contains(message)) _generalErrors.Add(message);
         }
         foreach (var (card, messages) in byCard) card.ShowErrors(messages);
         ErrorList.ItemsSource = _generalErrors.ToArray();
@@ -436,8 +483,9 @@ public partial class PrintPage : UserControl, IPage
     private void RenderPreview(LabelDocument document)
     {
         bool pages = PreviewPages(document) is not null;
-        PositionText.Text = Format(pages ? JobStrings.Job_Page_PagePosition : PrintStrings.Print_Page_PreviewPosition, _previewIndex + 1, PreviewCount);
-        int quantity = pages ? PreviewCount : EffectiveQuantity;
+        PositionText.Text = AllLabels ? Format(JobStrings.Job_All_Position, _previewIndex + 1, PreviewCount, LabelName(_shownLabel))
+            : Format(pages ? JobStrings.Job_Page_PagePosition : PrintStrings.Print_Page_PreviewPosition, _previewIndex + 1, PreviewCount);
+        int quantity = AllLabels ? (int)Math.Min(int.MaxValue, _previewTotal) : pages ? PreviewCount : EffectiveQuantity;
         PreviewLimitText.IsVisible = quantity > MaxPreviewLabels;
         PreviewLimitText.Text = Format(PrintStrings.Print_Page_PreviewLimit, MaxPreviewLabels, quantity);
 
@@ -497,18 +545,25 @@ public partial class PrintPage : UserControl, IPage
     /// Mitglieder) und – §4.4 – die Profilwarnungen des gewählten Druckers (Einstellungen, die er nicht auswertet; ungeprüfte
     /// Befehle). Die übrigen Hinweise sperren den Druck nicht.
     /// </summary>
-    private void UpdateDpiNotice(LabelDocument document)
+    /// <param name="labels">Das Etikett bzw. bei „Alle Etiketten“ jedes der Datei; derselbe Hinweis steht nur einmal da.</param>
+    private void UpdateDpiNotice(IReadOnlyList<LabelDocument> labels)
     {
         var printer = SelectedPrinter;
         var lines = new List<string>();
-        if (PrinterRefusal(document, printer) is { } refusal) lines.Add(refusal);
-        // Spezifikation 0.3 §7 C14: Brother P-touch druckt immer mit 180 dpi – ein Unterschied der Auflösungen zählt dort nicht
-        if (printer is not null && printer.Dpi != document.Setup.Dpi && !BrotherPtLanguage.IgnoresLabelDpi(PrinterLanguages.Resolve(document, printer)))
-            lines.Add(Format(PrintStrings.Print_Page_DpiMismatch, document.Setup.Dpi, printer.Dpi));
-        if (printer is { Kind: PrinterKind.Group })
-            lines.AddRange(State.Settings.Printers.Where(p => printer.Members.Contains(p.Id, StringComparer.OrdinalIgnoreCase))
-                .SelectMany(p => MediaFit.Check(document, p)).Select(w => w.Message));
-        lines.AddRange(ProfileNotices(document, printer));
+        if (AllLabels && printer is not null && LabelSequence.Refusal(labels, printer) is { } together) lines.Add(together);
+        foreach (var document in labels)
+        {
+            if (PrinterRefusal(document, printer) is { } refusal) lines.Add(refusal);
+            // Spezifikation 0.3 §7 C14: Brother P-touch druckt immer mit 180 dpi – ein Unterschied der Auflösungen zählt dort nicht
+            if (printer is not null && printer.Dpi != document.Setup.Dpi && !BrotherPtLanguage.IgnoresLabelDpi(PrinterLanguages.Resolve(document, printer)))
+                lines.Add(Format(PrintStrings.Print_Page_DpiMismatch, document.Setup.Dpi, printer.Dpi));
+            if (printer is { Kind: PrinterKind.Group })
+                lines.AddRange(State.Settings.Printers.Where(p => printer.Members.Contains(p.Id, StringComparer.OrdinalIgnoreCase))
+                    .SelectMany(p => MediaFit.Check(document, p)).Select(w => w.Message));
+            lines.AddRange(ProfileNotices(document, printer));
+        }
+        lines = [.. lines.Distinct(StringComparer.Ordinal)];
+        if (AllLabels && lines.Count > MaxNotices) lines = [.. lines.Take(MaxNotices), Format(JobStrings.Job_All_MoreNotes, lines.Count - MaxNotices)];
         DpiNotice.IsVisible = lines.Count > 0;
         DpiText.Text = string.Join(Environment.NewLine, lines);
     }
@@ -530,10 +585,16 @@ public partial class PrintPage : UserControl, IPage
     {
         bool busy = IsBusy;
         // Spezifikation 0.3 §5.3: ein Drucker, der nie druckt (Sprache unbekannt bzw. noch nicht gedruckt), sperrt „Drucken“
+        var labels = JobLabels;
+        // „Alle Etiketten“ in eine Datei: nur in einer Sprache, die sich aneinanderhängen lässt (PDF hat „Als PDF speichern …“)
+        string? fileRefusal = AllLabels ? AllFileRefusal(labels) : null;
         PrintButton.IsEnabled = !busy && !HasErrors
-            && (PrintsToFile || (SelectedPrinter is { } printer && PrinterRefusal(State.Document, printer) is null));
+            && (PrintsToFile ? fileRefusal is null : SelectedPrinter is { } printer && labels.All(l => PrinterRefusal(l, printer) is null)
+                && (!AllLabels || LabelSequence.Refusal(labels, printer) is null));
         JobHost.IsEnabled = !busy;
-        SaveZplButton.IsEnabled = !busy && !HasErrors;
+        SaveZplButton.IsEnabled = !busy && !HasErrors && fileRefusal is null;
+        ToolTip.SetTip(SaveZplButton, fileRefusal);
+        ToolTip.SetShowOnDisabled(SaveZplButton, true);
         SavePdfButton.IsEnabled = !busy && !HasErrors;
         UpdateFileControls();
         UpdateStatusButton();
@@ -547,7 +608,8 @@ public partial class PrintPage : UserControl, IPage
         NextButton.IsEnabled = _previewIndex < PreviewCount - 1;
         if (!busy)
             SummaryText.Text = Quantity is { } quantity && Copies is { } copies
-                ? Format(PrintStrings.Print_Page_Summary, (long)EffectiveQuantity * copies * Math.Max(1, (int)(_setsBox.Value ?? 1)), EffectiveQuantity, copies)
+                ? AllLabels ? Format(JobStrings.Job_All_Summary, (long)labels.Count * quantity * copies, labels.Count, quantity, copies)
+                : Format(PrintStrings.Print_Page_Summary, (long)EffectiveQuantity * copies * Math.Max(1, (int)(_setsBox.Value ?? 1)), EffectiveQuantity, copies)
                 : "";
     }
 
@@ -562,7 +624,9 @@ public partial class PrintPage : UserControl, IPage
         if (!_visible || IsBusy || PreviewValues is not { } shown) return;
         var document = SourceDocument;
         if (!(document.Variables?.Any(v => v is DateTimeVariable) ?? false)) return;
-        var now = new LabelDataEngine(document, PromptValues(), CounterStarts(), Clock, DataJob.PreviewContext(document, DataOptions()) with { Databases = _databaseJob }).Resolve(_previewIndex);
+        int? label = AllLabels ? _shownLabel : null;
+        var now = new LabelDataEngine(document, PromptValues(label), CounterStarts(label), Clock,
+            label is not null && _shownContext is { } context ? context : DataJob.PreviewContext(document, DataOptions()) with { Databases = _databaseJob }).Resolve(LabelPreviewIndex);
         bool same = now.Values.Count == shown.Values.Count
             && now.Values.All(p => shown.Values.TryGetValue(p.Key, out var old) && string.Equals(old, p.Value, StringComparison.Ordinal));
         if (!same) RefreshNow();
@@ -604,7 +668,7 @@ public partial class PrintPage : UserControl, IPage
     internal Task PrintAsync()
     {
         if (IsBusy) return Running;
-        return Running = PrintCoreAsync();
+        return Running = AllLabels ? PrintAllCoreAsync() : PrintCoreAsync();
     }
 
     private async Task PrintCoreAsync()
@@ -618,11 +682,10 @@ public partial class PrintPage : UserControl, IPage
         if (!await Devices.SerialInputUi.ReadAtPrintAsync(_cards, State)) return;
         // B11: Etikett-Prüfung vor dem Druck mit „Beheben“ (Catalog/PrintCheck.cs)
         RefreshNow();
-        if (!HasErrors && !await Catalog.PrintCheck.AllowAsync(this, State, DataJob.PreviewContext(State.Document, DataOptions()) with { Databases = _databaseJob },
-                new FixedClock(_previewTime), PromptValues())) return;
+        if (!HasErrors && !await Catalog.PrintCheck.AllowAsync(this, State, [CheckTarget(SourceDocument, _labelIndex, PromptValues())], new FixedClock(_previewTime))) return;
         if (Prepare() is not { } prepared) return;
         // B18: abgeschaltete Druckwege und Rückfrage vor großen Aufträgen (Einstellungen › Rückfragen)
-        if (!await Options.PrintChecks.AllowAsync(this, State, printer, prepared.Job))
+        if (!await Options.PrintChecks.AllowAsync(this, State, printer, [prepared.Job]))
         {
             prepared.Data.Abort();
             return;
@@ -778,13 +841,15 @@ public partial class PrintPage : UserControl, IPage
     /// Spezifikation 0.3 §4.2: Sprache von „Druck in Datei“ – die aufgelöste Sprache von Etikett und gewähltem Drucker (ohne
     /// Drucker bzw. mit einem, der dieses Etikett nicht druckt, die des Etiketts, <see cref="FilePrinter"/>); Raster schreibt PDF.
     /// </summary>
-    internal PrinterLanguage FileLanguage => PrinterLanguages.Resolve(State.Document, FilePrinter);
+    internal PrinterLanguage FileLanguage => PrinterLanguages.Resolve(SourceDocument, FilePrinter);
 
     /// <summary>
     /// Der Drucker, für den „Druck in Datei“ schreibt: der gewählte – außer er druckt dieses Etikett nicht
     /// (<see cref="PrinterRefusal"/>); dann wie ohne Drucker die Sprache des Etiketts.
     /// </summary>
-    internal PrinterDefinition? FilePrinter => SelectedPrinter is { } printer && PrinterRefusal(State.Document, printer) is null ? printer : null;
+    internal PrinterDefinition? FilePrinter => FilePrinterFor(SourceDocument);
+
+    private PrinterDefinition? FilePrinterFor(LabelDocument document) => SelectedPrinter is { } printer && PrinterRefusal(document, printer) is null ? printer : null;
 
     /// <summary>
     /// Spezifikation 0.3 §4.2, §4.4: Profil von „Druck in Datei“ – das des gewählten Druckers (dieselben Bytes wie beim Druck auf
@@ -804,7 +869,7 @@ public partial class PrintPage : UserControl, IPage
     internal Task SaveZplToAsync(string path)
     {
         if (IsBusy) return Running;
-        return Running = SaveZplCoreAsync(path);
+        return Running = AllLabels ? SaveAllCoreAsync(path) : SaveZplCoreAsync(path);
     }
 
     private async Task SaveZplCoreAsync(string path)
@@ -903,15 +968,16 @@ public partial class PrintPage : UserControl, IPage
     /// </summary>
     private void ShowJobErrors(Prepared prepared, IReadOnlyList<DataError> errors)
     {
-        bool current = ReferenceEquals(State.Document, prepared.Source) && SameContent(prepared);
+        // Das Etikett einer Datei mit mehreren ist jedes Mal ein eigenes Dokumentobjekt: Es zählt sein Inhalt
+        bool current = (_labelIndex > 0 || ReferenceEquals(State.Document, prepared.Source)) && SameContent(SourceDocument, prepared.Content);
         if (current) ShowErrors(errors);
         else RefreshNow();
         UpdateState();
     }
 
-    private bool SameContent(Prepared prepared)
+    private static bool SameContent(LabelDocument document, byte[] content)
     {
-        try { return ContentHash(LabelFile.Serialize(State.Document)).AsSpan().SequenceEqual(prepared.Content); }
+        try { return ContentHash(LabelFile.Serialize(document)).AsSpan().SequenceEqual(content); }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException) { return false; }
     }
 
@@ -978,7 +1044,7 @@ public partial class PrintPage : UserControl, IPage
             State.Report(NoticeKind.Error, PrintStrings.Print_Page_FixErrors);
             return null;
         }
-        return new Prepared(new PrintJob(snapshot, quantity, copies, prompts, starts) { Data = dataJob.Context, Databases = databases, Settings = settings },
+        return new Prepared(new PrintJob(snapshot, quantity, copies, prompts, starts) { Data = dataJob.Context, Databases = databases, Settings = settings, Source = ApprovalSource() },
             engine, clock, source, content, dataJob);
     }
 

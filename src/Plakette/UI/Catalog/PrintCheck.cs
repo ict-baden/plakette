@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -8,6 +9,14 @@ using Plakette.Core.Model;
 using Plakette.Core.Resources;
 
 namespace Plakette.UI.Catalog;
+
+/// <summary>Ein Etikett, das die Prüfung vor dem Druck ansieht.</summary>
+/// <param name="Document">Das Etikett im jetzigen Stand (nach „Beheben“ neu gefragt).</param>
+/// <param name="Index">Seine Stelle in der Datei.</param>
+/// <param name="Title">Name in den Befunden, wenn mehrere Etiketten gedruckt werden; null = nur dieses.</param>
+/// <param name="Context">Umgebung der Daten.</param>
+/// <param name="Prompts">Die Eingaben.</param>
+internal sealed record PrintCheckTarget(Func<LabelDocument> Document, int Index, string? Title, DataContext? Context, IReadOnlyDictionary<string, string> Prompts);
 
 /// <summary>
 /// Etikett-Prüfung vor dem Druck (E9, IC-440): findet sie etwas, zeigt ein Dialog die Befunde mit „Beheben“ (als Schritt
@@ -19,36 +28,52 @@ internal static class PrintCheck
     /// <summary>Antwort des Dialogs (Tests: ohne Fenster; die Liste kann Behebungen anwenden).</summary>
     internal static Func<Visual, CheckList, Task<bool>>? Confirm { get; set; }
 
-    /// <summary>Prüft das offene Etikett mit den Werten des Drucks; true = drucken.</summary>
-    public static async Task<bool> AllowAsync(Visual owner, AppState state, DataContext? context, IClock clock, IReadOnlyDictionary<string, string> prompts)
+    /// <summary>Prüft die Etiketten mit den Werten des Drucks; true = drucken.</summary>
+    public static async Task<bool> AllowAsync(Visual owner, AppState state, IReadOnlyList<PrintCheckTarget> targets, IClock clock)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(targets);
         if (!state.Settings.CheckBeforePrint) return true;
-        IReadOnlyList<LabelCheckIssue> Run() => LabelCheck.Run(state.Document, new LabelCheckOptions
+        // Zu welchem Etikett der Datei ein gezeigter Befund gehört
+        var labels = new Dictionary<LabelCheckIssue, int>(ReferenceEqualityComparer.Instance);
+        IReadOnlyList<LabelCheckIssue> Run()
         {
-            Catalog = state.Stocks,
-            Printers = state.Settings.Printers,
-            Clock = clock,
-            Context = context,
-            PromptValues = prompts,
-            CheckRecords = true,
-            IncludeValidation = false,
-        });
+            labels.Clear();
+            var issues = new List<LabelCheckIssue>();
+            foreach (var target in targets)
+                foreach (var issue in LabelCheck.Run(target.Document(), new LabelCheckOptions
+                {
+                    Catalog = state.Stocks,
+                    Printers = state.Settings.Printers,
+                    Clock = clock,
+                    Context = target.Context,
+                    PromptValues = target.Prompts,
+                    CheckRecords = true,
+                    IncludeValidation = false,
+                }))
+                {
+                    var shown = target.Title is null ? issue : issue with { Message = string.Format(CultureInfo.CurrentCulture, JobStrings.Job_All_At, target.Title, issue.Message) };
+                    labels[shown] = target.Index;
+                    issues.Add(shown);
+                }
+            return issues;
+        }
         var issues = Run();
         if (issues.Count == 0) return true;
-        var list = new CheckList(null, issue => Fix(owner, state, issue));
+        var list = new CheckList(null, issue => Fix(owner, state, issue, labels.GetValueOrDefault(issue)));
         list.Show(issues);
         list.Fixed += () => list.Show(Run());
         return await (Confirm ?? ShowAsync)(owner, list);
     }
 
-    /// <summary>Behebt im Designer (ein Schritt für Rückgängig); ohne Designer direkt am Etikett.</summary>
-    private static bool Fix(Visual owner, AppState state, LabelCheckIssue issue)
+    /// <summary>Behebt am Etikett <paramref name="index"/> der Datei im Designer (ein Schritt für Rückgängig); ohne Designer direkt.</summary>
+    private static bool Fix(Visual owner, AppState state, LabelCheckIssue issue, int index)
     {
+        var label = state.Document.Labels.ElementAtOrDefault(index) ?? state.Document.PrimaryLabel;
         if (TopLevel.GetTopLevel(owner) is MainWindow window && window.PageFor("designer") is Pages.DesignerPage designer)
-            return designer.Session.Edit(_ => LabelCheck.Apply(new LabelDocument { Labels = [state.Document.PrimaryLabel] }, issue),
+            return designer.Session.Edit(_ => LabelCheck.Apply(new LabelDocument { Labels = [label] }, issue),
                 description: issue.FixText ?? CatalogStrings.Catalog_Check_Fix);
-        bool changed = LabelCheck.Apply(state.Document, issue);
+        bool changed = LabelCheck.Apply(new LabelDocument { Labels = [label] }, issue);
         if (changed) state.MarkEdited();
         return changed;
     }

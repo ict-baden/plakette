@@ -188,7 +188,7 @@ public sealed class ViewModeUiTests : IDisposable
     }
 
     [Fact]
-    public void Einfache_Ansicht_druckt_bei_mehreren_Etiketten_das_erste_und_der_Designer_weist_hin()
+    public void Einfache_Ansicht_behaelt_die_Wahl_des_Etiketts()
     {
         UiSession.Run(() =>
         {
@@ -199,7 +199,8 @@ public sealed class ViewModeUiTests : IDisposable
             second.MainPage.Items.Add(new TextItem { Id = "z", Content = "Zwei", FontHeightMm = 3 });
             document.Labels.Add(second);
             state.ReplaceDocument(document, edited: false);
-            Assert.True(SimpleView.UsesFullFeatures(state.Document));
+            // Mehrere Etiketten lassen sich auch in der einfachen Ansicht wählen: kein Hinweis auf die vollständige
+            Assert.False(SimpleView.UsesFullFeatures(state.Document));
             var window = new MainWindow(state) { Width = 1400, Height = 900 };
             window.Show();
             try
@@ -207,19 +208,21 @@ public sealed class ViewModeUiTests : IDisposable
                 window.ShowPage("drucken");
                 Dispatcher.UIThread.RunJobs();
                 var page = (PrintPage)window.PageFor("drucken");
-                page.JobControls.Label.SelectedIndex = 1;
+                page.JobControls.Label.SelectedIndex = 2;
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("zwei", page.SourceDocument.PrimaryLabel.Id);
 
                 SetMode(state, ViewMode.Simple);
 
-                // Die Auswahl ist verborgen: gedruckt wird wieder das erste Etikett, nicht still das zuletzt gewählte
-                Assert.Equal(0, page.JobControls.Label.SelectedIndex);
-                Assert.NotEqual("zwei", page.SourceDocument.PrimaryLabel.Id);
+                // Die Wahl ist weiter zu sehen und gilt weiter
+                Assert.True(page.LabelField.IsEffectivelyVisible);
+                Assert.False(page.CopiesBox.IsVisible);
+                Assert.Equal(2, page.JobControls.Label.SelectedIndex);
+                Assert.Equal("zwei", page.SourceDocument.PrimaryLabel.Id);
 
                 window.ShowPage("designer");
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(((DesignerPage)window.PageFor("designer")).FullFeaturesBar.IsVisible);
+                Assert.False(((DesignerPage)window.PageFor("designer")).FullFeaturesBar.IsVisible);
             }
             finally
             {

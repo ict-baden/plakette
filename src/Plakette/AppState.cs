@@ -172,7 +172,7 @@ internal sealed partial class AppState : IDisposable
         if (setup is null) ApplyLoadedFormat(Document.PrimaryLabel);
         DocumentPath = null;
         IsDirty = false;
-        LabelGeneration++;
+        CountNewLabel();
         DocumentChanged?.Invoke();
     }
 
@@ -210,7 +210,7 @@ internal sealed partial class AppState : IDisposable
         Document = document;
         DocumentPath = full;
         IsDirty = false;
-        LabelGeneration++;
+        CountNewLabel();
         Remember(full);
         DocumentChanged?.Invoke();
         return true;
@@ -290,7 +290,7 @@ internal sealed partial class AppState : IDisposable
                 ? Path.GetDirectoryName(path) : Core.Rendering.Images.LabelImages.BaseDirectory(Document));
         Document = document;
         IsDirty = IsDirty || edited;
-        if (!IsDirty) LabelGeneration++;
+        if (!IsDirty) CountNewLabel();
         DocumentChanged?.Invoke();
     }
 

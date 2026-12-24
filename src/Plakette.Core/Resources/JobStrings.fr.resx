@@ -1045,6 +1045,9 @@ N’imprimez que si vous faites confiance à l’origine du fichier. Imprimer ?<
   <data name="Job_All_PdfPrinter" xml:space="preserve">
     <value>« {0} » écrit un PDF, et chaque étiquette remplacerait la précédente. Choisissez une seule étiquette ou « Enregistrer en PDF … » (vue complète), qui met toutes les étiquettes dans un fichier.</value>
   </data>
+  <data name="Job_All_UseSavePdf" xml:space="preserve">
+    <value>« Enregistrer en PDF … » met toutes les étiquettes du fichier dans un PDF.</value>
+  </data>
   <data name="Job_All_Database" xml:space="preserve">
     <value>lit des enregistrements d’une base de données et ne s’imprime que séparément. Choisissez cette étiquette en haut.</value>
   </data>

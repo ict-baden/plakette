@@ -64,14 +64,12 @@ internal static class SimpleView
 
     /// <summary>
     /// Nutzt das Dokument Funktionen, die die einfache Ansicht nicht zeigt (Variablen, Funktionen, Datenbanken, Formulare,
-    /// Bedingungen, weitere Objektarten, mehrere Etiketten – deren Auswahl beim Drucken fehlt)? Dann weist der Designer
-    /// dezent darauf hin.
+    /// Bedingungen, weitere Objektarten)? Dann weist der Designer dezent darauf hin.
     /// </summary>
     public static bool UsesFullFeatures(LabelDocument? document)
     {
         if (document is null) return false;
         if ((document.Forms?.Count ?? 0) > 0 || (document.SolutionVariables?.Count ?? 0) > 0) return true;
-        if ((document.Labels?.Count(l => l is not null) ?? 0) > 1) return true;
         foreach (var label in document.Labels ?? [])
         {
             if (label is null) continue;
