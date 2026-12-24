@@ -8,6 +8,7 @@ using Plakette.Cli;
 using Plakette.Core.Data;
 using Plakette.Core.Devices;
 using Plakette.Core.Devices.Serial;
+using Plakette.Core.Extensibility;
 using Plakette.Core.Format;
 using Plakette.Core.Forms;
 using Plakette.Core.Model;
@@ -198,6 +199,30 @@ public sealed class SendStateTests : IDisposable
             Assert.Single(host.Messages);
             Assert.Equal(expected, Global);
         }
+    }
+
+    /// <summary>Ein PDF-Exporter, der am zweiten Etikett scheitert.</summary>
+    private sealed class FailingPdf : ILabelExporter
+    {
+        private int _calls;
+        public string Id => "pdf";
+        public string DisplayName => "PDF";
+        public IReadOnlyList<string> Extensions => [".pdf"];
+        public ExportResult Export(LabelDocument document, Stream output, ExportOptions options, CancellationToken cancellationToken)
+        {
+            if (++_calls == 2) throw new LabelExportException("Platte voll");
+            return new ExportResult(0, []);
+        }
+    }
+
+    [Fact]
+    public async Task Formular_behaelt_die_Nummern_der_schon_geschriebenen_PDF_Dateien()
+    {
+        var pdf = new FailingPdf();
+        var (session, host, _) = FormTest.Session(Document(), path: _temp.File("s.plakette"), services: s => s with { GlobalVariablesPath = _store.Path, FindExporter = _ => pdf });
+        await session.Run(FormTest.Open(FormTest.A(FormActionTypes.RedirectToPdf, ("fileName", _temp.File("a.pdf"))), FormTest.A(FormActionTypes.PrintLabel, ("quantity", "3"))));
+        Assert.Single(host.Messages);
+        Assert.Equal("503", Global);
     }
 
     // ================= Transporte =================
