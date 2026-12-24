@@ -60,6 +60,20 @@ internal sealed class ResettingPrinter : IDisposable
     public void Dispose() => _listener.Stop();
 }
 
+/// <summary>Verbindungen, die der Absender gleich nach dem Aufbau hart zurücksetzt (RST), immer an 127.0.0.1.</summary>
+internal static class TcpReset
+{
+    /// <summary>Verbindet mit <paramref name="port"/> und setzt die Verbindung sofort zurück.</summary>
+    public static void Send(int port)
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        socket.LingerState = new LingerOption(true, 0);
+        try { socket.Connect(IPAddress.Loopback, port); }
+        catch (SocketException) { return; } // Warteschlange voll
+        socket.Close(0);
+    }
+}
+
 /// <summary>
 /// Ein Netzwerkdrucker auf 127.0.0.1, der jede Verbindung ablehnt. Der Port bleibt belegt, ohne dass jemand zuhört – ein
 /// wieder freigegebener Port gehörte unter Last sofort dem Listener eines anderen Tests.

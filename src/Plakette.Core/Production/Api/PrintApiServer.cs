@@ -92,6 +92,7 @@ public sealed class PrintApiServer : IAsyncDisposable
     private readonly List<TcpListener> _listeners = [];
     private readonly List<Task> _loops = [];
     private CancellationTokenSource? _stop;
+    private volatile bool _broken;
 
     /// <summary>Mit den Optionen (der Dienst startet erst mit <see cref="Start"/>).</summary>
     public PrintApiServer(PrintApiOptions options)
@@ -100,8 +101,8 @@ public sealed class PrintApiServer : IAsyncDisposable
         _options = options with { Api = PrintApiSettings.Normalize(options.Api) };
     }
 
-    /// <summary>Läuft der Dienst?</summary>
-    public bool Running => _stop is not null;
+    /// <summary>Läuft der Dienst? Nimmt er unerwartet keine Verbindungen mehr an, ist das false (ohne <see cref="StopAsync"/>).</summary>
+    public bool Running => _stop is not null && !_broken;
 
     /// <summary>Der Port, an dem der Dienst hört (nach <see cref="Start"/>).</summary>
     public int Port { get; private set; }
@@ -120,6 +121,9 @@ public sealed class PrintApiServer : IAsyncDisposable
 
     /// <summary>Nur Tests: Frist zum Lesen der Anfrage (sonst <see cref="RequestTimeout"/>).</summary>
     internal TimeSpan ReadTimeout { get; set; } = RequestTimeout;
+
+    /// <summary>Nur Tests: die offenen Ports.</summary>
+    internal IReadOnlyList<TcpListener> Listeners => _listeners;
 
     /// <summary>
     /// Beginnt zu hören: localhost auf 127.0.0.1 und ::1, LAN auf allen Adressen (fremde Netze werden abgewiesen).
@@ -166,8 +170,9 @@ public sealed class PrintApiServer : IAsyncDisposable
         }
         Port = port;
         _stop = new CancellationTokenSource();
+        _broken = false;
         var token = _stop.Token;
-        foreach (var listener in _listeners) _loops.Add(Task.Run(() => AcceptAsync(listener, token), CancellationToken.None));
+        foreach (var listener in _listeners) _loops.Add(Task.Run(() => ListenAsync(listener, token), CancellationToken.None));
         string started = string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Api_Started, Port, Binding == ApiBinding.Lan ? ProductionStrings.Production_Api_BindingLan : ProductionStrings.Production_Api_BindingLocal);
         ProductionMonitor.Current?.RecordAutomation(ProductionSource.Api, "api", Warning is null ? started : started + " " + Warning, Warning is null);
     }
@@ -298,18 +303,41 @@ public sealed class PrintApiServer : IAsyncDisposable
         return false;
     }
 
+    /// <summary>Nimmt Verbindungen an, bis der Dienst stoppt. Endet das aus einem anderen Grund, gilt er nicht mehr als laufend.</summary>
+    private async Task ListenAsync(TcpListener listener, CancellationToken ct)
+    {
+        try { await AcceptAsync(listener, ct).ConfigureAwait(false); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (!ct.IsCancellationRequested) Trace.TraceError($"Plakette: Druck-API nimmt keine Verbindungen mehr an: {ex.GetType().Name} {ex.Message}");
+        }
+        if (ct.IsCancellationRequested) return;
+        _broken = true;
+        // Port schließen: Anfragen scheitern dann sofort, statt in der Warteschlange zu verhungern
+        listener.Stop();
+        ProductionMonitor.Current?.RecordAutomation(ProductionSource.Api, "api", ProductionStrings.Production_Api_Stopped, false);
+    }
+
     private async Task AcceptAsync(TcpListener listener, CancellationToken ct)
     {
+        bool failing = false;
         while (!ct.IsCancellationRequested)
         {
             TcpClient client;
             try
             {
                 client = await listener.AcceptTcpClientAsync(ct).ConfigureAwait(false);
+                failing = false;
             }
-            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException)
+            catch (SocketException ex) when (!ct.IsCancellationRequested)
             {
-                return;
+                // Ein Absender, der seinen Verbindungsaufbau zurücksetzt, beendet unter Windows das Annehmen mit einem Fehler –
+                // das betrifft nur ihn. Nur der erste Fehler einer Folge steht im Trace.
+                if (!failing) Trace.TraceWarning($"Plakette: Druck-API, Verbindung nicht angenommen: {ex.SocketErrorCode}");
+                failing = true;
+                // Andere Fehler (etwa keine freien Sockets) nicht in schneller Schleife wiederholen
+                if (ex.SocketErrorCode is not (SocketError.ConnectionReset or SocketError.ConnectionAborted)) await Task.Delay(50, ct).ConfigureAwait(false);
+                continue;
             }
             if (!await _connections.WaitAsync(0, ct).ConfigureAwait(false))
             {

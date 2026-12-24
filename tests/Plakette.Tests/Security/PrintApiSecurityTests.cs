@@ -58,6 +58,45 @@ public sealed class PrintApiSecurityTests : IDisposable
 
     private static StringContent Job() => new("""{ "label": "artikel", "variables": { "Artikel": "5" } }""", Encoding.UTF8, "application/json");
 
+    // ================= Annehmen von Verbindungen =================
+
+    [Fact]
+    public async Task Zurueckgesetzte_Verbindungen_beenden_den_Dienst_nicht()
+    {
+        await using var server = Server();
+        server.Start();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+        for (int round = 0; round < 40; round++)
+        {
+            for (int i = 0; i < 25; i++) TcpReset.Send(server.Port);
+            // Nach jeder Runde: der Dienst antwortet noch
+            using var answer = await http.GetAsync(new Uri($"http://127.0.0.1:{server.Port}/api/v1/status"));
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+        }
+        Assert.True(server.Running);
+        await server.StopAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.False(server.Running);
+    }
+
+    [Fact]
+    public async Task Unerwartetes_Ende_des_Annehmens_ist_kein_laufender_Dienst()
+    {
+        var monitor = new ProductionMonitor(new ProductionSettings { LogFolder = _temp.File("protokoll") }, new FixedClock(Now));
+        ProductionMonitor.Use(monitor);
+        await using var server = Server();
+        server.Start();
+        server.Listeners[0].Stop();
+        for (int i = 0; i < 300 && server.Running; i++) await Task.Delay(100);
+        Assert.False(server.Running);
+        await server.StopAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        var entries = monitor.Log.Read().Where(e => e.Kind == ProductionEventKind.Automation).ToList();
+        Assert.Contains(entries, e => !e.Success && e.Message == Core.Resources.ProductionStrings.Production_Api_Stopped);
+        // Nach dem Stopp startet derselbe Dienst wieder
+        server.Start();
+        Assert.True(server.Running);
+    }
+
     // ================= SEC-036 / SEC-012 =================
 
     [Fact]

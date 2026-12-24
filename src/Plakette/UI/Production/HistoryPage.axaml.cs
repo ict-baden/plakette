@@ -28,7 +28,7 @@ public partial class HistoryPage : UserControl, IPage
     private readonly StackPanel _status = new() { Spacing = 4 };
     private readonly TextBlock _verify = new() { TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly StackPanel _template = new() { Spacing = 6 };
-    private readonly StackPanel _automation = new() { Spacing = 4 };
+    private readonly StackPanel _automation = new() { Name = "HistoryAutomation", Spacing = 4 };
     private readonly StackPanel _days = new() { Spacing = 4 };
     private readonly TextBox _filter = new() { PlaceholderText = ProductionStrings.Production_Ui_Filter, MinWidth = 260 };
     private readonly CheckBox _printsOnly = new() { Content = ProductionStrings.Production_Ui_PrintsOnly };
@@ -214,7 +214,8 @@ public partial class HistoryPage : UserControl, IPage
             if (s.LastMessage is { } message)
                 _automation.Children.Add(Line((s.LastTime is { } t ? t.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) + "  " : "") + message, caution: !s.LastSuccess));
         }
-        if (host?.Api is { } api)
+        if (host?.Api is { Running: false }) _automation.Children.Add(Line(ProductionStrings.Production_Api_Stopped, caution: true));
+        else if (host?.Api is { } api)
         {
             _automation.Children.Add(Line(string.Format(CultureInfo.CurrentCulture, ProductionStrings.Production_Api_Started, api.Port,
                 api.Binding == ApiBinding.Lan ? ProductionStrings.Production_Api_BindingLan : ProductionStrings.Production_Api_BindingLocal), bold: true));

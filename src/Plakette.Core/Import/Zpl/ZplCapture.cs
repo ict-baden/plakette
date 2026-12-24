@@ -94,7 +94,13 @@ public sealed class ZplCapture : IDisposable
         TcpClient client;
         while (true)
         {
-            client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
+            try { client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false); }
+            catch (SocketException ex) when (ex.SocketErrorCode is SocketError.ConnectionReset or SocketError.ConnectionAborted)
+            {
+                // Der Absender hat seinen Verbindungsaufbau zurückgesetzt (Windows meldet das beim Annehmen): auf den nächsten warten
+                Trace.TraceWarning($"Plakette: Mitschnitt: Verbindung nicht angenommen: {ex.SocketErrorCode}");
+                continue;
+            }
             if (options.Accepts((client.Client.RemoteEndPoint as IPEndPoint)?.Address)) break;
             // SEC-016: fremder Absender – Verbindung schließen, nichts lesen, nichts weiterleiten
             Trace.TraceWarning($"Plakette: Mitschnitt: Absender {client.Client.RemoteEndPoint} nicht erlaubt, Verbindung geschlossen");

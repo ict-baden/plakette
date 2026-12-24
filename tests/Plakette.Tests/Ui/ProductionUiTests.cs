@@ -50,6 +50,59 @@ public sealed class ProductionUiTests : IDisposable
         return window;
     }
 
+    /// <summary>Ein freier Port für die API (sie nimmt keinen Port 0); belegt ihn vorher ein anderer Test, zählt der nächste Versuch.</summary>
+    private static int FreePort()
+    {
+        using var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        return ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+    }
+
+    [Fact]
+    public void Verlauf_zeigt_eine_unerwartet_beendete_Druck_API_nicht_als_laufend()
+    {
+        UiSession.Run(async () =>
+        {
+            using var state = AppState.OpenDemo(strict: false);
+            var api = new PrintApiSettings { Enabled = true, TokenHash = ApiToken.Hash("geheimes-token"), TemplateFolder = _temp.Path };
+            state.UpdateSettings(s => s with { Production = new ProductionSettings { LogFolder = _temp.File("protokoll") } });
+            state.StartProduction(readOnly: false);
+            try
+            {
+                for (int attempt = 0; attempt < 5 && state.Production!.Api is null; attempt++)
+                {
+                    state.UpdateSettings(s => s with { Production = new ProductionSettings { LogFolder = _temp.File("protokoll"), Api = api with { Port = FreePort() } } });
+                    for (int i = 0; i < 200 && state.Production.Api is null && state.Production.ApiProblem is null; i++) await Task.Delay(20);
+                }
+                var server = state.Production!.Api!;
+                var window = Show(state, "verlauf");
+                try
+                {
+                    var page = (HistoryPage)window.PageFor("verlauf");
+                    // Die Karte „Automatisierung“; die Einträge im Verlauf darunter nennen Start und Ende auch
+                    bool Shows(string text) => page.GetLogicalDescendants().OfType<StackPanel>().Single(p => p.Name == "HistoryAutomation")
+                        .GetLogicalDescendants().OfType<TextBlock>().Any(t => t.Text?.StartsWith(text, StringComparison.Ordinal) == true);
+                    page.Refresh();
+                    Assert.True(Shows("Druck-API an Port"));
+
+                    server.Listeners[0].Stop();
+                    for (int i = 0; i < 300 && server.Running; i++) await Task.Delay(100);
+                    page.Refresh();
+                    Assert.False(Shows("Druck-API an Port"));
+                    Assert.True(Shows("Druck-API beendet."));
+                }
+                finally
+                {
+                    window.CloseDiscarding();
+                }
+            }
+            finally
+            {
+                await state.StopProductionAsync();
+            }
+        });
+    }
+
     [Fact]
     public async Task Verlauf_zeigt_Drucke_nach_Tagen_und_druckt_mit_Begruendung_nach()
     {

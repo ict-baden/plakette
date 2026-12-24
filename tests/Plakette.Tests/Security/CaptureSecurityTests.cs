@@ -61,6 +61,24 @@ public sealed class CaptureSecurityTests
     }
 
     [Fact]
+    public async Task Zurueckgesetzter_Verbindungsaufbau_beendet_den_Mitschnitt_nicht()
+    {
+        using var capture = new ZplCapture(IPAddress.Loopback, 0);
+        capture.Start();
+        for (int i = 0; i < 3; i++) TcpReset.Send(capture.Port);
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, capture.Port);
+        await client.GetStream().WriteAsync("^XA^XZ"u8.ToArray());
+        client.Client.Shutdown(SocketShutdown.Send);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        // Unter Linux kommen die zurückgesetzten Verbindungen als leere Aufträge an, unter Windows gar nicht
+        CapturedJob job;
+        do job = await capture.ReceiveAsync(new CaptureOptions(), cts.Token);
+        while (job.Data.Length == 0);
+        Assert.Equal("^XA^XZ"u8.ToArray(), job.Data);
+    }
+
+    [Fact]
     public async Task Mit_Absenderliste_darf_dieser_Rechner_weiter_senden()
     {
         using var capture = new ZplCapture(IPAddress.Loopback, 0);
