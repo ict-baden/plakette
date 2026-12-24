@@ -29,6 +29,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 - PDFium 162.0.8230 instead of 151.0.7920 on Windows, Linux and macOS. It contains the fixes for the memory errors in PDFium published in November and December 2026, several of which allow running code through a crafted PDF file (among them CVE-2026-121113, CVE-2026-121166, CVE-2026-147964 and CVE-2026-148027). PDFium runs when you import a PDF or put a PDF page on a label; we have not checked for each of these errors whether it can be reached in Plakette. Update if you open PDF files from others.
 - **Anyone who could reach the local print API could stop it from working, without a token**: on Windows a connection that was reset while being accepted ended the listening, every later request ran into a timeout, and Plakette still showed the API as running. Now such a connection affects only its sender. If the listening ends for another reason, the page *History* and the log say so. The capture of print data (`capture` and the capture window) had the same error.
+- **Custom SQL queries: comments that MySQL and MariaDB execute are refused** (`/*! … */`, `/*!50000 … */`, `/*M! … */`). The read-only check skipped them like ordinary comments, so a query from a foreign label file could contain, for example, `INTO OUTFILE` or `LOAD_FILE` after you had allowed its database access. We did not try this against a real server; the rights of the database account remain the real limit.
 
 ## [1.6.0] – 2026-12-13
 

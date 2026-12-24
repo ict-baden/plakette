@@ -9,7 +9,8 @@ namespace Plakette.Core.Data.Databases;
 /// <summary>
 /// Prüft eine eigene Abfrage aus der Datei (SEC-005): genau eine Anweisung, die mit SELECT bzw. WITH beginnt, ohne
 /// Schlüsselwörter und Funktionen, die schreiben, Dateien oder das Netz erreichen oder Prozeduren ausführen. Texte in
-/// Anführungszeichen, Namen in Klammern bzw. Anführungszeichen und Kommentare zählen nicht.
+/// Anführungszeichen, Namen in Klammern bzw. Anführungszeichen und Kommentare zählen nicht – außer den Kommentaren
+/// <c>/*! … */</c>, die MySQL und MariaDB ausführen: Damit ist die Abfrage immer abgelehnt.
 /// </summary>
 /// <remarks>
 /// Das ist eine Allow-List der Form, keine vollständige SQL-Prüfung: Benutzerdefinierte Funktionen mit Nebenwirkungen
@@ -87,7 +88,14 @@ public static partial class SqlReadOnly
     [GeneratedRegex(@"[A-Za-z_][A-Za-z0-9_$]*", RegexOptions.CultureInvariant)]
     private static partial Regex Word();
 
+    // MySQL (Reference Manual, „Comments“) führt den Inhalt von /*! … */ und /*!50000 … */ aus, MariaDB (Dokumentation,
+    // „Comment Syntax“) dazu den von /*M! … */: für die Datenbank ist das kein Kommentar. Hinweise an den Optimierer
+    // (/*+ … */) sind harmlos.
+    private static bool IsExecutableComment(string sql, int start) =>
+        string.CompareOrdinal(sql, start, "/*!", 0, 3) == 0 || string.Compare(sql, start, "/*M!", 0, 4, StringComparison.OrdinalIgnoreCase) == 0;
+
     // Entfernt Texte ('…', $tag$…$tag$), Namen ("…", `…`, […]) und Kommentare (--, #, /* */); false = nicht abgeschlossen
+    // oder ein Kommentar, den der Server ausführt
     private static bool Strip(string sql, Lexing lexing, out string code)
     {
         var sb = new StringBuilder(sql.Length);
@@ -105,7 +113,7 @@ public static partial class SqlReadOnly
             if (c == '/' && next == '*')
             {
                 int end = sql.IndexOf("*/", i + 2, StringComparison.Ordinal);
-                if (end < 0) { code = ""; return false; }
+                if (end < 0 || IsExecutableComment(sql, i)) { code = ""; return false; }
                 i = end + 2;
                 sb.Append(' ');
                 continue;
