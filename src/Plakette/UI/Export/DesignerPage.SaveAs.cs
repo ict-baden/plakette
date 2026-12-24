@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Diagnostics;
 using System.Globalization;
+using Plakette.Core.Export;
 using Plakette.Core.Format;
 using Plakette.Core.Printing;
 using Plakette.Core.Printing.Languages;
@@ -35,8 +36,9 @@ public partial class DesignerPage
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(type);
         if (type.Kind == SaveAsKind.Label) return _state.SaveTo(path);
-        // Nie Exportdaten in eine Datei, die Plakette als Etikett öffnet (.plakette, Endungen der Importmodule)
-        if (PrintToFile.IsLabelTarget(path))
+        // Nie Exportdaten in eine Datei, die Plakette als Etikett öffnet (.plakette, Endungen der Importmodule); ein Bild ist
+        // für den Export ein erlaubtes Ziel, obwohl Plakette Bilder importiert
+        if (type.Kind == SaveAsKind.Export ? LabelExport.IsLabelTarget(path) : PrintToFile.IsLabelTarget(path))
         {
             _state.Report(NoticeKind.Error, Format(DeviceStrings.Device_File_TargetIsLabelFile, path));
             return false;

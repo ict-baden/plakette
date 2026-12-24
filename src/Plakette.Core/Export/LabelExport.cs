@@ -5,6 +5,7 @@ using Plakette.Core.Data;
 using Plakette.Core.Extensibility;
 using Plakette.Core.Format;
 using Plakette.Core.Model;
+using Plakette.Core.Printing.Languages;
 using Plakette.Core.Rendering;
 using Plakette.Core.Rendering.Images;
 using Plakette.Core.Resources;
@@ -69,6 +70,21 @@ public static class LabelExport
         if (byId is not null) return byId;
         string extension = text.StartsWith('.') && !text.Contains(Path.DirectorySeparatorChar) ? text : Path.GetExtension(text);
         return extension.Length == 0 ? null : available.FirstOrDefault(e => e.Extensions.Contains(extension, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Ist <paramref name="path"/> eine Etikettendatei, in die nie ein Export geschrieben werden darf? Wie
+    /// <see cref="PrintToFile.IsLabelTarget"/>, aber eine Endung, die ein Exporter selbst schreibt, ist erlaubt: Der Import
+    /// von Bildern liest <c>.png</c>, trotzdem ist ein Bild ein normales Ziel für den Export. <c>.plakette</c> nie.
+    /// </summary>
+    /// <param name="path">Ziel (auch relativ).</param>
+    /// <param name="catalog">Die geladenen Module; null = <see cref="PlaketteModules.Current"/>.</param>
+    public static bool IsLabelTarget(string path, ModuleCatalog? catalog = null)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        if (LabelFile.IsLabelPath(path)) return true;
+        catalog ??= PlaketteModules.Current;
+        return PrintToFile.IsLabelTarget(path, catalog) && Find(catalog, path) is null;
     }
 
     /// <summary>

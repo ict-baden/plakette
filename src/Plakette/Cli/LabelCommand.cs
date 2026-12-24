@@ -370,8 +370,9 @@ internal sealed partial class LabelCommandOptions
         {
             if (target is null) continue;
             if (SettingsStore.PathComparer.Equals(target, labelPath)) throw new UsageException(Format(DeviceStrings.Device_File_TargetIsOwnLabel, target), usage);
-            // Spezifikation 0.3 §4.2: auch keine andere Datei, die Plakette als Etikett öffnet (Endungen der Importmodule)
-            if (Core.Printing.Languages.PrintToFile.IsLabelTarget(target)) throw new UsageException(Format(DeviceStrings.Device_File_TargetIsLabelFile, target), usage);
+            // Spezifikation 0.3 §4.2: auch keine andere Datei, die Plakette als Etikett öffnet (Endungen der Importmodule);
+            // ein Bild ist beim Export ein erlaubtes Ziel, obwohl Plakette Bilder importiert
+            if (kind == LabelCommandKind.Export ? Core.Export.LabelExport.IsLabelTarget(target) : Core.Printing.Languages.PrintToFile.IsLabelTarget(target)) throw new UsageException(Format(DeviceStrings.Device_File_TargetIsLabelFile, target), usage);
         }
 
         if (job.Store == StoreMode.Store && job.Mode != QuantityMode.Labels) throw new UsageException(JobStrings.Job_Cli_StoreQuantity, usage);

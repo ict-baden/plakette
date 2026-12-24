@@ -11,6 +11,7 @@ using SkiaSharp;
 namespace Plakette.Tests.Cli;
 
 /// <summary>Befehl <c>exportieren</c>/<c>export</c> und <c>--werte</c> (B13).</summary>
+[Collection(GlobalModulesCollection.Name)]
 public sealed class ExportCommandTests : IDisposable
 {
     private static readonly IClock Clock = new FixedClock(new DateTimeOffset(2026, 11, 28, 8, 0, 0, TimeSpan.Zero));
@@ -88,6 +89,35 @@ public sealed class ExportCommandTests : IDisposable
         using var expected = ExportTestRaster(doc, Values("K", "8"));
         using var actual = SKBitmap.Decode(_temp.File("bild-0002.png"));
         Assert.Equal(0, Export.ExportTestSupport.Difference(expected, actual));
+    }
+
+    /// <summary>
+    /// 1.7: Mit den Modulen des Programms liest der Bildimport .png – <c>export … label.png</c> lehnte das Bild deshalb als
+    /// Etikettdatei ab. Druckdaten (<c>print --file</c>) kommen weiterhin nie in eine Bilddatei.
+    /// </summary>
+    [Fact]
+    public void Export_als_PNG_auch_mit_den_eingebauten_Importern()
+    {
+        var previous = Core.Extensibility.PlaketteModules.Current;
+        Core.Extensibility.PlaketteModules.Use(AppModules.Catalog());
+        try
+        {
+            var label = SaveLabel();
+            foreach (var name in new[] { "bild.png", "bild.pdf", "bild.svg" })
+            {
+                var (code, _, error) = Run("export", label, _temp.File(name));
+                Assert.True(code == CommandLine.ExitOk, error);
+                Assert.True(File.Exists(_temp.File(name)), name);
+            }
+            Assert.Equal(CommandLine.ExitError, Run("print", label, "--file", _temp.File("druck.png")).Code);
+            Assert.False(File.Exists(_temp.File("druck.png")));
+            Assert.Equal(CommandLine.ExitError, Run("export", label, _temp.File("fremd.plakette"), "--format", "png").Code);
+            Assert.False(File.Exists(_temp.File("fremd.plakette")));
+        }
+        finally
+        {
+            Core.Extensibility.PlaketteModules.Use(previous);
+        }
     }
 
     private static SKBitmap ExportTestRaster(LabelDocument doc, ResolvedLabel data) => Export.ExportTestSupport.Raster(doc, data);

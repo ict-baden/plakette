@@ -19,6 +19,7 @@ namespace Plakette.Tests.Ui;
 /// 1.5: „Speichern unter“ mit mehreren Dateitypen – <c>.plakette</c> speichert, alle anderen Typen exportieren (Pfad, Titel
 /// und „geändert“ bleiben, ein Hinweis sagt, was fehlt).
 /// </summary>
+[Collection(GlobalModulesCollection.Name)]
 public sealed class SaveAsUiTests
 {
     private static readonly ILabelExporter[] Exporters = [new PngExporter(), new PdfExporter(), new SvgExporter()];
@@ -153,6 +154,39 @@ public sealed class SaveAsUiTests
             Assert.DoesNotContain("^DF", data, StringComparison.Ordinal);
             Assert.StartsWith("%PDF", Encoding.ASCII.GetString(File.ReadAllBytes(temp.File("bild.pdf")), 0, 4), StringComparison.Ordinal);
         });
+    }
+
+    /// <summary>
+    /// 1.7: Mit den Modulen des Programms liest der Bildimport .png – „Speichern unter“ lehnte das Bild deshalb als
+    /// Etikettdatei ab. Druckdaten kommen weiterhin nie in eine Bilddatei.
+    /// </summary>
+    [Fact]
+    public void PNG_auch_mit_den_eingebauten_Importern()
+    {
+        using var temp = new TempFolder();
+        var previous = PlaketteModules.Current;
+        PlaketteModules.Use(AppModules.Catalog());
+        try
+        {
+            WithDesigner(Label(), null, async (state, window, page) =>
+            {
+                var types = SaveAsTypes.For(state.Document, Exporters);
+                foreach (var id in new[] { "png", "pdf", "svg" })
+                {
+                    var target = temp.File("bild." + id);
+                    Assert.True(await page.SaveAsToAsync(target, types.Single(t => t.Exporter?.Id == id)), id);
+                    Assert.True(File.Exists(target), id);
+                }
+                var data = types.Single(t => t.Kind == SaveAsKind.PrintData);
+                Assert.False(await page.SaveAsToAsync(temp.File("druck.png"), data));
+                Assert.False(File.Exists(temp.File("druck.png")));
+                Assert.False(await page.SaveAsToAsync(temp.File("x.plakette"), types.Single(t => t.Exporter?.Id == "png")));
+            });
+        }
+        finally
+        {
+            PlaketteModules.Use(previous);
+        }
     }
 
     [Fact]
