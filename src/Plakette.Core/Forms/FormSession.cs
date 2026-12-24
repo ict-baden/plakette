@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using Plakette.Core.Data;
@@ -81,7 +80,8 @@ public sealed partial class FormSession : IDisposable
         Services = services;
         Policy = policy;
         Values = new FormValues(document);
-        if (Values.HasNext) ShowNextNumbers([]);
+        _unsaved = services.UnsavedCounters ?? new UnsavedCounters();
+        if (Values.HasNext) ShowNextNumbers();
     }
 
     /// <summary>Die Datei.</summary>
@@ -156,15 +156,29 @@ public sealed partial class FormSession : IDisposable
 
     // ================= Gemerkte Zähler =================
 
-    // Die Stände, solange die Datei nicht gespeichert ist (gedruckt wird im Hintergrund)
-    private readonly ConcurrentDictionary<string, RememberedValue> _unsaved = new(StringComparer.OrdinalIgnoreCase);
+    // Die Stände, solange die Datei nicht gespeichert ist
+    private readonly UnsavedCounters _unsaved;
+    // Der laufende Ablauf hat Nummern verbraucht
+    private bool _numbersUsed;
 
     /// <summary>Umgebung der Daten eines Etiketts aus der Datei <paramref name="path"/>; null = die nicht gespeicherte Datei des Formulars.</summary>
     internal DataJobOptions DataOptions(string? path) => new() { LabelFilePath = path, Unsaved = path is null ? _unsaved : null };
 
-    /// <summary>Zeigt die nächsten Nummern der Datei (<see cref="FormValues.ShowNext"/>); <paramref name="used"/>: Zähler, deren Eingabe gedruckt ist.</summary>
-    internal void ShowNextNumbers(IReadOnlyCollection<string> used) =>
-        Values.ShowNext(DataJob.Remembered(DataOptions(string.IsNullOrWhiteSpace(DocumentPath) ? null : DocumentPath)), Services.Clock.Now, used);
+    /// <summary>Zeigt die nächsten Nummern der Datei (<see cref="FormValues.ShowNext"/>).</summary>
+    private void ShowNextNumbers() =>
+        Values.ShowNext(DataJob.Remembered(DataOptions(string.IsNullOrWhiteSpace(DocumentPath) ? null : DocumentPath)), Services.Clock.Now);
+
+    /// <summary>Ein Druck hat Nummern verbraucht: Bis zum Ende des Ablaufs steht im Feld die gedruckte, danach die nächste.</summary>
+    /// <param name="job">Der abgeschlossene Auftrag.</param>
+    /// <param name="given">Die Werte des Formulars, mit denen er vorbereitet wurde.</param>
+    internal void NumbersUsed(DataJob job, IReadOnlyDictionary<string, string> given)
+    {
+        if (!Values.HasNext) return;
+        foreach (var (counter, first, next) in job.Numbers())
+            // Fragt das Etikett nicht nach dem Startwert, wartet eine Eingabe auf das nächste, das fragt
+            if (counter.PromptForStart || !Values.IsEntered(counter.Name)) Values.Printed(counter.Name, first, next, job.LabelPath, given.GetValueOrDefault(counter.Name));
+        _numbersUsed = true;
+    }
 
     // ================= Formulare =================
 
@@ -377,6 +391,7 @@ public sealed partial class FormSession : IDisposable
                 ? obj.Get(mode == "default" && FormAccess.IsTrue(obj.Get("defaultChecked")) ? "checkedValue" : "uncheckedValue")
                 : mode == "default" ? RenderOrRaw(obj.Get("defaultValue")) : "";
             Values.Set(variable, value);
+            Values.Enter(variable);
         }
     }
 
@@ -504,6 +519,11 @@ public sealed partial class FormSession : IDisposable
             _depth.Value--;
             if (!nested)
             {
+                if (_numbersUsed)
+                {
+                    _numbersUsed = false;
+                    ShowNextNumbers();
+                }
                 Host.Busy(false);
                 _gate.Release();
                 // Nach dem Ablauf die geänderten Variablen in die Oberfläche übernehmen (FO-290)

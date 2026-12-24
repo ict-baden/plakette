@@ -59,6 +59,9 @@
   <data name="Data_Counter_AboveMaximum" xml:space="preserve">
     <value>Counter “{0}” exceeds the maximum {2} at label {1}.</value>
   </data>
+  <data name="Data_Counter_Unreadable" xml:space="preserve">
+    <value>Counter “{0}” cannot continue: the file “{1}” with its next number cannot be read, for example because another program has it open. So that no number comes out twice, nothing is printed. Try again in a moment.</value>
+  </data>
   <data name="Data_Counter_BelowMinimum" xml:space="preserve">
     <value>Counter “{0}” falls below the minimum {2} at label {1}.</value>
   </data>

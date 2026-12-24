@@ -41,17 +41,27 @@ public static class DynamicValues
     /// (neben dem Etikett ließ sich zeitweise nicht schreiben), gilt je Variable der jüngere Eintrag – sonst bliebe der
     /// Zähler auf dem Stand der nicht beschreibbaren Datei stehen.
     /// </summary>
-    public static IReadOnlyDictionary<string, RememberedValue> Read(string labelPath)
+    public static IReadOnlyDictionary<string, RememberedValue> Read(string labelPath) => Read(labelPath, out _);
+
+    /// <summary>
+    /// Wie <see cref="Read(string)"/>; <paramref name="problem"/> sagt, warum die Datei neben dem Etikett oder die am Ausweichort nicht
+    /// lesbar war (die Werte sind dann unvollständig); null = alles gelesen. Kurze Sperren sind schon abgewartet.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, RememberedValue> Read(string labelPath, out Exception? problem)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(labelPath);
-        return Read(PathNextTo(labelPath), FallbackPath(labelPath));
+        return Read(PathNextTo(labelPath), FallbackPath(labelPath), out problem);
     }
 
     /// <summary>Wie <see cref="Read(string)"/> mit beiden Dateien (Tests: eigener Ausweichort).</summary>
-    internal static IReadOnlyDictionary<string, RememberedValue> Read(string next, string fallback)
+    internal static IReadOnlyDictionary<string, RememberedValue> Read(string next, string fallback) => Read(next, fallback, out _);
+
+    private static Dictionary<string, RememberedValue> Read(string next, string fallback, out Exception? problem)
     {
-        var (values, written) = ReadFile(next);
-        var (other, otherWritten) = ReadFile(fallback);
+        // Zuerst der Ausweichort: Geht er währenddessen in der Datei neben dem Etikett auf (Write), stehen seine Werte schon dort
+        var (other, otherWritten) = ReadFile(fallback, out var otherProblem);
+        var (values, written) = ReadFile(next, out problem);
+        problem ??= otherProblem;
         foreach (var (name, value) in other)
         {
             // Zeitpunkt des Auftrags; fehlt er oder ist er gleich, die Schreibzeit der Datei
@@ -62,15 +72,22 @@ public static class DynamicValues
         return values;
     }
 
-    private static (Dictionary<string, RememberedValue> Values, DateTime Written) ReadFile(string path)
+    private static (Dictionary<string, RememberedValue> Values, DateTime Written) ReadFile(string path, out Exception? problem)
     {
+        problem = null;
         try
         {
-            if (File.Exists(path))
-                return (new Dictionary<string, RememberedValue>(Parse(File.ReadAllText(path, Encoding.UTF8)), StringComparer.OrdinalIgnoreCase), File.GetLastWriteTimeUtc(path));
+            // Wartet kurze Sperren ab (Virenscanner, Sicherung, ein anderer Druck schreibt gerade)
+            using var reader = new StreamReader(new MemoryStream(Settings.AtomicFile.ReadAllBytes(path)), Encoding.UTF8);
+            return (new Dictionary<string, RememberedValue>(Parse(reader.ReadToEnd()), StringComparer.OrdinalIgnoreCase), File.GetLastWriteTimeUtc(path));
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or PathTooLongException)
+        {
+            // Noch nichts gemerkt
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            problem = ex;
             Trace.TraceWarning($"Plakette: gemerkte Werte „{path}“ nicht lesbar: {ex.GetType().Name}");
         }
         return (new Dictionary<string, RememberedValue>(StringComparer.OrdinalIgnoreCase), DateTime.MinValue);
@@ -83,7 +100,8 @@ public static class DynamicValues
     /// <remarks>
     /// SEC-032: Lesen, Zusammenführen und Schreiben geschehen unter einer Sperrdatei (parallele Läufe verlieren keine
     /// Aktualisierung); geschrieben wird atomar über eine Temp-Datei, ein Absturz hinterlässt nie eine leere Datei.
-    /// Gelingt es neben dem Etikett, geht ein Stand am Ausweichort darin auf und wird entfernt (unter seiner Sperre).
+    /// Gelingt es neben dem Etikett, geht ein Stand am Ausweichort darin auf und wird entfernt (unter seiner Sperre). Ist die Datei
+    /// neben dem Etikett nicht lesbar, wird sie nicht überschrieben (die Stände der übrigen Zähler gingen verloren).
     /// </remarks>
     public static string? Write(string labelPath, IReadOnlyDictionary<string, RememberedValue> values)
     {
@@ -102,7 +120,8 @@ public static class DynamicValues
             {
                 using var gate = Settings.FileLock.Acquire(path, LockTimeout);
                 using var other = path == next && File.Exists(fallback) ? Settings.FileLock.Acquire(fallback, LockTimeout) : null;
-                var merged = new Dictionary<string, RememberedValue>(Read(next, fallback), StringComparer.OrdinalIgnoreCase);
+                var merged = Read(next, fallback, out var problem);
+                if (path == next && problem is not null) throw new IOException(problem.Message, problem);
                 foreach (var (name, value) in values) merged[name] = value;
                 Settings.FileLock.Replace(path, new UTF8Encoding(false).GetBytes(Serialize(merged)));
                 if (other is not null) Remove(fallback);

@@ -238,7 +238,8 @@ internal sealed class GlobalVariableEditor
         kind.SelectionChanged += (_, _) => variable.Kind = (GlobalVariableKind)Math.Max(0, kind.SelectedIndex);
         _details.Children.Add(Caption(DataStrings.Data_Ui_GlobalKind));
         _details.Children.Add(kind);
-        Box(DataStrings.Data_Ui_Value, variable.Value, v => variable.Value = v);
+        // Ein neuer Wert ist noch nicht verwendet
+        Box(DataStrings.Data_Ui_Value, variable.Value, v => { if (v != variable.Value) (variable.Value, variable.RepeatState) = (v, 0); });
         Box(DesignerStrings.Designer_Props_Step, variable.Step.ToString(CultureInfo.CurrentCulture), v => { if (long.TryParse(v, out var s) && s != 0) variable.Step = s; });
         Box(DesignerStrings.Designer_Props_RepeatEach, variable.RepeatEach.ToString(CultureInfo.CurrentCulture), v => { if (int.TryParse(v, out var r) && r >= 1) variable.RepeatEach = r; });
         Box(DataStrings.Data_Ui_Minimum, variable.Minimum, v => variable.Minimum = v.Length == 0 ? null : v);

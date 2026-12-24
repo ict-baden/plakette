@@ -121,13 +121,14 @@ public sealed partial class LabelDataEngine
         if (affixes && spec.Step < 0) return string.IsNullOrEmpty(counter.Prefix) ? DataStrings.Data_Printer_Suffix : DataStrings.Data_Printer_Prefix;
         if (!IsPlainZplText(counter.Prefix)) return DataStrings.Data_Printer_Prefix;
         if (!IsPlainZplText(counter.Suffix)) return DataStrings.Data_Printer_Suffix;
-        if (spec.InitialRepeat != 0) return DataStrings.Data_Printer_MixedRepeat;
+        // Ein angebrochener Wert; ein verbrauchter nicht: Der Auftrag beginnt mit dem nächsten
+        var evaluation = new Evaluation(this, 0);
+        var firstValue = node.ValueAt(evaluation, 0);
+        if (firstValue is { Ok: true, Repeat: not 0 }) return DataStrings.Data_Printer_MixedRepeat;
         bool fixedWidth = counter.Digits > 0 || counter.Padding == PaddingMode.Left || (counter.FixedLength && counter.MaxLength is not null);
         if ((affixes || hex) && !fixedWidth) return DataStrings.Data_Printer_FixedWidth;
 
         // Erster und letzter Wert des Auftrags: nicht negativ, höchstens 12 Stellen, feste Breite bleibt
-        var evaluation = new Evaluation(this, 0);
-        var firstValue = node.ValueAt(evaluation, 0);
         var lastValue = node.ValueAt(evaluation, Math.Max(0, _context.Quantity - 1));
         if (!firstValue.Ok || !lastValue.Ok) return null;
         string firstText = Counted(node, counter, firstValue), lastText = Counted(node, counter, lastValue);

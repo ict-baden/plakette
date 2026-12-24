@@ -261,6 +261,8 @@ internal sealed partial class AppState : IDisposable
         // Dieselben Änderungen am offenen Etikett – nicht die Kopie einsetzen: Auswahl und Rückgängig bleiben
         Prepare(Document);
         Core.Rendering.Images.LabelImages.SetBaseDirectory(Document, newFolder);
+        // Vor dem Speichern gedruckt: Die gemerkten Zähler zählen in der Datei weiter
+        if (DocumentPath is null) ActiveTab.Counters.Saved(full, Document);
         DocumentPath = full;
         IsDirty = false;
         Remember(full);

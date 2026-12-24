@@ -148,7 +148,7 @@ public sealed class AiPrintToolTests : IDisposable
         Assert.Equal(["Seite 1 SN100", "Seite 2 SN101", "Seite 3 SN102"], Printing.AllLabelsTests.Pages(File.ReadAllText(printer.Address)));
 
         File.Delete(printer.Address);
-        var failed = await host.FailAsync("print", new { path = Save((c, i) => c.Step = i), printerId = "datei", quantity = 1, allLabels = true });
+        var failed = await host.FailAsync("print", new { path = Save((c, i) => c.Step = i == 2 ? -1 : 1), printerId = "datei", quantity = 1, allLabels = true });
         Assert.Equal(AutomationCodes.Argument, Code(failed));
         Assert.False(File.Exists(printer.Address));
     }

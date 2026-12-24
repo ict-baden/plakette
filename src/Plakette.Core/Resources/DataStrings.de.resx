@@ -59,6 +59,9 @@
   <data name="Data_Counter_AboveMaximum" xml:space="preserve">
     <value>Zähler „{0}“ überschreitet bei Etikett {1} das Maximum {2}.</value>
   </data>
+  <data name="Data_Counter_Unreadable" xml:space="preserve">
+    <value>Zähler „{0}“ kann nicht weiterzählen: Die Datei „{1}“ mit seiner nächsten Nummer lässt sich nicht lesen, zum Beispiel weil ein anderes Programm sie offen hält. Damit keine Nummer doppelt vorkommt, wird nichts gedruckt. Versuchen Sie es gleich noch einmal.</value>
+  </data>
   <data name="Data_Counter_BelowMinimum" xml:space="preserve">
     <value>Zähler „{0}“ unterschreitet bei Etikett {1} das Minimum {2}.</value>
   </data>

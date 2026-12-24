@@ -14,14 +14,31 @@ namespace Plakette.Core.Forms;
 /// <remarks>
 /// Ein Zähler, der nach dem Startwert fragt und seinen letzten Wert merkt, zeigt die nächste Nummer. Solange niemand eine andere
 /// eingibt (<see cref="IsEntered"/>), ist sie kein Startwert: Sonst begänne jeder Druck wieder damit, und die Nummer käme doppelt vor.
+/// Während eines Ablaufs steht nach einem Druck die gedruckte Nummer da: Die Aktionen danach protokollieren sie oder zählen von ihr
+/// weiter (<see cref="StepFrom"/>), wie sie es ohne gemerkte Nummern tun.
 /// </remarks>
 public sealed class FormValues
 {
     private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Variable> _definitions = new(StringComparer.OrdinalIgnoreCase);
-    // Gemerkte Zähler mit abgefragtem Startwert und die gezeigte nächste Nummer
-    private readonly Dictionary<string, (CounterVariable Counter, string Shown)> _next = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, NextNumber> _next = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
+
+    /// <summary>Ein gemerkter Zähler mit abgefragtem Startwert.</summary>
+    private sealed class NextNumber(CounterVariable counter, string shown)
+    {
+        public CounterVariable Counter { get; } = counter;
+        /// <summary>Was ohne Eingabe im Feld steht: die nächste Nummer, nach einem Druck bis zum Ende des Ablaufs die gedruckte.</summary>
+        public string Shown { get; set; } = shown;
+        /// <summary>Eine Aktion hat nach dem Druck noch einmal die gedruckte Nummer gesetzt.</summary>
+        public bool Entered { get; set; }
+        /// <summary>Steht die gedruckte Nummer im Feld?</summary>
+        public bool ShowsPrinted { get; set; }
+        /// <summary>Die erste Nummer des letzten Drucks, die damals nächste freie und die Etikettdatei; null = noch kein Druck.</summary>
+        public (string First, string Next, string? Path)? Printed { get; set; }
+        /// <summary>Hat seit dem letzten Druck noch keine Aktion weitergezählt?</summary>
+        public bool StepsFromPrinted { get; set; }
+    }
 
     /// <summary>Werte aus den Variablen der Solution und den Variablen aller Etiketten (Solution zuerst).</summary>
     public FormValues(LabelDocument document)
@@ -31,7 +48,7 @@ public sealed class FormValues
         foreach (var label in document.Labels ?? [])
             foreach (var variable in label?.Variables ?? []) Define(variable);
         foreach (var counter in (document.Labels ?? []).SelectMany(l => l?.Variables ?? []).OfType<CounterVariable>().Where(c => c is { RememberLastValue: true, PromptForStart: true }))
-            if (_definitions.GetValueOrDefault(counter.Name ?? "") is CounterVariable) _next.TryAdd(counter.Name!, (counter, _values[counter.Name!]));
+            if (_definitions.GetValueOrDefault(counter.Name ?? "") is CounterVariable) _next.TryAdd(counter.Name!, new NextNumber(counter, _values[counter.Name!]));
     }
 
     private void Define(Variable? variable)
@@ -114,25 +131,88 @@ public sealed class FormValues
     /// <summary>Hat jemand (Bediener, Aktion, Befehlsdatei) den Wert gesetzt? Nein nur bei einem gemerkten Zähler, der noch seine nächste Nummer zeigt.</summary>
     public bool IsEntered(string name)
     {
-        lock (_gate) return !_next.TryGetValue(name, out var next) || _values.GetValueOrDefault(name) != next.Shown;
+        lock (_gate) return !_next.TryGetValue(name, out var next) || IsEntered(name, next);
+    }
+
+    private bool IsEntered(string name, NextNumber next) => next.Entered || _values.GetValueOrDefault(name) != next.Shown;
+
+    /// <summary>
+    /// Eine Aktion hat den Wert gesetzt: Er gilt als Eingabe, auch wenn es die gerade gedruckte Nummer ist („nach dem Druck wieder auf
+    /// 100“).
+    /// </summary>
+    internal void Enter(string name)
+    {
+        lock (_gate)
+            if (_next.TryGetValue(name, out var next) && next.ShowsPrinted) next.Entered = true;
+    }
+
+    /// <summary>
+    /// Der Zähler hat gedruckt: Im Feld steht jetzt die gedruckte Nummer – außer jemand hat seit dem Vorbereiten eine andere eingegeben
+    /// (<paramref name="given"/> ist der Wert von da), dann bleibt sie.
+    /// </summary>
+    /// <param name="name">Name des Zählers.</param>
+    /// <param name="first">Die erste Nummer des Drucks.</param>
+    /// <param name="following">Die nächste freie Nummer.</param>
+    /// <param name="path">Die Etikettdatei; null = nicht gespeichert.</param>
+    /// <param name="given">Der Wert im Feld, als der Druck vorbereitet wurde.</param>
+    internal void Printed(string name, string first, string following, string? path, string? given)
+    {
+        bool typed;
+        lock (_gate)
+        {
+            if (!_next.TryGetValue(name, out var next)) return;
+            typed = _values.GetValueOrDefault(name) != given;
+            (next.Shown, next.Entered, next.ShowsPrinted, next.Printed, next.StepsFromPrinted) = (first, false, true, (first, following, path), true);
+        }
+        if (!typed) Set(name, first);
+    }
+
+    /// <summary>
+    /// Die Nummer, mit der der letzte Druck des Etiketts <paramref name="path"/> begann (Nachdruck); null, wenn es keinen gab oder jemand
+    /// eine andere eingegeben hat.
+    /// </summary>
+    internal string? LastPrinted(string name, string? path)
+    {
+        lock (_gate)
+            return _next.TryGetValue(name, out var next) && !IsEntered(name, next) && next.Printed is { } printed && string.Equals(printed.Path, path, StringComparison.OrdinalIgnoreCase) ? printed.First : null;
+    }
+
+    /// <summary>
+    /// Eine Aktion zählt den Wert selbst weiter: Der erste Schritt nach einem Druck beginnt bei der gedruckten Nummer – sonst zählten
+    /// Merkwert und Aktion, und jede zweite Nummer fiele aus. In Zählrichtung führt er mindestens zur nächsten freien
+    /// (<paramref name="atLeast"/>). null = der Wert im Feld gilt.
+    /// </summary>
+    internal string? StepFrom(string name, long step, out string? atLeast)
+    {
+        atLeast = null;
+        lock (_gate)
+        {
+            if (!_next.TryGetValue(name, out var next) || !next.StepsFromPrinted || IsEntered(name, next) || next.Printed is not { } printed) return null;
+            next.StepsFromPrinted = false;
+            if (Math.Sign(step) == Math.Sign(next.Counter.Step)) atLeast = printed.Next;
+            return printed.First;
+        }
     }
 
     /// <summary>Gibt es gemerkte Zähler, die nach dem Startwert fragen?</summary>
     internal bool HasNext => _next.Count > 0;
 
-    /// <summary>Zeigt die nächste Nummer der gemerkten Zähler: beim Öffnen und nach jedem Druck.</summary>
+    /// <summary>Zeigt die nächste Nummer der gemerkten Zähler: beim Öffnen und nach jedem Ablauf, der gedruckt hat. Eine Eingabe bleibt stehen.</summary>
     /// <param name="remembered">Die gemerkten Werte der Datei des Formulars.</param>
     /// <param name="now">Zeitpunkt für das Rücksetzen mit Datum bzw. Uhrzeit.</param>
-    /// <param name="used">Zähler, deren eingegebene Nummer gedruckt ist; jede andere Eingabe bleibt stehen.</param>
-    internal void ShowNext(IReadOnlyDictionary<string, RememberedValue> remembered, DateTimeOffset now, IReadOnlyCollection<string> used)
+    internal void ShowNext(IReadOnlyDictionary<string, RememberedValue> remembered, DateTimeOffset now)
     {
-        KeyValuePair<string, (CounterVariable Counter, string Shown)>[] counters;
+        KeyValuePair<string, NextNumber>[] counters;
         lock (_gate) counters = [.. _next];
-        foreach (var (name, (counter, _)) in counters)
+        foreach (var (name, counter) in counters)
         {
-            string next = LabelDataEngine.InitialValue(counter, remembered, now);
-            bool entered = IsEntered(name) && !used.Contains(name, StringComparer.OrdinalIgnoreCase);
-            lock (_gate) _next[name] = (counter, next);
+            string next = LabelDataEngine.InitialValue(counter.Counter, remembered, now);
+            bool entered;
+            lock (_gate)
+            {
+                entered = IsEntered(name, counter);
+                (counter.Shown, counter.Entered, counter.ShowsPrinted) = (next, false, false);
+            }
             if (!entered) Set(name, next);
         }
     }

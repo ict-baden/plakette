@@ -62,6 +62,9 @@
   <data name="Data_Counter_AboveMaximum" xml:space="preserve">
     <value>计数器“{0}”在第 {1} 个标签处超过最大值 {2}。</value>
   </data>
+  <data name="Data_Counter_Unreadable" xml:space="preserve">
+    <value>计数器“{0}”无法继续：无法读取保存其下一个号码的文件“{1}”，例如因为另一个程序正打开着该文件。为避免号码重复，不会打印任何内容。请稍后重试。</value>
+  </data>
   <data name="Data_Counter_BelowMinimum" xml:space="preserve">
     <value>计数器“{0}”在第 {1} 个标签处低于最小值 {2}。</value>
   </data>

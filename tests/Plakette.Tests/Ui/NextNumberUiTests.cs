@@ -33,13 +33,15 @@ public sealed class NextNumberUiTests : IDisposable
     private string? Remembered => DynamicValues.Read(Path).GetValueOrDefault("Serie")?.Value;
 
     /// <summary>Öffnet eine Datei mit drei Etiketten und dem Zähler „Serie“ (Startwert 100); nicht gespeichert, wenn <paramref name="saved"/> false ist.</summary>
-    private void WithPage(Func<AppState, PrintPage, Task> test, Action<CounterVariable, int>? change = null, bool saved = true, PrinterDefinition? printer = null) => UiSession.Run(async () =>
+    private void WithPage(Func<AppState, PrintPage, Task> test, Action<CounterVariable, int>? change = null, bool saved = true, PrinterDefinition? printer = null,
+        Action<LabelDocument>? prepare = null) => UiSession.Run(async () =>
     {
         var document = LabelValidator.Normalize(AllLabelsTests.Three((label, i) =>
         {
             AllLabelsCommandTests.Asked(label);
             change?.Invoke((CounterVariable)label.Variables[0], i);
         }));
+        prepare?.Invoke(document);
         using var state = AppState.OpenDemo(strict: false);
         printer ??= new PrinterDefinition("datei", "Ablage", PrinterKind.File, Target);
         state.UpdateSettings(s => s with { Printers = [printer], DefaultPrinterId = printer.Id, CheckPrinterStatus = false });
@@ -123,13 +125,120 @@ public sealed class NextNumberUiTests : IDisposable
             Assert.Equal(109, Card(page).Start);
             Assert.Equal("109", await PrintAsync(page));
             Assert.Equal("110", Remembered);
-            Assert.Empty(tab.Counters);
+            Assert.Empty(tab.Counters.Snapshot());
 
             // Neu geöffnet steht die nächste Nummer da, nicht der eingestellte Startwert
             Assert.True(state.OpenFile(Path));
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(110, Card(page).Start);
         }, saved: saved);
+    }
+
+    [Fact]
+    public void Vor_dem_Speichern_gedruckte_Nummern_gelten_auch_nach_dem_Speichern_und_Oeffnen()
+    {
+        WithPage(async (state, page) =>
+        {
+            Assert.Equal("100", await PrintAsync(page));
+            // Ein Formular der noch nicht gespeicherten Datei zählt mit der Seite, auch neu geöffnet
+            async Task<string> Form()
+            {
+                var (session, _, printing) = Forms.FormTest.Session(state.Document, services: s => Plakette.UI.Forms.FormAppServices.For(state) with { Printing = s.Printing, Clock = s.Clock });
+                await Forms.FormTest.Run(session, Forms.FormTest.A(Core.Forms.FormActionTypes.OpenLabel, [("label", "l1")],
+                    Forms.FormTest.A(Core.Forms.FormActionTypes.PrintLabel, ("quantityMode", "fixed"), ("quantity", "1"))));
+                return Numbers(((Forms.TestPrinting)printing).Text(0));
+            }
+            Assert.Equal("101", await Form());
+            Assert.Equal("102", await Form());
+            page.RefreshNow();
+            Assert.Equal("103", await PrintAsync(page));
+            Assert.Null(Remembered);
+
+            Assert.True(state.SaveTo(Path));
+            Assert.Equal("104", Remembered);
+            Assert.True(state.OpenFile(Path));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(104, Card(page).Start);
+            Assert.Equal("104", await PrintAsync(page));
+        }, saved: false);
+    }
+
+    [Theory]
+    [InlineData("555", "555")]
+    [InlineData("50", "101")]
+    public void Beim_Speichern_ueber_eine_andere_Datei_gilt_der_hoehere_Stand(string there, string next)
+    {
+        WithPage(async (state, page) =>
+        {
+            DynamicValues.Write(Path, new Dictionary<string, RememberedValue> { ["Serie"] = new(there, 0, Now) });
+            Assert.Equal("100", await PrintAsync(page));
+            Assert.True(state.SaveTo(Path));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(next, Remembered);
+            Assert.Equal(next, await PrintAsync(page));
+        }, saved: false);
+    }
+
+    [Fact]
+    public void Wird_die_Datei_waehrend_des_Drucks_gespeichert_zaehlt_sie_nach_dem_Druck_weiter()
+    {
+        WithPage(async (state, page) =>
+        {
+            var previous = page.CreatePrintService;
+            page.CreatePrintService = clock => new Saving(previous(clock), () => Assert.True(state.SaveTo(Path)));
+            Assert.Equal("100", await PrintAsync(page));
+            page.CreatePrintService = previous;
+            Assert.Equal("101", Remembered);
+            Assert.Equal("101", await PrintAsync(page));
+        }, saved: false);
+    }
+
+    /// <summary>Jemand speichert, während der Druck läuft.</summary>
+    private sealed class Saving(IPrintService inner, Action save) : IPrintService
+    {
+        public async Task<PrintResult> PrintAsync(PrintJob job, PrinterDefinition printer, CancellationToken ct)
+        {
+            Dispatcher.UIThread.Invoke(save);
+            return await inner.PrintAsync(job, printer, ct);
+        }
+    }
+
+    [Fact]
+    public void Nach_dem_Ende_des_Zaehlers_hilft_der_eingeschaltete_Neubeginn()
+    {
+        WithPage(async (state, page) =>
+        {
+            page.QuantityBox.Value = 3;
+            Assert.Equal("100,101,102", await PrintAsync(page));
+            page.QuantityBox.Value = 1;
+            Assert.Equal("-", await PrintAsync(page));
+            Assert.Equal(103, Card(page).Start);
+            ((CounterVariable)state.Document.Labels[0].Variables[0]).RolloverAtLimits = true;
+            state.MarkEdited();
+            Dispatcher.UIThread.RunJobs();
+            page.RefreshNow();
+            Assert.Equal(100, Card(page).Start);
+            Assert.Equal("100", await PrintAsync(page));
+            // Ein Nachdruck der letzten Nummer vor dem Neubeginn lässt die Folge, wo sie ist
+            Assert.Equal("101", await PrintAsync(page));
+        }, (counter, _) => (counter.Minimum, counter.Maximum) = ("100", "102"));
+    }
+
+    [Fact]
+    public void Die_Karte_steht_beim_ersten_Etikett_das_den_Zaehler_druckt()
+    {
+        WithPage(async (state, page) =>
+        {
+            Choose(page, null);
+            Enter(page, 700);
+            Assert.Equal("700,701", string.Join(',', (await PrintAsync(page)).Split(',').Skip(1)));
+            // Wird er im ersten eingesetzt, beginnt die Folge dort
+            state.Document.Labels[0].MainPage.Items.OfType<TextItem>().Last().Content = "SN{Serie}";
+            state.MarkEdited();
+            page.RefreshNow();
+            Enter(page, 800);
+            Assert.Equal("800,801,802", await PrintAsync(page));
+        }, (counter, i) => counter.Description = "Nummer " + i, prepare: d => d.Labels[0].MainPage.Items.OfType<TextItem>().Last().Content = "SN0");
     }
 
     [Fact]

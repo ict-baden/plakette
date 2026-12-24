@@ -62,6 +62,9 @@ public sealed class ActionContext
     /// <summary>Verschachtelungstiefe der Schleifen.</summary>
     public int LoopDepth { get; internal set; }
 
+    /// <summary>Der Ablauf ist der Nachdruck der Druckstation: Ein gemerkter Zähler, der nach dem Startwert fragt, druckt dieselben Nummern noch einmal.</summary>
+    internal bool Reprint { get; set; }
+
     /// <summary>Zähler je Aktion „Variable setzen“ mit Wiederholung (Kennung → Aufrufe).</summary>
     internal Dictionary<string, int> RepeatCounters { get; } = new(StringComparer.Ordinal);
 
@@ -305,11 +308,16 @@ internal sealed partial class FormRun(FormSession session, ActionContext context
         }).ToList();
 
     /// <summary>Setzt eine Variable aus einer Aktion (mit Ereignis „Variable geändert“); Sondervariablen sind ein Fehler.</summary>
-    internal async Task SetAsync(string name, string value, CancellationToken ct)
+    /// <param name="name">Name der Variablen.</param>
+    /// <param name="value">Der neue Wert.</param>
+    /// <param name="ct">Abbruch.</param>
+    /// <param name="derived">Kommt der Wert aus dem bisherigen derselben Variablen? Dann ist die gedruckte Nummer eines Zählers keine neue Eingabe.</param>
+    internal async Task SetAsync(string name, string value, CancellationToken ct, bool derived = false)
     {
         if (name.Length == 0) return;
         if (session.Values.IsSystem(name)) throw new FormActionException(Format(FormStrings.Form_Run_SystemVariable, name));
         await session.SetValueAsync(name, value, ct).ConfigureAwait(false);
+        if (!derived) session.Values.Enter(name);
     }
 
     /// <summary>Die Textkodierung eines Parameters.</summary>

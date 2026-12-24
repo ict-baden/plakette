@@ -263,7 +263,10 @@ public partial class PrintPage : UserControl, IPage
         if (!sameLabel) _previewIndex = 0;
         var labels = JobLabels;
         var document = SourceDocument;
-        var signature = (AllLabels ? -1 : _labelIndex) + "\u001D" + string.Join("\u001D", labels.Select(Signature));
+        // Bei mehreren Etiketten bestimmt auch, wo ein gemerkter Zähler steht, welches seine Karte bekommt
+        var counters = labels.Count > 1 ? new SequenceCounters(labels) : null;
+        var signature = (AllLabels ? -1 : _labelIndex) + "\u001D" + string.Join("\u001D", labels.Select((l, i) => Signature(l)
+            + (counters is null ? "" : string.Concat(l.Variables.OfType<CounterVariable>().Select(v => counters.Counts(i, v.Name) ? '1' : '0')))));
         if (!sameLabel || signature != _signature)
         {
             // Nur, was jemand geändert hat, bleibt; sonst gilt der (vielleicht geänderte) Standardwert
@@ -277,7 +280,7 @@ public partial class PrintPage : UserControl, IPage
                 if (card.TextBox is { } box) texts[name] = box.Text ?? "";
                 else starts[name] = card.Start;
             }
-            BuildCards(labels, texts, starts);
+            BuildCards(labels, counters, texts, starts);
             _signature = signature;
         }
         _cardsGeneration = generation;
@@ -291,7 +294,7 @@ public partial class PrintPage : UserControl, IPage
     /// andere mit demselben Namen (anderer Standardwert, andere Regeln) hat ihre eigene und nennt ihr Etikett. Ein gemerkter Zähler ist
     /// in allen Etiketten derselbe (<see cref="SequenceCounters"/>): Nur das erste kann nach dem Startwert der ganzen Folge fragen.
     /// </summary>
-    private void BuildCards(IReadOnlyList<LabelDocument> labels, Dictionary<string, string> texts, Dictionary<string, long?> starts)
+    private void BuildCards(IReadOnlyList<LabelDocument> labels, SequenceCounters? counters, Dictionary<string, string> texts, Dictionary<string, long?> starts)
     {
         _cards.Clear();
         InputPanel.Children.Clear();
@@ -303,7 +306,7 @@ public partial class PrintPage : UserControl, IPage
             var remembered = DataJob.PreviewContext(document, DataOptions()).Remembered;
             foreach (var variable in LabelDataEngine.PromptedVariables(document))
             {
-                if (variable is CounterVariable && SequenceCounters.Continues(labels, index, variable.Name)) continue;
+                if (variable is CounterVariable && counters?.Begins(index, variable.Name) == false) continue;
                 if (_cards.FirstOrDefault(c => Signature(c.Variable) == Signature(variable)) is { } shared)
                 {
                     shared.Labels.Add(index);
@@ -323,7 +326,7 @@ public partial class PrintPage : UserControl, IPage
                 if (variable is CounterVariable && card.TextBox is { } counted && texts.TryGetValue(name, out var typed)) counted.Text = typed;
                 if (card.StartBox is { } box && starts.TryGetValue(name, out var start) && start is not null) box.Value = start;
                 card.Labels.Add(index);
-                if (variable is CounterVariable { RememberLastValue: true }) card.Labels.UnionWith(SequenceCounters.LabelsWith(labels, variable.Name));
+                if (variable is CounterVariable { RememberLastValue: true } && counters is not null) card.Labels.UnionWith(counters.LabelsWith(variable.Name));
                 // B17: Wert von einem seriellen Gerät (Waage, Scanner)
                 if (variable is PromptVariable { SerialInput: not null } serial) Devices.SerialInputUi.Attach(card, serial, State);
                 _cards.Add(card);

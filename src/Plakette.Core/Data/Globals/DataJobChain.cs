@@ -20,8 +20,10 @@ namespace Plakette.Core.Data;
 /// </remarks>
 public sealed class DataJobChain
 {
-    private sealed class Remembered(IReadOnlyDictionary<string, RememberedValue> read)
+    private sealed class Remembered(IReadOnlyDictionary<string, RememberedValue> read, Exception? problem)
     {
+        /// <summary>Warum die Datei nicht lesbar war; null = gelesen.</summary>
+        public Exception? Problem { get; } = problem;
         public Dictionary<string, RememberedValue> Current { get; } = new(read, StringComparer.OrdinalIgnoreCase);
         /// <summary>Was die Aufträge der Kette fortgeschrieben haben.</summary>
         public Dictionary<string, RememberedValue> Advanced { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -38,8 +40,14 @@ public sealed class DataJobChain
     /// Die gemerkten Werte des Etiketts für den nächsten Auftrag (die Datei wird einmal gelesen); nicht gespeichert gibt es sie nur in
     /// der Kette und in <see cref="DataJobOptions.Unsaved"/>.
     /// </summary>
-    internal IReadOnlyDictionary<string, RememberedValue> RememberedFor(DataJobOptions options) =>
-        new Dictionary<string, RememberedValue>(Of(options).Current, StringComparer.OrdinalIgnoreCase);
+    /// <param name="options">Die Umgebung des Auftrags.</param>
+    /// <param name="problem">Warum die Datei nicht lesbar war; null = gelesen.</param>
+    internal IReadOnlyDictionary<string, RememberedValue> RememberedFor(DataJobOptions options, out Exception? problem)
+    {
+        var entry = Of(options);
+        problem = entry.Problem;
+        return new Dictionary<string, RememberedValue>(entry.Current, StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <summary>Die globalen Variablen für den nächsten Auftrag ohne eigene Reservierung (der Speicher wird einmal gelesen).</summary>
     /// <exception cref="GlobalVariableException">Der Speicher ist gesperrt oder kaputt.</exception>
@@ -129,7 +137,7 @@ public sealed class DataJobChain
     private Remembered Of(DataJobOptions options)
     {
         string path = options.LabelFilePath ?? "";
-        if (!_remembered.TryGetValue(path, out var entry)) _remembered[path] = entry = new Remembered(DataJob.Remembered(options));
+        if (!_remembered.TryGetValue(path, out var entry)) _remembered[path] = entry = new Remembered(DataJob.Remembered(options, out var problem), problem);
         return entry;
     }
 }

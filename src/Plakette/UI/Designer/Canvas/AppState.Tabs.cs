@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MIT
-using System.Collections.Concurrent;
 using Plakette.Core.Model;
 using Plakette.Core.Resources;
 using Plakette.UI.Designer;
@@ -33,9 +32,9 @@ internal sealed class DocumentTab
 
     /// <summary>
     /// Die Stände der gemerkten Zähler, solange die Datei nicht gespeichert ist (<see cref="Core.Data.DataJobOptions.Unsaved"/>); der Druck
-    /// schreibt sie im Hintergrund.
+    /// schreibt sie im Hintergrund. Ein anderes Etikett im Reiter bekommt eigene.
     /// </summary>
-    internal ConcurrentDictionary<string, Core.Data.RememberedValue> Counters { get; } = new(StringComparer.OrdinalIgnoreCase);
+    internal Core.Data.UnsavedCounters Counters { get; set; } = new();
 }
 
 /// <summary>Die Wahl auf der Seite Drucken bei einer Datei mit mehreren Etiketten.</summary>
@@ -109,7 +108,7 @@ internal sealed partial class AppState
     {
         LabelGeneration++;
         if (choice is not null || _activeTab is not null) ActiveTab.PrintChoice = choice;
-        _activeTab?.Counters.Clear();
+        if (_activeTab is not null) _activeTab.Counters = new();
     }
 
     /// <summary>Das Etikett der Datei, das der Designer im aktiven Reiter zeigt (setzt die Seite Designer); null = Designer noch nie gezeigt.</summary>

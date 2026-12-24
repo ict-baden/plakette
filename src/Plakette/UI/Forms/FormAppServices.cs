@@ -23,6 +23,7 @@ internal static class FormAppServices
             Serial = new FormSerialPorts(Cli.DeviceCommand.SerialPorts),
             Secrets = new SecretsAdapter(),
             GlobalVariablesPath = settings.GlobalVariablesPath,
+            UnsavedCounters = state.ActiveTab.Counters,
             StoreAllowed = FeatureSwitches.StoreAllowed(settings),
             Settings = settings,
             CustomZplAllowed = FeatureSwitches.IsEnabled(settings, FeatureSwitches.PrintCustomZpl),

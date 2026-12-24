@@ -155,7 +155,10 @@ internal sealed partial class FormRun
         long repeat = Math.Max(1, Number(action, "repeat"));
         if (step == 0)
         {
-            await SetAsync(name, Text(action, "value"), ct).ConfigureAwait(false);
+            string raw = Raw(action, "value");
+            // Der letzte Scan kommt nur beim Nachdruck der Druckstation zurück (auch in Dateien aus früheren Versionen)
+            if (raw == Template.Placeholder(BuiltInForms.LastScanVariable)) context.Reprint = true;
+            await SetAsync(name, Text(action, "value"), ct, derived: Template.Parse(raw).ReferencedNames.Contains(name, StringComparer.OrdinalIgnoreCase)).ConfigureAwait(false);
             return;
         }
         int calls = context.RepeatCounters.GetValueOrDefault(action.Id) + 1;
@@ -167,11 +170,16 @@ internal sealed partial class FormRun
             if (!session.Values.Contains(name)) await SetAsync(name, current, ct).ConfigureAwait(false);
             return;
         }
+        string? printed = session.Values.StepFrom(name, step, out var atLeast);
+        if (printed is not null) current = printed;
         // Erst invariant: so schreibt die Aktion ihr eigenes Ergebnis
         if (!decimal.TryParse(current.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
             && !NumberFormatting.TryParse(current, null, Culture, currency: false, out number))
             throw new FormActionException(Format(FormStrings.Form_Run_NotANumber, name, current));
-        await SetAsync(name, (number + step).ToString(CultureInfo.InvariantCulture), ct).ConfigureAwait(false);
+        string result = (number + step).ToString(CultureInfo.InvariantCulture);
+        if (atLeast is not null && decimal.TryParse(atLeast, NumberStyles.Float, CultureInfo.InvariantCulture, out var free)
+            && (step > 0 ? number + step < free : number + step > free)) result = atLeast;
+        await SetAsync(name, result, ct, derived: true).ConfigureAwait(false);
     }
 
     private async Task ClearVariablesAsync(FormAction action, CancellationToken ct)

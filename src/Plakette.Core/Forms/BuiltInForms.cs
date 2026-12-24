@@ -30,6 +30,8 @@ public static class BuiltInForms
     public const string PrinterVariable = "PrintPrinter";
     /// <summary>In Datei drucken, „True“/„False“ (FO-056).</summary>
     public const string ToFileVariable = "PrintToFile";
+    /// <summary>Der letzte Scan der Druckstation; ihr Knopf „Nachdruck“ setzt ihn wieder ein.</summary>
+    internal const string LastScanVariable = "StationLastScan";
     /// <summary>Dateiname der Umleitung.</summary>
     public const string FileVariable = "PrintFileName";
     /// <summary>Menge (FO-057).</summary>
@@ -262,7 +264,7 @@ public static class BuiltInForms
         ArgumentNullException.ThrowIfNull(document);
         var first = document.Labels.First();
         // UX-016: die Statuszeile sagt von Anfang an, was zu tun ist
-        Variables(document, (LabelVariable, string.IsNullOrEmpty(releasedFolder) ? first.Id : ""), (QuantityVariable, "1"), ("StationScan", ""), ("StationLastScan", ""),
+        Variables(document, (LabelVariable, string.IsNullOrEmpty(releasedFolder) ? first.Id : ""), (QuantityVariable, "1"), ("StationScan", ""), (LastScanVariable, ""),
             ("StationStatus", FormStrings.Form_BuiltIn_StationReady));
         var form = SolutionOps.AddForm(document, FormStrings.Form_BuiltIn_StationName);
         form.Set("width", "640");
@@ -306,15 +308,15 @@ public static class BuiltInForms
         FormAction PrintChain(bool again)
         {
             var group = Action(form, FormActionTypes.Group);
-            if (again) group.Actions.Add(Action(form, FormActionTypes.SetVariable, ("variable", scanVariable), ("value", "{StationLastScan}")));
+            if (again) group.Actions.Add(Action(form, FormActionTypes.SetVariable, ("variable", scanVariable), ("value", P(LastScanVariable))));
             // Erst merken (Nachdruck), dann drucken: der Druck leert das Scan-Feld (nach dem Druck zurücksetzen)
-            group.Actions.Add(Action(form, FormActionTypes.SetVariable, ("variable", "StationLastScan"), ("value", P(scanVariable))));
+            group.Actions.Add(Action(form, FormActionTypes.SetVariable, ("variable", LastScanVariable), ("value", P(scanVariable))));
             var open = Action(form, FormActionTypes.OpenLabel, ("label", P(LabelVariable)));
             open.Actions.Add(Action(form, FormActionTypes.PrintLabel, ("quantityMode", "variable"), ("quantityVariable", QuantityVariable)));
             group.Actions.Add(open);
             // UX-016: Rückmeldung mit Menge und Scan des letzten Drucks
             group.Actions.Add(Action(form, FormActionTypes.SetVariable, ("variable", "StationStatus"),
-                ("value", string.Format(CultureInfo.CurrentCulture, FormStrings.Form_BuiltIn_StationPrintedDetail, P(QuantityVariable), "{StationLastScan}"))));
+                ("value", string.Format(CultureInfo.CurrentCulture, FormStrings.Form_BuiltIn_StationPrintedDetail, P(QuantityVariable), P(LastScanVariable)))));
             return group;
         }
         On(print, FormEvents.Click, PrintChain(false), Action(form, FormActionTypes.MoveFocus, ("target", "object"), ("object", scan.Id)));

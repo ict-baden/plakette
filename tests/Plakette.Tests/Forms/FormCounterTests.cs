@@ -173,6 +173,146 @@ public sealed class FormCounterTests : IDisposable
         Assert.Equal(["Seite 2 SN" + shown], Printed(printing));
     }
 
+    // ================= Formulare, die selbst zählen =================
+
+    private static FormAction PrintIt(string quantity = "1") =>
+        A(FormActionTypes.OpenLabel, [("label", "l1")], A(FormActionTypes.PrintLabel, ("quantityMode", "fixed"), ("quantity", quantity)));
+
+    private static FormAction Set(params (string, string)[] parameters) => A(FormActionTypes.SetVariable, [("variable", "Serie"), .. parameters]);
+
+    /// <summary>Die Nummern der Drucke („100,101 102“: ein Druck mit zwei Etiketten, dann einer mit einem).</summary>
+    private static string Numbers(TestPrinting printing) => string.Join(' ', printing.Sent.Select((_, i) =>
+        string.Join(',', AllLabelsTests.Pages(printing.Text(i)).Select(p => p[(p.IndexOf("SN", StringComparison.Ordinal) + 2)..]))));
+
+    [Theory]
+    [InlineData("1", "1", "100 101 102 103")]
+    [InlineData("3", "3", "100,101,102 103,104,105 106,107,108 109,110,111")]
+    // Zählt das Formular zu wenig, führt der Schritt zur nächsten freien Nummer; mehr und rückwärts zählt es wie bisher
+    [InlineData("3", "1", "100,101,102 103,104,105 106,107,108 109,110,111")]
+    [InlineData("1", "10", "100 110 120 130")]
+    [InlineData("1", "-1", "100 99 98 97")]
+    public async Task Ein_Formular_das_nach_dem_Druck_selbst_weiterzaehlt_ueberspringt_keine_Nummer(string quantity, string step, string printed)
+    {
+        // Im selben Ablauf und mit einem eigenen Knopf zum Weiterzählen
+        foreach (bool own in new[] { false, true })
+        {
+            File.Delete(Path);
+            File.Delete(DynamicValues.PathNextTo(Path));
+            var (session, host, printing) = await Station((_, _) => { });
+            for (int i = 0; i < 4; i++)
+            {
+                if (!own) await session.Run(PrintIt(quantity), Set(("step", step)));
+                else
+                {
+                    await session.Run(PrintIt(quantity));
+                    await session.Run(Set(("step", step)));
+                }
+            }
+            NoMessages(host);
+            Assert.Equal(printed, Numbers(printing));
+        }
+    }
+
+    [Fact]
+    public async Task Erst_weiterzaehlen_dann_drucken_ueberspringt_keine_Nummer()
+    {
+        var (session, host, printing) = await Station((_, _) => { });
+        for (int i = 0; i < 3; i++) await session.Run(Set(("step", "1")), PrintIt());
+        NoMessages(host);
+        Assert.Equal("101 102 103", Numbers(printing));
+        // Der zweite Schritt zählt wirklich weiter
+        await session.Run(Set(("step", "1")), Set(("step", "1")), PrintIt());
+        Assert.Equal("101 102 103 105", Numbers(printing));
+    }
+
+    [Fact]
+    public async Task Nach_dem_Druck_steht_bis_zum_Ende_des_Ablaufs_die_gedruckte_Nummer_im_Wert()
+    {
+        var (session, host, printing) = await Station((_, _) => { });
+        await session.Run(PrintIt(), A(FormActionTypes.SetVariable, ("variable", "StationStatus"), ("value", "gedruckt {Serie}")));
+        Assert.Equal("gedruckt 100", session.Values.Get("StationStatus"));
+        Assert.Equal("101", session.Values.Get("Serie"));
+        // Mehrere Drucke in einem Ablauf zählen weiter
+        await session.Run(PrintIt(), PrintIt(), A(FormActionTypes.SetVariable, ("variable", "StationStatus"), ("value", "gedruckt {Serie}")));
+        Assert.Equal("gedruckt 102", session.Values.Get("StationStatus"));
+        Assert.Equal("100 101 102", Numbers(printing));
+        NoMessages(host);
+    }
+
+    [Fact]
+    public async Task Ein_Formular_das_nach_dem_Druck_den_Startwert_setzt_beginnt_jedes_Mal_dort()
+    {
+        var (session, host, printing) = await Station((_, _) => { });
+        for (int i = 0; i < 3; i++) await session.Run(PrintIt("2"), Set(("value", "100")));
+        NoMessages(host);
+        Assert.Equal("100,101 100,101 100,101", Numbers(printing));
+    }
+
+    // ================= Nachdruck, Eingabe während des Sendens =================
+
+    private static async Task Press(FormSession session, int button) =>
+        await session.RaiseAsync(session.Current!.AllObjects().Where(o => o.Type == FormObjectTypes.Button).ElementAt(button), FormEvents.Click, CancellationToken.None);
+
+    [Theory]
+    [InlineData(true, "100,101 102,103 102,103 102,103 104,105")]
+    [InlineData(false, "100,101 102,103 104,105 106,107 108,109")]
+    public async Task Nachdruck_der_Druckstation_wiederholt_nur_die_Nummern_eines_Zaehlers_mit_Abfrage(bool asks, string printed)
+    {
+        var (session, host, printing) = await Station((counter, _) => counter.PromptForStart = asks);
+        await session.SetValueAsync(BuiltInForms.QuantityVariable, "2", CancellationToken.None);
+        foreach (int button in new[] { 0, 0, 1, 1, 0 }) await Press(session, button);
+        NoMessages(host);
+        Assert.Equal(printed, Numbers(printing));
+    }
+
+    [Fact]
+    public async Task Nachdruck_ohne_Druck_in_dieser_Sitzung_nimmt_die_naechste_Nummer()
+    {
+        var (session, _, printing) = await Station((_, _) => { });
+        await Press(session, 0);
+        (session, _, var again) = await Station((_, _) => { });
+        await Press(session, 1);
+        await Press(session, 1);
+        Assert.Equal("100", Numbers(printing));
+        Assert.Equal("101 101", Numbers(again));
+        Assert.Equal("102", DynamicValues.Read(Path)["Serie"].Value);
+    }
+
+    [Theory]
+    [InlineData("500")]
+    [InlineData(null)]
+    public async Task Eine_waehrend_des_Sendens_eingegebene_Nummer_bleibt(string? before)
+    {
+        FormSession? running = null;
+        var typing = new Typing(() => running!.SetValueAsync("Serie", "600", CancellationToken.None));
+        var (session, host, _) = await Station((_, _) => { }, services: s => s with { Printing = typing });
+        running = session;
+        if (before is not null) await session.SetValueAsync("Serie", before, CancellationToken.None);
+        await Print(session, "l1");
+        Assert.Equal("600", session.Values.Get("Serie"));
+        Assert.True(session.Values.IsEntered("Serie"));
+        typing.During = null;
+        await Print(session, "l1");
+        NoMessages(host);
+        Assert.Equal([before ?? "100", "600"], typing.Sent.Select(d => AllLabelsTests.Pages(d)[0]["Seite 1 SN".Length..]));
+        Assert.Equal("601", session.Values.Get("Serie"));
+    }
+
+    /// <summary>Ein Drucker, bei dem jemand während des Sendens weitertippt.</summary>
+    private sealed class Typing(Func<Task> during) : IFormPrinting
+    {
+        public Func<Task>? During { get; set; } = during;
+        public List<string> Sent { get; } = [];
+        public IReadOnlyList<PrinterDefinition> Printers => [TestPrinting.Zebra];
+        public PrinterDefinition? DefaultPrinter => TestPrinting.Zebra;
+        public async Task SendAsync(PrinterDefinition printer, byte[] data, string jobName, CancellationToken ct)
+        {
+            Sent.Add(System.Text.Encoding.UTF8.GetString(data));
+            if (During is { } type) await type();
+        }
+        public Task<byte[]?> QueryAsync(PrinterDefinition printer, byte[] request, TimeSpan timeout, CancellationToken ct) => Task.FromResult<byte[]?>(null);
+    }
+
     /// <summary>Ein Drucker, der nicht erreichbar ist.</summary>
     private sealed class Refusing : IFormPrinting
     {

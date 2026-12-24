@@ -62,6 +62,9 @@
   <data name="Data_Counter_AboveMaximum" xml:space="preserve">
     <value>Le compteur « {0} » dépasse le maximum {2} à l’étiquette {1}.</value>
   </data>
+  <data name="Data_Counter_Unreadable" xml:space="preserve">
+    <value>Le compteur « {0} » ne peut pas continuer : le fichier « {1} », qui contient son prochain numéro, est illisible, par exemple parce qu’un autre programme l’a ouvert. Pour qu’aucun numéro ne sorte deux fois, rien n’est imprimé. Réessayez dans un instant.</value>
+  </data>
   <data name="Data_Counter_BelowMinimum" xml:space="preserve">
     <value>Le compteur « {0} » passe sous le minimum {2} à l’étiquette {1}.</value>
   </data>

@@ -261,11 +261,11 @@ public sealed class AllLabelsCommandTests : IDisposable
     [InlineData("exportieren", null, "aus.pdf")]
     public void Verschieden_zaehlende_Zaehler_werden_abgelehnt_bevor_etwas_geschrieben_ist(string command, string? option, string file)
     {
-        var path = SaveCounters((counter, i) => (counter.Digits, counter.PromptForStart) = (i == 2 ? 6 : 0, false));
+        var path = SaveCounters((counter, i) => (counter.Step, counter.PromptForStart) = (i == 2 ? -1 : 1, false));
         string[] target = option is null ? [_temp.File(file)] : [option, _temp.File(file)];
         var (code, _, error) = Run([command, path, .. target, "--etikett", "alle"]);
         Assert.Equal(CommandLine.ExitError, code);
-        Assert.Contains("in Etikett 2 „Blatt 2“ zählt er aber anders als in Etikett 1 „Blatt 1“: Stellen", error, StringComparison.Ordinal);
+        Assert.Contains("in Etikett 2 „Blatt 2“ zählt er aber anders als in Etikett 1 „Blatt 1“: Schrittweite", error, StringComparison.Ordinal);
         Assert.False(File.Exists(_temp.File(file)));
         Assert.Empty(DynamicValues.Read(path));
         // Einzeln geht es

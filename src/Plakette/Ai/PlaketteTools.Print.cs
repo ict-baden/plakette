@@ -173,7 +173,8 @@ internal sealed partial class PlaketteTools
         if (AiPrintConfirmation.QuantityDenial((long)quantity * copies * labels.Count, settings) is { } tooManyLabels) throw tooManyLabels;
         if (all && LabelSequence.Refusal(labels.Select(l => l.Document), printer, settings.Printers) is { } refusal) throw ToolArguments.Error("{0}", refusal);
         // Ein gemerkter Zähler, der in den Etiketten verschieden zählt: nur einzeln, sonst käme eine Nummer doppelt vor
-        if (all && SequenceCounters.Refusal([.. labels.Select(l => l.Document)]) is { } counters) throw ToolArguments.Error("{0}", counters);
+        var counters = new SequenceCounters([.. labels.Select(l => l.Document)]);
+        if (all && counters.Refusal() is { } counted) throw ToolArguments.Error("{0}", counted);
 
         // Werte gelten für die Etiketten, die sie abfragen; ein Name, den keines kennt, ist ein Fehler
         KeyValuePair<string, string>[] given = [.. values ?? new Dictionary<string, string>()];
@@ -232,6 +233,7 @@ internal sealed partial class PlaketteTools
                     PrinterName = printer.Name,
                     Databases = databases,
                     Chain = sequence.Chain,
+                    Idle = counters.Idle(i),
                 }, reserve: true);
                 // Ab hier gibt die Folge die reservierten Zähler zurück, wenn nicht gesendet wird
                 sequence.Add(new LabelSequenceItem(title ?? "", new PrintJob(document, jobQuantity, copies, prompts, starts)

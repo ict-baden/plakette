@@ -215,7 +215,7 @@ public sealed class ProductionMonitor
 
     /// <summary>
     /// Eingaben und Startwerte eines Auftrags. Ein gemerkter Zähler, der nach dem Startwert fragt, zählt ohne Eingabe weiter: Dann steht
-    /// die Nummer dabei, mit der er begann.
+    /// die Nummer dabei, mit der er begann (zum Zeitpunkt des Auftrags: Das Rücksetzen um Mitternacht kann seither fällig sein).
     /// </summary>
     private (IReadOnlyDictionary<string, string> Values, IReadOnlyDictionary<string, long> Starts) InputsOf(PrintJob job)
     {
@@ -224,7 +224,7 @@ public sealed class ProductionMonitor
         foreach (var counter in (job.Document?.Variables ?? []).OfType<CounterVariable>().Where(c => c is { RememberLastValue: true, PromptForStart: true, Name.Length: > 0 }))
         {
             if (values.ContainsKey(counter.Name) || starts.ContainsKey(counter.Name)) continue;
-            string first = LabelDataEngine.InitialValue(counter, job.Data?.Remembered, Clock.Now);
+            string first = LabelDataEngine.InitialValue(counter, job.Data?.Remembered, job.Data?.JobTime ?? Clock.Now);
             if (counter.Mode != CounterMode.Numeric) values[counter.Name] = first;
             else if (long.TryParse(first, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long number)) starts[counter.Name] = number;
         }

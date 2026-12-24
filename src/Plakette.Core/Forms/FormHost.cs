@@ -202,6 +202,9 @@ public sealed record FormServices
     /// <summary>Datei der globalen Variablen; null = Standard.</summary>
     public string? GlobalVariablesPath { get; init; }
 
+    /// <summary>Die Stände der gemerkten Zähler, solange die Datei nicht gespeichert ist (dieselben wie auf der Seite Drucken); null = eigene je Sitzung.</summary>
+    public UnsavedCounters? UnsavedCounters { get; init; }
+
     /// <summary>Sucht einen Exporter nach Kennung (PDF-Umleitung); Standard: die geladenen Module.</summary>
     public Func<string, ILabelExporter?> FindExporter { get; init; } =
         id => PlaketteModules.Current.Exporters.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase));

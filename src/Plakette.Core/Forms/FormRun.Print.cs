@@ -176,9 +176,9 @@ internal sealed partial class FormRun
 
     /// <summary>
     /// Ein vorbereiteter Auftrag: Druckdaten in der Sprache des Druckers und Daten (gemerkte Werte, globale Zähler); dazu die
-    /// Profilwarnungen des Druckers (Spezifikation 0.3 §4.4).
+    /// Profilwarnungen des Druckers (Spezifikation 0.3 §4.4) und die Werte des Formulars, mit denen er vorbereitet ist.
     /// </summary>
-    private sealed record PreparedJob(byte[] Data, DataJob Values, int Quantity, int Copies, LabelDataEngine Engine, PrintJob? Job = null,
+    private sealed record PreparedJob(byte[] Data, DataJob Values, int Quantity, IReadOnlyDictionary<string, string> Given, LabelDataEngine Engine, PrintJob? Job = null,
         IReadOnlyList<Devices.Profiles.PrintWarning>? Warnings = null);
 
     private async Task PrintLabelAsync(FormAction action, CancellationToken ct)
@@ -231,7 +231,7 @@ internal sealed partial class FormRun
             if (Raw(action, "headerLabel") is { Length: > 0 } header) parts.Add(PrepareSingle(OpenLabel(Text(action, "headerLabel")), printer, related, warnings, ct));
             for (int i = 0; i < sets; i++) parts.Add(job.Data);
             if (Raw(action, "footerLabel") is { Length: > 0 }) parts.Add(PrepareSingle(OpenLabel(Text(action, "footerLabel")), printer, related, warnings, ct));
-            await SettleAsync(job.Values, () => OutputAsync(action, Concat(parts), printer, ct, job.Job, related, warnings)).ConfigureAwait(false);
+            await SettleAsync(job, () => OutputAsync(action, Concat(parts), printer, ct, job.Job, related, warnings)).ConfigureAwait(false);
             session.ResetAfterPrint();
         }
         finally
@@ -245,7 +245,7 @@ internal sealed partial class FormRun
     /// Gibt einen Auftrag aus und schließt seine Zähler ab (<see cref="DataJob.Settle"/>): Scheitert die Ausgabe, nachdem das
     /// Senden begonnen hat, sind die Nummern verbraucht.
     /// </summary>
-    private async Task SettleAsync(DataJob values, Func<Task> output)
+    private async Task SettleAsync(PreparedJob job, Func<Task> output)
     {
         try
         {
@@ -253,17 +253,17 @@ internal sealed partial class FormRun
         }
         catch (Exception ex) when (ex is not FormAbortException)
         {
-            Settle(values, SendStates.Of(ex));
+            Settle(job, SendStates.Of(ex));
             throw;
         }
-        Settle(values, SendState.Sent);
+        Settle(job, SendState.Sent);
     }
 
-    /// <summary>Schließt die Zähler eines Auftrags ab; sind Nummern verbraucht, zeigt das Formular die nächste seiner Datei.</summary>
-    private void Settle(DataJob values, SendState state)
+    /// <summary>Schließt die Zähler eines Auftrags ab (<see cref="FormSession.NumbersUsed"/>, wenn Nummern verbraucht sind).</summary>
+    private void Settle(PreparedJob job, SendState state)
     {
-        values.Settle(state);
-        if (state != SendState.NotSent && session.Values.HasNext) session.ShowNextNumbers(values.StartOnce);
+        job.Values.Settle(state);
+        if (state != SendState.NotSent) session.NumbersUsed(job.Values, job.Given);
     }
 
     private int Amount(FormAction action, string key, int max)
@@ -282,11 +282,12 @@ internal sealed partial class FormRun
 
     /// <summary>
     /// Die Eingaben des Etiketts aus den Werten des Formulars (gleiche Namen). Ein gemerkter Zähler, dessen Startwert niemand eingegeben
-    /// hat (<see cref="FormValues.IsEntered"/>), zählt nach seinem gemerkten Wert weiter.
+    /// hat (<see cref="FormValues.IsEntered"/>), zählt nach seinem gemerkten Wert weiter; beim Nachdruck beginnt er wie der letzte Druck.
     /// </summary>
-    private (Dictionary<string, string> Prompts, Dictionary<string, long> Starts) Inputs(LabelDocument document)
+    private (Dictionary<string, string> Prompts, Dictionary<string, long> Starts) Inputs(OpenedLabel opened) => Inputs(opened.Document, opened.Path, session.Values.Snapshot());
+
+    private (Dictionary<string, string> Prompts, Dictionary<string, long> Starts) Inputs(LabelDocument document, string? path, Dictionary<string, string> values)
     {
-        var values = session.Values.Snapshot();
         var prompts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var starts = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         foreach (var variable in document.Variables ?? [])
@@ -298,7 +299,11 @@ internal sealed partial class FormRun
                     prompts[variable.Name] = value;
                     break;
                 case CounterVariable { PromptForStart: true }:
-                    if (!session.Values.IsEntered(variable.Name)) break;
+                    if (!session.Values.IsEntered(variable.Name))
+                    {
+                        if (!context.Reprint || session.Values.LastPrinted(variable.Name, path) is not { } last) break;
+                        value = last;
+                    }
                     if (long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start)) starts[variable.Name] = start;
                     else prompts[variable.Name] = value;
                     break;
@@ -312,7 +317,8 @@ internal sealed partial class FormRun
         Printing.Jobs.JobSettings? settings = null, LabelDocument? documentOverride = null)
     {
         var document = documentOverride ?? opened.Document;
-        var (prompts, starts) = Inputs(document);
+        var given = session.Values.Snapshot();
+        var (prompts, starts) = Inputs(document, opened.Path, given);
         var clock = new FixedClock(Services.Clock.Now);
         DatabaseJob? databases = null;
         if (DatabaseJob.HasDatabases(document))
@@ -349,7 +355,7 @@ internal sealed partial class FormRun
             // Spezifikation 0.3 §4.2: in der Sprache des Druckers bzw. des Etiketts, nicht immer ZPL; §4.4: Profilwarnungen dazu
             var warnings = new List<Devices.Profiles.PrintWarning>();
             var bytes = Printing.Languages.PrinterLanguages.WriteForPrinter(job, dataJob.Engine, printer, ZplWriter.MaxJobBytes, ct, warnings);
-            return new PreparedJob(bytes, dataJob, count, copies, dataJob.Engine, job, warnings);
+            return new PreparedJob(bytes, dataJob, count, given, dataJob.Engine, job, warnings);
         }
         catch
         {
@@ -625,7 +631,7 @@ internal sealed partial class FormRun
         }
         finally
         {
-            Settle(job.Values, state);
+            Settle(job, state);
         }
     }
 
@@ -728,7 +734,7 @@ internal sealed partial class FormRun
             switch (method)
             {
                 case "file":
-                    await SettleAsync(job.Values, () =>
+                    await SettleAsync(job, () =>
                     {
                         WriteBytes(PathOf(Text(action, "fileName")), data, append: false);
                         return Task.CompletedTask;
@@ -745,12 +751,12 @@ internal sealed partial class FormRun
                     // Spezifikation 0.3 §4.2: die Adresse nimmt die Daten in der Sprache, in der sie erzeugt sind (Statusabfrage danach)
                     var written = Printing.Languages.PrinterLanguages.Resolve(document, printer);
                     var part = new FormPrintPart(data, approved, approved is null ? [] : [approved], job.Warnings);
-                    await SettleAsync(job.Values, () => ProduceAsync(action, target, [part], () => DeliverCheckedAsync(target, data, written, written, timeout.Token), timeout.Token))
+                    await SettleAsync(job, () => ProduceAsync(action, target, [part], () => DeliverCheckedAsync(target, data, written, written, timeout.Token), timeout.Token))
                         .ConfigureAwait(false);
                     break;
                 }
                 default:
-                    await SettleAsync(job.Values, () => OutputAsync(action, data, printer, ct, job.Job, null, job.Warnings)).ConfigureAwait(false);
+                    await SettleAsync(job, () => OutputAsync(action, data, printer, ct, job.Job, null, job.Warnings)).ConfigureAwait(false);
                     break;
             }
         }
@@ -810,7 +816,7 @@ internal sealed partial class FormRun
     {
         var opened = RequireLabel();
         var document = opened.Document;
-        var (prompts, starts) = Inputs(document);
+        var (prompts, starts) = Inputs(opened);
         var context2 = DataJob.PreviewContext(document, session.DataOptions(opened.Path) with { GlobalVariablesPath = Services.GlobalVariablesPath, SpecialValues = SpecialValues() });
         if (Flag(action, "provisional"))
             context2 = context2 with { Options = context2.Options with { SkipRequiredCheck = true, IgnoreMissingVariables = true } };
@@ -846,7 +852,7 @@ internal sealed partial class FormRun
         var opened = RequireLabel();
         var document = opened.Document;
         var label = document.PrimaryLabel;
-        var (prompts, starts) = Inputs(document);
+        var (prompts, starts) = Inputs(opened);
         var context2 = DataJob.PreviewContext(document, session.DataOptions(opened.Path) with { GlobalVariablesPath = Services.GlobalVariablesPath });
         if (Flag(action, "provisional")) context2 = context2 with { Options = context2.Options with { SkipRequiredCheck = true, IgnoreMissingVariables = true } };
         var engine = new LabelDataEngine(document, prompts, starts, new FixedClock(Services.Clock.Now), context2);

@@ -103,6 +103,15 @@ public sealed record DataContext
     /// <summary>Die gemerkten Werte (dynamischer Wert, Datei <c>.dvv</c>); null = keine.</summary>
     public IReadOnlyDictionary<string, RememberedValue>? Remembered { get; init; }
 
+    /// <summary>
+    /// Gemerkte Zähler, deren Stand sich nicht lesen ließ (ein anderes Programm hält die Datei <c>.dvv</c> offen, kein Leserecht). Ohne eingegebenen
+    /// Startwert ist das ein Fehler: Sonst begänne der Auftrag mit schon vergebenen Nummern.
+    /// </summary>
+    public IReadOnlyCollection<string> UnreadableCounters { get; init; } = [];
+
+    /// <summary>Zeitpunkt des Auftrags (Rücksetzen mit Datum/Uhrzeit); null = ohne vorbereiteten Auftrag.</summary>
+    public DateTimeOffset? JobTime { get; init; }
+
     /// <summary>Laufzeitschalter.</summary>
     public DataEngineOptions Options { get; init; } = DataEngineOptions.Default;
 
@@ -118,7 +127,10 @@ public sealed record DataContext
 
 /// <summary>Ein gemerkter Wert einer Variablen (dynamischer Wert, DA-250 … DA-255).</summary>
 /// <param name="Value">Der Wert (bei Zählern der nächste Startwert).</param>
-/// <param name="Repeat">Stand der Wiederholung des Zählers (wie viele Etiketten den Wert schon hatten).</param>
+/// <param name="Repeat">
+/// Stand der Wiederholung des Zählers (wie viele Etiketten den Wert schon hatten); so viele wie „Etiketten je Wert“ = verbraucht, der
+/// letzte vor dem Ende des Zählers.
+/// </param>
 /// <param name="ResetTime">Zeitpunkt, zu dem der Zähler zuletzt lief (für das Rücksetzen mit Datum/Uhrzeit); null = keiner.</param>
 public sealed record RememberedValue(string Value, int Repeat = 0, DateTimeOffset? ResetTime = null);
 

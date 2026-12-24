@@ -617,7 +617,7 @@ public sealed class AllLabelsUiTests : IDisposable
     public void Verschieden_zaehlende_gemerkte_Zaehler_sperren_Alle_und_drucken_einzeln()
     {
         var path = _temp.File("serie.plakette");
-        LabelFile.Save(Remembered((counter, i) => (counter.PromptForStart, counter.Step) = (false, i == 3 ? 10 : 1)), path);
+        LabelFile.Save(Remembered((counter, i) => (counter.PromptForStart, counter.Step) = (false, i == 3 ? -10 : 1)), path);
         WithPage(null, async (state, _, page) =>
         {
             Assert.True(state.OpenFile(path));
@@ -643,7 +643,7 @@ public sealed class AllLabelsUiTests : IDisposable
                 Assert.Empty(page.GeneralErrors);
                 printed.AddRange(AllLabelsTests.Pages(await PrintAsync(page, Target)));
             }
-            Assert.Equal(["Seite 1 SN100", "Seite 3 SN101", "Seite 2 SN111"], printed);
+            Assert.Equal(["Seite 1 SN100", "Seite 3 SN101", "Seite 2 SN91"], printed);
         });
     }
 

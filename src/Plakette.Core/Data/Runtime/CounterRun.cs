@@ -6,7 +6,7 @@ using Plakette.Core.Resources;
 namespace Plakette.Core.Data;
 
 /// <summary>Einstellungen eines Zählers für einen Auftrag (aus einer Zählervariablen oder einer globalen Variablen).</summary>
-internal sealed class CounterSpec
+internal sealed record CounterSpec
 {
     public required string Name { get; init; }
     public CounterMode Mode { get; init; } = CounterMode.Numeric;
@@ -16,7 +16,10 @@ internal sealed class CounterSpec
     public required string Restart { get; init; }
     public long Step { get; init; } = 1;
     public int RepeatEach { get; init; } = 1;
-    /// <summary>Wie viele Etiketten den Anfangswert schon hatten (gemerkter Stand der Wiederholung).</summary>
+    /// <summary>
+    /// Wie viele Etiketten den Anfangswert schon hatten (gemerkter Stand der Wiederholung); ab <see cref="RepeatEach"/> ist er verbraucht,
+    /// und der Auftrag beginnt mit dem nächsten.
+    /// </summary>
     public int InitialRepeat { get; init; }
     public string? Minimum { get; init; }
     public string? Maximum { get; init; }
@@ -25,18 +28,27 @@ internal sealed class CounterSpec
     public string? Alphabet { get; init; }
     /// <summary>Feste Breite (feste Länge) des gezählten Werts; null = wächst.</summary>
     public int? FixedWidth { get; init; }
+    /// <summary>Die Datei der gemerkten Werte ließ sich nicht lesen: Der Stand ist unbekannt (Pfad); null = bekannt.</summary>
+    public string? Unreadable { get; init; }
+
+    /// <summary>Etiketten je Wert, mindestens 1.</summary>
+    public int Each => Math.Max(1, RepeatEach);
 
     /// <summary>Ohne Grenzen, Neubeginn und Rücksetzen: der Wert ergibt sich direkt aus dem Index.</summary>
     public bool IsClosedForm => Mode == CounterMode.Numeric && !Rollover && ResetOnChangeOf is null && Minimum is null && Maximum is null && FixedWidth is null;
 }
 
 /// <summary>
-/// Wert eines Zählers für ein Etikett: der gezählte Text (numerisch ohne Auffüllen) oder ein Fehler. An einer Grenze steht im Text der
-/// erste Wert dahinter: Er wird gemerkt, damit der nächste Auftrag die Grenze meldet statt die letzten Nummern zu wiederholen.
+/// Wert eines Zählers für ein Etikett: der gezählte Text (numerisch ohne Auffüllen) oder ein Fehler. Hinter einer Grenze stehen im Text
+/// der letzte gültige Wert und in der Wiederholung, dass er verbraucht ist (<see cref="CounterSpec.InitialRepeat"/>): So gemerkt, nennt
+/// der nächste Auftrag die Grenze, statt die letzten Nummern zu wiederholen.
 /// </summary>
 internal readonly record struct CounterValue(string? Text, long Number, Func<string>? Error, int Repeat)
 {
     public bool Ok => Error is null;
+
+    /// <summary>Hinter einer Grenze der Wert, der als nächster käme (zum Anzeigen); null, wenn es keinen gibt.</summary>
+    public string? Beyond { get; init; }
 }
 
 /// <summary>
@@ -57,6 +69,7 @@ internal sealed class CounterRun(CounterSpec spec)
     /// <summary>Der Wert für Etikett <paramref name="index"/>; <paramref name="source"/> liefert den Wert der Rücksetz-Datenquelle je Index.</summary>
     public CounterValue At(int index, Func<int, string?> source)
     {
+        if (Spec.Unreadable is { } file) return Failure(() => Format(DataStrings.Data_Counter_Unreadable, Spec.Name, file));
         if (Spec.IsClosedForm) return Closed(index);
         if (index < _index || _index < 0)
         {
@@ -68,13 +81,7 @@ internal sealed class CounterRun(CounterSpec spec)
         {
             int next = _index + 1;
             var value = _current;
-            int repeat = value.Repeat + 1;
-            if (repeat >= Math.Max(1, Spec.RepeatEach))
-            {
-                repeat = 0;
-                if (value.Ok) value = Advance(value, next);
-            }
-            value = value with { Repeat = repeat };
+            if (value.Ok) value = value.Repeat + 1 >= Spec.Each ? Advance(value, next) : value with { Repeat = value.Repeat + 1 };
             if (Spec.ResetOnChangeOf is not null)
             {
                 var now = source(next);
@@ -94,13 +101,14 @@ internal sealed class CounterRun(CounterSpec spec)
     {
         if (!long.TryParse(Spec.Initial, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var start))
             return Failure(() => Format(DataStrings.Data_Counter_StartInvalid, Spec.Name, Spec.Initial));
-        int repeatEach = Math.Max(1, Spec.RepeatEach);
+        int repeatEach = Spec.Each;
         long position = (long)index + Spec.InitialRepeat;
         var result = (Int128)start + (Int128)Spec.Step * (position / repeatEach);
         if (result < long.MinValue || result > long.MaxValue)
         {
             int label = index + 1;
-            return Failure(() => Format(Strings.Data_Counter_Overflow, Spec.Name, label));
+            string last = FirstOverflowIndex() is { } first && first > 0 ? Closed((int)(first - 1)).Text! : Spec.Initial;
+            return Ended(() => Format(Strings.Data_Counter_Overflow, Spec.Name, label), last, null);
         }
         return new CounterValue(((long)result).ToString(CultureInfo.InvariantCulture), (long)result, null, (int)(position % repeatEach));
     }
@@ -122,13 +130,21 @@ internal sealed class CounterRun(CounterSpec spec)
     {
         var value = Parse(Spec.Initial, 0);
         if (!value.Ok) return value;
+        bool used = Spec.InitialRepeat >= Spec.Each;
+        if (used)
+        {
+            // Der gemerkte Wert ist verbraucht: weiter mit dem nächsten – hinter der Grenze mit dem Neubeginn, sonst ist der Zähler zu Ende
+            value = Advance(value, 0);
+            // Der Zähler beginnt je Wert der anderen Datenquelle neu (Kartons je Auftrag): Sein Ende gilt nur für diesen Wert
+            if (!value.Ok && Spec.ResetOnChangeOf is not null) value = Parse(Spec.Restart, 0);
+            if (!value.Ok) return value;
+        }
         // Der Anfangswert muss in den Grenzen liegen
         if (Spec.Maximum is { } max && Compare(value.Text!, max) is > 0)
             return Failure(() => Format(DataStrings.Data_Counter_AboveMaximum, Spec.Name, 1, Spec.Maximum));
         if (Spec.Minimum is { } min && Compare(value.Text!, min) is < 0)
             return Failure(() => Format(DataStrings.Data_Counter_BelowMinimum, Spec.Name, 1, Spec.Minimum));
-        if (IsTooLong(value.Text!)) return Failure(() => Format(Strings.Data_Counter_Overflow, Spec.Name, 1));
-        return value with { Repeat = Math.Clamp(Spec.InitialRepeat, 0, Math.Max(1, Spec.RepeatEach) - 1) };
+        return used ? value : value with { Repeat = Math.Max(0, Spec.InitialRepeat) };
     }
 
     private CounterValue Parse(string text, int index)
@@ -162,12 +178,12 @@ internal sealed class CounterRun(CounterSpec spec)
         if (next is null || IsTooLong(next))
         {
             if (Spec.Rollover) return Restarted(up, index);
-            return Failure(() => Format(Strings.Data_Counter_Overflow, Spec.Name, label)) with { Text = next };
+            return Ended(() => Format(Strings.Data_Counter_Overflow, Spec.Name, label), value.Text!, next);
         }
         if (up && Spec.Maximum is { } max && Compare(next, max) is > 0)
-            return Spec.Rollover ? Restarted(up, index) : Failure(() => Format(DataStrings.Data_Counter_AboveMaximum, Spec.Name, label, max)) with { Text = next };
+            return Spec.Rollover ? Restarted(up, index) : Ended(() => Format(DataStrings.Data_Counter_AboveMaximum, Spec.Name, label, max), value.Text!, next);
         if (!up && Spec.Minimum is { } min && Compare(next, min) is < 0)
-            return Spec.Rollover ? Restarted(up, index) : Failure(() => Format(DataStrings.Data_Counter_BelowMinimum, Spec.Name, label, min)) with { Text = next };
+            return Spec.Rollover ? Restarted(up, index) : Ended(() => Format(DataStrings.Data_Counter_BelowMinimum, Spec.Name, label, min), value.Text!, next);
         return Parse(next, index);
     }
 
@@ -185,6 +201,9 @@ internal sealed class CounterRun(CounterSpec spec)
                 && long.TryParse(b.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var y) ? x.CompareTo(y) : null;
         return CounterArithmetic.Compare(a, b.Trim(), Spec.Mode, Spec.Alphabet);
     }
+
+    /// <summary>Der Zähler ist nach <paramref name="last"/> zu Ende; <paramref name="beyond"/> läge hinter der Grenze.</summary>
+    private CounterValue Ended(Func<string> message, string last, string? beyond) => new(last, 0, message, Spec.Each) { Beyond = beyond };
 
     private static CounterValue Failure(Func<string> message) => new(null, 0, message, 0);
 

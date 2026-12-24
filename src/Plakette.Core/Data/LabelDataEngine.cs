@@ -160,6 +160,8 @@ public sealed partial class LabelDataEngine
         CollectContents(label, known);
         foreach (var content in _contents)
             foreach (var name in content.Names) MarkUsed(name);
+        foreach (var counter in _nodes.OfType<CounterNode>())
+            if (!Counts(counter)) counter.Rest();
 
         DecidePrinterResources();
         DependsOnIndex = _contents.Any(c => c.Names.Any(n => IsDependent(n) && !InPrinter(n)));
@@ -282,8 +284,9 @@ public sealed partial class LabelDataEngine
                         break;
                     case CounterNode counter:
                         var next = counter.ValueAt(evaluation, labelCount);
-                        // Auch hinter der Grenze merken: Sonst vergäbe der nächste Auftrag die Nummern dieses noch einmal
-                        if (next.Text is null) break;
+                        // Auch am Ende merken: Sonst vergäbe der nächste Auftrag die Nummern dieses noch einmal. Ein Zähler, der nicht
+                        // auf dem Etikett steht, hat keine vergeben und kommt nicht ans Ende
+                        if (next.Text is null || counter.Resting || (!next.Ok && !Counts(counter))) break;
                         if (counter.Variable is CounterVariable { RememberLastValue: true })
                             remembered[counter.Name] = new RememberedValue(next.Text, next.Repeat, JobTime);
                         if (counter.Variable is GlobalVariableReference reference && GlobalOf(reference) is { } global)
@@ -363,11 +366,41 @@ public sealed partial class LabelDataEngine
     public static string InitialValue(CounterVariable counter, IReadOnlyDictionary<string, RememberedValue>? remembered, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(counter);
-        return Last(counter, remembered, now)?.Value ?? Configured(counter);
+        if (Last(counter, remembered, now) is not { } last) return Configured(counter);
+        var spec = Spec(counter, last.Value, last.Repeat);
+        if (last.Repeat < spec.Each) return last.Value;
+        // Verbraucht: der nächste, nach dem Neubeginn der erste. Am Ende des Zählers der Wert hinter der Grenze (unter null gibt es keinen)
+        var next = new CounterRun(spec).At(0, _ => null);
+        return next.Ok ? next.Text! : next.Beyond ?? (counter.Mode == CounterMode.Numeric ? last.Value : "");
     }
 
     /// <summary>Ist <paramref name="name"/> ein Zähler des Etiketts (kein globaler)?</summary>
     internal bool IsCounter(string name) => _byName.GetValueOrDefault(name) is CounterNode { Variable: CounterVariable };
+
+    /// <summary>Steht der Zähler <paramref name="name"/> (kein globaler) auf dem Etikett, vergibt ein Druck also Nummern?</summary>
+    internal bool Counts(string name) => _byName.GetValueOrDefault(name) is CounterNode { Variable: CounterVariable } node && Counts(node);
+
+    /// <summary>Die gemerkten Zähler, die auf dem Etikett stehen.</summary>
+    internal IReadOnlyList<CounterVariable> RememberedCounters() =>
+        [.. _byName.Values.OfType<CounterNode>().Where(Counts).Select(n => n.Variable).OfType<CounterVariable>().Where(c => c.RememberLastValue)];
+
+    private bool Counts(CounterNode node) => node.Variable is { Enabled: true, ValueFrom: null } && _used.Contains(node.Name);
+
+    /// <summary>Die erste Nummer des Zählers in diesem Auftrag; null = keine.</summary>
+    internal string? FirstNumber(string name)
+    {
+        lock (_sync) return _byName.GetValueOrDefault(name) is CounterNode node && node.ValueAt(new Evaluation(this, 0), 0) is { Ok: true } first ? first.Text : null;
+    }
+
+    /// <summary>Liegt der Stand <paramref name="value"/> des Zählers in Zählrichtung vor dem Stand <paramref name="other"/>?</summary>
+    internal static bool IsBehind(CounterVariable counter, RememberedValue value, RememberedValue other)
+    {
+        ArgumentNullException.ThrowIfNull(counter);
+        return IsBehind(new CounterRun(Spec(counter, value.Value, value.Repeat)), value.Value, value.Repeat, other.Value, other.Repeat);
+    }
+
+    private static bool IsBehind(CounterRun run, string value, int repeat, string other, int otherRepeat) =>
+        run.Compare(value, other) is { } order && (order == 0 ? repeat < otherRepeat : order < 0 == run.Spec.Step > 0);
 
     /// <summary>
     /// Liegt der gemerkte Stand <paramref name="before"/> schon hinter dem Stand <paramref name="after"/> dieses Auftrags, waren seine
@@ -377,9 +410,10 @@ public sealed partial class LabelDataEngine
     {
         if (_byName.GetValueOrDefault(name) is not CounterNode { Variable: CounterVariable counter } node || IsReset(counter, before, JobTime)) return false;
         var spec = node.Run.Spec;
-        bool IsBehind(string value, int repeat, string other, int otherRepeat) =>
-            node.Run.Compare(value, other) is { } order && (order == 0 ? repeat < otherRepeat : order < 0 == spec.Step > 0);
-        return IsBehind(after.Value, after.Repeat, before.Value, before.Repeat) && !IsBehind(after.Value, after.Repeat, spec.Initial, spec.InitialRepeat);
+        // War der gemerkte Wert der letzte vor dem Neubeginn, ginge es ohne Eingabe mit dem ersten weiter
+        if (before.Repeat >= spec.Each && new CounterRun(spec with { Initial = before.Value, InitialRepeat = before.Repeat }).At(0, _ => null) is { Ok: true } next)
+            before = before with { Value = next.Text!, Repeat = next.Repeat };
+        return IsBehind(node.Run, after.Value, after.Repeat, before.Value, before.Repeat) && !IsBehind(node.Run, after.Value, after.Repeat, spec.Initial, spec.InitialRepeat);
     }
 
     /// <summary>Der gemerkte Stand eines Zählers, solange er gilt; null = keiner.</summary>
@@ -446,9 +480,9 @@ public sealed partial class LabelDataEngine
     private CounterNode CreateCounter(CounterVariable counter, IReadOnlyDictionary<string, string> promptValues, IReadOnlyDictionary<string, long> counterStarts)
     {
         string name = counter.Name ?? "";
-        string configured = Configured(counter);
-        string initial = configured;
+        string initial = Configured(counter);
         int initialRepeat = 0;
+        string? unreadable = null;
         if (counter.PromptForStart && TryGet(counterStarts, name, out var asked)) initial = asked.ToString(CultureInfo.InvariantCulture);
         else if (counter.PromptForStart && TryGet(promptValues, name, out var typed) && !string.IsNullOrWhiteSpace(typed)) initial = typed.Trim();
         else if (Last(counter, _context.Remembered, JobTime) is { } last)
@@ -456,25 +490,33 @@ public sealed partial class LabelDataEngine
             initial = last.Value;
             initialRepeat = last.Repeat;
         }
-        var spec = new CounterSpec
-        {
-            Name = name,
-            Mode = counter.Mode,
-            Initial = initial,
-            Restart = configured,
-            Step = counter.Step,
-            RepeatEach = counter.RepeatEach,
-            InitialRepeat = initialRepeat,
-            Minimum = NullIfBlank(counter.Minimum),
-            Maximum = NullIfBlank(counter.Maximum),
-            Rollover = counter.RolloverAtLimits,
-            ResetOnChangeOf = NullIfBlank(counter.ResetOnChangeOf),
-            Alphabet = counter.Mode == CounterMode.CharacterSet ? CharacterSets.Alphabet(counter.Allowed, counter.CustomCharacters) : null,
-            FixedWidth = counter.FixedLength && counter.MaxLength is { } width and >= 1 ? width : null,
-        };
+        if (_context.UnreadableCounters.Contains(name, StringComparer.OrdinalIgnoreCase) && !Given(counter, promptValues, counterStarts))
+            unreadable = _context.LabelFilePath is { } path ? DynamicValues.PathNextTo(path) : "";
         // Stellenzahl außerhalb 0 … MaxDigits wie beim Laden begrenzen (LabelValidator.Normalize); den Fehler meldet Validate
-        return new CounterNode(counter, spec, Math.Clamp(counter.Digits, 0, CounterVariable.MaxDigits), counter.RepeatEach >= 1, _culture);
+        return new CounterNode(counter, Spec(counter, initial, initialRepeat) with { Unreadable = unreadable }, Math.Clamp(counter.Digits, 0, CounterVariable.MaxDigits), counter.RepeatEach >= 1, _culture);
     }
+
+    /// <summary>Hat der Auftrag einen eingegebenen Startwert für den Zähler?</summary>
+    private static bool Given(CounterVariable counter, IReadOnlyDictionary<string, string> promptValues, IReadOnlyDictionary<string, long> counterStarts) =>
+        counter.PromptForStart && (TryGet(counterStarts, counter.Name ?? "", out _) || (TryGet(promptValues, counter.Name ?? "", out var typed) && !string.IsNullOrWhiteSpace(typed)));
+
+    /// <summary>Wie der Zähler zählt, ab <paramref name="initial"/>.</summary>
+    private static CounterSpec Spec(CounterVariable counter, string initial, int repeat) => new()
+    {
+        Name = counter.Name ?? "",
+        Mode = counter.Mode,
+        Initial = initial,
+        Restart = Configured(counter),
+        Step = counter.Step,
+        RepeatEach = counter.RepeatEach,
+        InitialRepeat = repeat,
+        Minimum = NullIfBlank(counter.Minimum),
+        Maximum = NullIfBlank(counter.Maximum),
+        Rollover = counter.RolloverAtLimits,
+        ResetOnChangeOf = NullIfBlank(counter.ResetOnChangeOf),
+        Alphabet = counter.Mode == CounterMode.CharacterSet ? CharacterSets.Alphabet(counter.Allowed, counter.CustomCharacters) : null,
+        FixedWidth = counter.FixedLength && counter.MaxLength is { } width and >= 1 ? width : null,
+    };
 
     private CounterNode CreateGlobalCounter(GlobalVariableReference reference, GlobalVariable global)
     {

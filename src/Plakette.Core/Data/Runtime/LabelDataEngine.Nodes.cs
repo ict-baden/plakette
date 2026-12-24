@@ -239,7 +239,7 @@ public sealed partial class LabelDataEngine
     /// <summary>Zähler (DA-194 … DA-237) aus einer Zählervariablen oder einer globalen Variablen.</summary>
     private sealed class CounterNode : VariableNode
     {
-        private readonly CounterRun _run;
+        private CounterRun _run;
         private readonly int _digits;
         private readonly bool _configOk;
         private readonly GlobalVariable? _global;
@@ -253,6 +253,21 @@ public sealed partial class LabelDataEngine
         }
 
         public CounterRun Run => _run;
+
+        /// <summary>Der gemerkte Stand gilt für diesen Auftrag nicht und bleibt, wie er ist (<see cref="Rest"/>).</summary>
+        public bool Resting { get; private set; }
+
+        /// <summary>
+        /// Der Zähler steht nicht auf dem Etikett: Ist er zu Ende (ein anderes Etikett der Datei verwendet ihn) oder sein Stand nicht
+        /// lesbar, sperrt das diesen Druck nicht.
+        /// </summary>
+        public void Rest()
+        {
+            var spec = _run.Spec;
+            if (spec.Unreadable is null && (spec.InitialRepeat < spec.Each || new CounterRun(spec).At(0, _ => null).Ok)) return;
+            Resting = true;
+            _run = new CounterRun(spec with { Initial = spec.Restart, InitialRepeat = 0, Unreadable = null });
+        }
 
         public override bool Intrinsic => true;
 

@@ -181,6 +181,24 @@ public sealed class DataSourceUiTests
             Assert.EndsWith("g.json", editor.Path, StringComparison.Ordinal);
         });
     }
+
+    [Fact]
+    public void Ein_neuer_Wert_eines_globalen_Zaehlers_ist_noch_nicht_verwendet()
+    {
+        UiSession.Run(() =>
+        {
+            // Zu Ende: 102 ist verbraucht. Eine höhere Grenze allein lässt das so, ein neuer Wert ist die nächste Nummer
+            var ended = new GlobalVariable { Name = "G", Kind = GlobalVariableKind.Counter, Value = "102", Maximum = "102", RepeatState = 1 };
+            var editor = new GlobalVariableEditor([ended], Path.Combine(Path.GetTempPath(), "g.json"));
+            var boxes = editor.View.GetLogicalDescendants().OfType<Avalonia.Controls.TextBox>().ToList();
+            boxes.Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == DataStrings.Data_Ui_Maximum).Text = "200";
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(("102", 1), (ended.Value, ended.RepeatState));
+            boxes.Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == DataStrings.Data_Ui_Value).Text = "150";
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(("150", 0), (ended.Value, ended.RepeatState));
+        });
+    }
 }
 
 /// <summary>Zugriff auf die Anzeigenamen der Oberfläche für Tests.</summary>
