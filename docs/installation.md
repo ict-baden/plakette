@@ -88,10 +88,11 @@ foreach ($product in $installer.RelatedProducts('{7F56A9FF-C112-4B33-9DB0-F54A8F
 |---|---|
 | `INSTALLFOLDER=<folder>` | another destination folder |
 | `DESKTOPSHORTCUT=1` | a *Plakette* shortcut on the desktop of all users |
-| `ASSOCIATEZPL=1` | offers Plakette under *Open with* for `.zpl` and `.prn` files; the extensions stay with their current program. Plakette opens them with an installed ZPL import module (see [Limitations](limitations.md#options-and-settings)). |
+| `ASSOCIATEZPL=1` | offers Plakette under *Open with* for `.zpl` and `.prn` files; the extensions stay with their current program. Plakette opens them as a new label through its built-in [import](usage.md#start). |
 | `LANGUAGE=<code>` | the default language for all users (`en`, `de`, `es`, `fr`, `zh-Hans`), written to `HKLM\SOFTWARE\ICT-Baden\Plakette\Defaults`; a user can still choose another |
 | `UPDATECHECK=0` | switches the optional version check off by policy (`HKLM\SOFTWARE\Policies\ICT-Baden\Plakette`, `CheckForUpdates` = 0) |
 | `UPDATECHECK=1` | switches it on as a default; users can switch it off |
+| `AIENABLED=0` | switches the use by [AI assistants](ai.md) off by policy (`HKLM\SOFTWARE\Policies\ICT-Baden\Plakette`, `AiEnabled` = 0) |
 
 Without these properties the MSI writes no defaults and no policies. Everything else is preset or enforced with group policies (ADMX templates in `Plakette-<version>-policies.zip`) or `defaults.json`/`policies.json` – see [Settings › Defaults and policies](settings.md#defaults-and-policies). Uninstalling removes the shortcuts, the *Open with* entries and the values the properties wrote.
 
@@ -105,7 +106,15 @@ If a program file is not code-signed, Windows SmartScreen may show *Windows prot
 
 ## First start
 
-Plakette opens on the page *Start* with a short welcome. There you create a new label (width, height, resolution, or one of the common sizes 100 × 50 mm, 100 × 150 mm, 57 × 32 mm, 50 × 25 mm and 4 × 6 in), begin with one of the sample labels or open an existing `.plakette` file. <kbd>F1</kbd> opens the help on every page – it works offline and in all five languages.
+Plakette first asks **How would you like to use Plakette?** – *Simple* (only what you need to design and print a label) or *Full* (all features). The question comes at every start until you tick *Don’t show again*; the switch *Simple view* at the bottom left changes the view at any time.
+
+Then the page *Start* opens:
+
+1. **Set up your printer.** In the simple view, *Set up a printer* is the first step; otherwise click the card *No printer* at the top left or open the page *Printers*. After adding the printer, choose the labels that are loaded in it – Plakette then suggests this size everywhere.
+2. **New label.** In the simple view, one click creates a label in the size loaded in your printer; *Other printer or format* shows more. In the full view, *For which printer?* leads from the printer or its kind to the matching label formats; *Skip* goes straight to width, height and resolution, with common sizes to click. The full view also has the sample labels.
+3. Or **open** a `.plakette` file, a ZPL or print file, a picture or a PDF ([what happens then](usage.md#start)).
+
+<kbd>F1</kbd> opens the help on every page – it works offline and in all five languages.
 
 - Started with a file – `Plakette.exe label.plakette`, a double-click on a `.plakette` file (after installing the MSI, the `.deb` or `install.sh`), or *Open with* – Plakette opens that label and shows the *Designer* right away. A missing or damaged file is reported once the window is open.
 - With *Settings › Open last label on start* switched on, Plakette opens the most recently used label when it is started without a file.
@@ -126,7 +135,7 @@ Before the first print, add a printer on the page *Printers* (details in [Using 
 
 **The queue must pass the data through unchanged.** Plakette submits a job with the data type RAW (Windows) or with `lp -o raw` (CUPS). A queue that cannot take raw jobs refuses or changes them – then use a queue that can, or a network printer.
 
-The **resolution** of each printer is set by hand (203, 300 or 600 dpi); Plakette does not ask the printer. Labels always print at the resolution of the *label*; if the printer has a different one, Plakette shows a hint because the label then comes out in a different size.
+The **resolution** of each printer is set by hand (203, 300 or 600 dpi) on its card. *Query printer* on the card asks a ZPL network printer and tells you when it reports another resolution than the one set; Plakette does not change the value itself. Labels always print at the resolution of the *label*; if the printer has a different one, Plakette shows a hint because the label then comes out in a different size.
 
 ## Updates and uninstalling
 

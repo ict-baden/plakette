@@ -91,7 +91,7 @@ The print service creates the ZPL in the background (cancellable between labels)
 | **Network printer** | a TCP connection to `host:port` (default 9100); 10 seconds to connect and at most 10 seconds without progress per 64 KiB piece – a slow but steady printer is not cut off. After the last byte Plakette closes its side and waits at most 2 seconds for the printer to close. | the printer accepted all data |
 | **File** | written atomically: a temporary file in the same folder, flushed to disk, then renamed over the target. The folder must exist; a `.plakette` file is never a target. | the file is complete |
 
-"Success" therefore means *handed over*: Plakette does not ask the printer for its status in 0.1 and cannot know whether paper or ribbon ran out. If a network printer resets the connection after all data was written, Plakette reports that it is unclear whether the job arrived completely, so you can check the printer before printing again.
+"Success" therefore means *handed over*. A network printer whose language has a status query (ZPL, cab JScript; not over TLS) is also asked for its state before and after sending: with an error – paper out, head open, paused – nothing is sent, and a problem after sending or a missing answer is reported ([Command line › print](command-line.md#print)). For all other printers Plakette cannot know whether paper or ribbon ran out. If a network printer resets the connection after all data was written, Plakette reports that it is unclear whether the job arrived completely, so you can check the printer before printing again.
 
 ---
 

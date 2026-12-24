@@ -10,7 +10,7 @@ labels are loaded and offer a test print ([Printer setup](#printer-setup)). If y
 operate the running app after you agree in the app (*live connection*) and print within a limit you set.
 
 Plakette itself contains no AI, has no API key and sends nothing anywhere. What the assistant reads from Plakette goes
-to the assistant's provider – see [Privacy](#privacy). Seven settings (`ai.*`) limit what an assistant may do; they are
+to the assistant's provider – see [Privacy](#privacy). Eight settings (`ai.*`) limit what an assistant may do; they are
 **guard rails, not a security boundary** – see [Security](#security).
 
 **Contents:** [Setup](#setup) · [Tools](#tools) · [Printer setup](#printer-setup) · [Live connection](#live-connection) · [Printing](#printing) ·

@@ -27,6 +27,7 @@ Changes apply and are saved **immediately**; there is no *Save* or *OK* button. 
 | | *Open last label on start* | off | `OpenLastOnStart` |
 | *Folders* | *Labels*, *Pictures*, *Databases*, *Forms* folder | not set (Documents) | `LabelsFolder`, `PicturesFolder`, `DatabaseFolder`, `FormsFolder` |
 | | *Recently used folders* | none | `RecentFolders` |
+| | *File of the global variables* | [the file in the data folder](data-and-privacy.md#what-is-stored-where) | `GlobalVariablesPath` |
 | *New objects and labels* | *Use the last style for new objects* | on | `RememberLastStyle` |
 | | *New texts*: font, family, size, bold, italic | printer font, Inter, 11.3 pt (4 mm), off, off | `NewTextFont`, `NewTextFontFamily`, `NewTextHeightMm`, `NewTextBold`, `NewTextItalic` |
 | | *New lines*: thickness, style, colour | 0.5 mm, solid, black | `NewLineThicknessMm`, `NewLineStyle`, `NewLineColor` |
@@ -43,6 +44,7 @@ Changes apply and are saved **immediately**; there is no *Save* or *OK* button. 
 | | *Pages in the print preview* | 10 000 | `PreviewMaxPages` |
 | | *Storing in the printer* | allowed | `AllowStoreInPrinter` |
 | | *Promotion on the test label* | on | `TestLabelBranding` |
+| file only | *Check printer status before printing* | on | `CheckPrinterStatus` |
 | *Start* | *Begin with the start page* | on | `ShowStartPage` |
 | | *Thumbnails of recent labels* | on | `ShowThumbnails` |
 | | *Each label in its own window* | off | `OpenInNewWindow` |
@@ -55,6 +57,8 @@ Changes apply and are saved **immediately**; there is no *Save* or *OK* button. 
 | *Secret values* | see [Secret values](#secret-values) | – | not in the file |
 | page *Printers* | the set-up printers | none | `Printers` |
 | | the default printer | the first printer | `DefaultPrinterId` |
+| | *Also search via mDNS*, *Ask found printers via SNMP for name and model* (printer search) | off, off | `DiscoveryMdns`, `DiscoverySnmp` |
+| file only | *SNMP community* of the printer search | `public` | `SnmpCommunity` |
 | *Privacy and updates* | *Proxy* address and user (password with the secret values) | the proxy of the system | `ProxyAddress`, `ProxyUser` |
 | administrators only | address of the version check | the releases of the repository | `UpdateFeedUrl` |
 | | own help links | the repository and ict-baden.de | `Links` |
@@ -69,7 +73,7 @@ Changes apply and are saved **immediately**; there is no *Save* or *OK* button. 
 | | *Most labels per print* | 10 | `AiMaxQuantity` |
 | | *Live connection to this app* | off | `AiLive` |
 | | *Trusted programs* | none | `AiLiveTrusted` |
-| remembered | recently used labels, window, panel sizes | – | `RecentFiles`, `MainWindow`, `Panels` |
+| remembered | recently used labels, window, panel sizes, guides, names of secret values | – | `RecentFiles`, `MainWindow`, `Panels`, `Guides`, `SecretNames` |
 
 ## General
 
@@ -111,6 +115,7 @@ Under ***Folders***:
 
 - ***Labels***, ***Pictures***, ***Databases***, ***Forms*** – where the dialogs start while no folder has been used yet, and where Plakette looks for linked files that are missing at their saved path. *Choose …* sets a folder, *Reset* goes back to the Documents folder.
 - ***Recently used folders*** – the last ten folders of opened and saved labels, newest first; *Clear list* empties it.
+- ***File of the global variables*** (`GlobalVariablesPath`) – the file with the [global variables and counters](usage.md#variables-and-placeholders), for example on a share, so that several computers count together. *Reset* goes back to the default: on Windows one file for all users of the computer, on Linux and macOS one per user. The dialog *Global variables* in the designer sets the same value.
 
 ## New objects and labels
 
@@ -138,6 +143,7 @@ Markers, toolbox labels and the font choice are drawn by the work surface and th
 - ***Printer for new labels*** – new labels are bound to this printer (`setup.printer` in the file).
 - ***Printer settings of new labels*** – *Settings saved in the label* (default, as in 0.1) or *Settings of the printer*: new labels are marked to leave darkness, speed and media to the printer (`setup.printer.ignoreStoredSettings`).
 - ***Check before printing*** (`CheckBeforePrint`, on) – the page *Print* runs the label check before printing and asks when it finds something.
+- ***Check printer status before printing*** (`CheckPrinterStatus`, on; only in the settings file or by a policy) – before and after sending, Plakette asks a network printer (ZPL or cab JScript, without TLS) for its state on every print path. A printer that reports an error – paper out, head open, paused – gets nothing. Off: jobs are sent without asking and are not confirmed. For one run: `--no-status-check` ([command line](command-line.md#print)).
 - ***Pages in the print preview*** – the most labels the preview of a job shows (1 to 10 000).
 - ***Storing in the printer*** – whether labels, graphics and fonts may be stored in the printer's memory. The policy `devices.allowStore` sets it for all users.
 - ***Promotion on the test label*** (on; `TestLabelBranding`, policy `testLabel.branding`) – the test label of the printer card and of the AI assistant (`label_new` with `testLabel: true`) shows the ICT Baden logo, a short text, a QR code to the Plakette page and the footer *Built with Plakette by ICT Baden*. Off, it is neutral: the frame at the printable area and the check parts (printer, language and dpi, time, umlauts, Code 128) only.
@@ -204,12 +210,19 @@ The page *Printers* keeps its printers in the same file. Every printer has an ID
 |---|---|
 | `Id` | a unique ID (8 characters); `--printer` on the command line accepts it as well as the name |
 | `Name` | the name shown in Plakette |
-| `Kind` | `System` (queue of the operating system), `Network` (TCP) or `File` |
-| `Address` | `System`: the name of the queue. `Network`: `host` or `host:port`, IPv6 in brackets (`[fe80::1]:9100`); without port 9100. `File`: the full path of the `.zpl` file. |
+| `Kind` | `System` (queue of the operating system), `Network` (TCP), `File`, `Serial` (serial port, also Bluetooth) or `Group` (printer group) |
+| `Address` | `System`: the name of the queue. `Network`: `host` or `host:port`, IPv6 in brackets (`[fe80::1]:9100`); without port 9100. `File`: the full path of the file. `Serial`: port and settings (`COM3:9600,8,N,1`). `Group`: empty. |
 | `Dpi` | `203`, `300` or `600` – the printer's resolution, used for the hint when it differs from the label; the label always prints at its own resolution |
-| `LoadedMedia` | optional – the labels or tape loaded in the printer (*Loaded labels* on the printer card, or remembered by an AI assistant): `WidthMm`, `LengthMm` (per label; none for continuous media), `Media` (`Gap`, `BlackMark`, `Continuous`), `Method` (`DirectThermal`, `ThermalTransfer`), `Name` (at most 80 characters) and `Source` (`User`, `Printer`); sizes from 3 to 2,000 mm. Plakette does not print differently because of it – it is a note for people and assistants. See [AI assistants › Printer setup](ai.md#printer-setup) |
+| `LoadedMedia` | optional – the labels or tape loaded in the printer (*Loaded labels* on the printer card, or remembered by an AI assistant): `WidthMm`, `LengthMm` (per label; none for continuous media), `Media` (`Gap`, `BlackMark`, `Continuous`), `Method` (`DirectThermal`, `ThermalTransfer`), `Name` (at most 80 characters) and `Source` (`User`, `Printer`); sizes from 3 to 2,000 mm. Plakette does not print differently because of it; it preselects the size of new labels, test labels and imported PDF pages, and the page *Print* warns when a label does not fit it. See [AI assistants › Printer setup](ai.md#printer-setup) |
 
 `DefaultPrinterId` is the `Id` of the default printer; empty or unknown means the first printer.
+
+The table shows the most important fields. A printer entry also keeps the printer language (`Language`), the printer family (`ProfileId`), the certificate for TLS (`CertificateSha256`), print heads (`Heads`, `HeadWidthMm`), the fonts read from the printer (`Fonts`), direct USB printing of a Brother P-touch (`DirectUsb`) and, for a printer group, its members (`Members`, `GroupMode`). `AllowedPrinters` and `BlockedPrinters` are lists of patterns (name, target or driver, `*` and `?`) that allow or block printers, usually set by a policy.
+
+**Printer search** – the two switches above *Find printers in the network* are remembered and are also the default for `discover-printers` and the AI assistant:
+
+- ***Also search via mDNS*** (`DiscoveryMdns`, off) – asks all devices of the local network for printer services.
+- ***Ask found printers via SNMP for name and model*** (`DiscoverySnmp`, off) – a read-only SNMP v1 request to every printer found, with the community from `SnmpCommunity` (`public`; only in the settings file or by a policy).
 
 ### Unknown printer language
 
@@ -219,7 +232,7 @@ Plakette 0.3 writes the language as its name, e.g. `"Language": "Jscript"` for c
 
 ## AI assistants
 
-AI assistants such as Claude Code can operate Plakette through its MCP server (`Plakette.exe mcp`) and, if allowed, through a live connection to the running app. Seven settings limit what they may do. They are **guard rails, not a security boundary**: an assistant that may run programs can also call the command line, where they do not apply. The operator mode, policies, the printer lists, the switched-off functions and the checks of paths stay in force for assistants as everywhere.
+AI assistants such as Claude Code can operate Plakette through its MCP server (`Plakette.exe mcp`) and, if allowed, through a live connection to the running app. Eight settings limit what they may do. They are **guard rails, not a security boundary**: an assistant that may run programs can also call the command line, where they do not apply. The operator mode, policies, the printer lists, the switched-off functions and the checks of paths stay in force for assistants as everywhere.
 
 | Setting | Key in the settings file | Short name for policies | Default | Effect |
 |---|---|---|---|---|
@@ -274,6 +287,8 @@ Plakette also remembers, in the same file:
 
 - `RecentFiles` and `RecentFolders` – the last ten labels and folders.
 - `MainWindow` – position, size and whether the window was maximised, when it is closed. A position that lies on no screen any more is not used; the window then opens in the middle.
+- `Guides` – the guides of the last label files, by path; `ShowPrintArea` (on) – whether the designer shows the print area and margins (*View › Show print area*).
+- `SecretNames` – readable names of the [secret values](#secret-values) (for example server, database and user of a sign-in), never the values.
 - `Panels` – the separators in the *Designer*: the width of the object list (`designer.left`, 120 to 480 px), of the properties (`designer.right`, 200 to 560 px) and the split between objects and variables (`designer.objects`, a fraction). Drag a separator to change them.
 
 ## The settings file

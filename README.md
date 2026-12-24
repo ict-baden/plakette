@@ -8,10 +8,9 @@
   <img alt="Linux x64 and arm64" src="https://img.shields.io/badge/Linux-x64%20%7C%20arm64-E95420?logo=linux&logoColor=white">
   <img alt="macOS 13 or later, Apple Silicon and Intel" src="https://img.shields.io/badge/macOS-13%2B-111111?logo=apple&logoColor=white">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white">
-  <img alt="No telemetry – data goes only to the printers you set up" src="https://img.shields.io/badge/Data-stays%20local-2E7D32">
+  <img alt="No telemetry – data goes only to the printers, data sources and form targets you set up" src="https://img.shields.io/badge/Data-stays%20local-2E7D32">
   <img alt="User interface in English, German, Spanish, French and Chinese" src="https://img.shields.io/badge/UI-en%20%7C%20de%20%7C%20es%20%7C%20fr%20%7C%20zh--Hans-6B7280">
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/Licence-MIT-blue"></a>
-  <img alt="Status: version 1.0" src="https://img.shields.io/badge/Status-1.0-2E7D32">
   <a href="https://github.com/ict-baden/plakette/actions/workflows/build.yml"><img alt="Build" src="https://github.com/ict-baden/plakette/actions/workflows/build.yml/badge.svg"></a>
 </p>
 
@@ -37,7 +36,7 @@
 </p>
 
 > [!NOTE]
-> **Deutsch:** Plakette gestaltet Etiketten und druckt sie auf Etikettendruckern – in der Sprache des Druckers (ZPL, EPL2, CPCL, TSPL, DPL, SBPL, cab JScript, Brother QL raster, Brother P-touch raster) oder als Raster über den Systemtreiber, unter Windows, Linux und macOS. Daten aus Variablen, Zählern und Datenbanken, Formulare und Druckstation, Vorlagenbibliothek, Produktion mit Druckprotokoll, Hotfolder und Druck-API, Import von ZPL, Druckdateien der anderen Druckersprachen und Etiketten anderer Programme, Formulare auch eigenständig ohne Hauptfenster, Bedienung durch KI-Assistenten wie Claude Code. Download: die aktuelle Version unter [Releases](https://github.com/ict-baden/plakette/releases/latest), der neueste Build von `main` unter [„latest“](https://github.com/ict-baden/plakette/releases/tag/latest). Die Oberfläche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Chinesisch (die letzten drei maschinell übersetzt); sie folgt der Sprache des Systems. Diese Doku ist Englisch.
+> **Deutsch:** Plakette gestaltet Etiketten und druckt sie auf Etikettendruckern – in der Sprache des Druckers (ZPL, EPL2, CPCL, TSPL, DPL, SBPL, cab JScript, Brother QL raster, Brother P-touch raster) oder als Raster über den Systemtreiber, unter Windows, Linux und macOS. Daten aus Variablen, Zählern und Datenbanken, Formulare und Druckstation, Vorlagenbibliothek, Produktion mit Druckprotokoll, Hotfolder und Druck-API, Import von ZPL, Druckdateien der anderen Druckersprachen, Bildern und PDF-Seiten (Paketscheine auf A4 kommen auf die Größe des Etiketts), Formulare auch eigenständig ohne Hauptfenster, Bedienung durch KI-Assistenten wie Claude Code. Download: die aktuelle Version unter [Releases](https://github.com/ict-baden/plakette/releases/latest), der neueste Build von `main` unter [„latest“](https://github.com/ict-baden/plakette/releases/tag/latest). Die Oberfläche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Chinesisch (die letzten drei maschinell übersetzt); sie folgt der Sprache des Systems. Diese Doku ist Englisch.
 
 > [!NOTE]
 > **The application speaks English, German, Spanish, French and Chinese (simplified)** – the last three are machine translations that native speakers have not reviewed yet. It follows the language of the operating system (English for any other language) and can be switched under *Settings › Language*. This documentation quotes the English labels, for example *Designer*, *Print* or *Printers*; the German interface shows *Designer*, *Drucken* and *Drucker* in their place.
@@ -118,7 +117,7 @@
   </tr>
   <tr>
     <td valign="top"><b>Production and automation</b><br>A hash-chained print log with reprints and reasons, approvals, read-only operator mode, hotfolders, job files and a local print API for other programs</td>
-    <td valign="top"><b>Import</b><br>ZPL files, captured print jobs and print files in EPL2, CPCL, TSPL, DPL, SBPL and cab JScript become editable labels; Brother QL/P-touch raster data and images become labels with the picture; labels of other label programs come over through print to file or capture, with a report of what was taken over. <a href="docs/migration.md">Moving labels →</a></td>
+    <td valign="top"><b>Import</b><br>ZPL files, captured print jobs and print files in EPL2, CPCL, TSPL, DPL, SBPL and cab JScript become editable labels; Brother QL/P-touch raster data and images become labels with the picture; a parcel label on an A4 page comes onto your 100 × 150 mm label with its barcodes in original size (<a href="docs/usage.md#pdf-pages-onto-your-labels">PDF pages →</a>); labels of other label programs come over through print to file or capture, with a report of what was taken over. <a href="docs/migration.md">Moving labels →</a></td>
   </tr>
   <tr>
     <td valign="top"><b>AI assistants</b><br>Claude Code and other MCP clients design, check, preview and save labels through <code>Plakette.exe mcp</code> – also live in the running app after you agree there. <a href="docs/ai.md">AI assistants →</a></td>
@@ -168,7 +167,7 @@ The pre-release [**latest**](https://github.com/ict-baden/plakette/releases/tag/
 
 Requirements, downloading from the command line, silent installation and software distribution, checking a download, Linux and macOS: **[Installation →](docs/installation.md)**
 
-**② Design** – `Plakette.exe --demo` opens a demo shipping label with a prompt, a counter and a date, and a demo printer that writes into a temporary folder; nothing is saved and nothing is sent to a printer. Every page, every shortcut: **[Using the app →](docs/usage.md)**
+**② Design** – `Plakette.exe --demo` opens a sample label with a prompt, a counter and a date, and a demo printer that writes into a temporary folder; nothing is saved and nothing is sent to a printer. Every page, every shortcut: **[Using the app →](docs/usage.md)**
 
 **③ Print** – which printers Plakette drives and how to connect them: **[Supported printers →](docs/printers.md)**
 
@@ -180,6 +179,7 @@ The same `Plakette.exe` prints, converts and imports labels without opening a wi
 Plakette.exe print shipping.plakette --printer Warehouse --quantity 10 --var Customer="Sample Ltd"
 Plakette.exe convert shipping.plakette shipping.zpl --start Serial=100
 Plakette.exe import C:\Old\Labels C:\Labels --recursive --report
+Plakette.exe import parcel.pdf --fit 100x150
 Plakette.exe library checkin Shipping/Parcel --comment "new logo" --json
 Plakette.exe mcp --setup
 ```
@@ -187,7 +187,7 @@ Plakette.exe mcp --setup
 | Exit code | Meaning |
 |---|---|
 | `0` | printed, or the printer data written |
-| `1` | partly done – some files of a batch failed |
+| `1` | partly done – some files of a batch failed, or a job was sent but the printer reports an error |
 | `2` | found – `check` found errors, `compare` differences, `status` a printer problem |
 | `3` | error – wrong call, missing file, invalid data or object, printer not reachable, cancelled with <kbd>Ctrl</kbd>+<kbd>C</kbd> ([details](docs/command-line.md#exit-codes)) |
 | `4` | refused – operator mode or policy, template checked out by someone else |
@@ -263,7 +263,7 @@ Invalid content – a wrong check digit, a letter in an EAN, a lowercase letter 
   </tr>
   <tr>
     <td valign="top"><a href="docs/how-it-works.md"><b>How it works</b></a><br><sub>From the label to the printer: units, layout, preview, label data, printer data, the ways to print</sub></td>
-    <td valign="top"><a href="docs/data-and-privacy.md"><b>Data &amp; privacy</b></a><br><sub>What is stored where, which connections Plakette makes (only to your printers, and the optional version check), removing everything</sub></td>
+    <td valign="top"><a href="docs/data-and-privacy.md"><b>Data &amp; privacy</b></a><br><sub>What is stored where, which connections Plakette makes (only to the printers, data sources and form targets you set up, and the optional version check), removing everything</sub></td>
   </tr>
   <tr>
     <td valign="top"><a href="docs/limitations.md"><b>Limitations</b></a><br><sub>What Plakette does not do yet or does differently from the printer, and how it reads what the printer manuals leave open</sub></td>

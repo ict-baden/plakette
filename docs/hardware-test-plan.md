@@ -394,7 +394,6 @@ Direct thermal, 203 dpi, USB; the data sheet names TSPL, EPL, ZPL and DPL. Plake
 | 21.2 | **Language comparison.** Print the test label 100 × 150 mm in TSPL, ZPL, EPL2 and DPL (change the language on the printer card). | Note per language: frame, umlauts, Code 128 and QR scannable, logo edges. | Keep the language that prints best as the suggestion (change `ManufacturerTable`) and note the others in `limitations.md`. |
 | 21.3 | **Gap and calibration.** 10 labels 100 × 150 mm with 3 mm gap in TSPL; then with another gap. | Every label starts at the gap, no drift. | Note the calibration step (feed button) in `printers.md`. |
 | 21.4 | **Darkness and speed.** Darkness 0, 20, 30 and speed 2/4/6 ips in TSPL. | Lighter/darker as set; no smearing at 6 ips. | Adjust the darkness mapping (14.15). |
-
 | 21.5 | **Office printer.** On a Mac or Linux computer connect a USB office printer without a queue (for example HP) and open *Printers*. | The printer is listed without a suggested language, *Set up* works only after choosing one. Do not set it up here, but in the system settings. | Write down the device URI from `lpinfo --include-schemes usb -v`. |
 
 **Pass:** 21.1 … 21.4 on the XP-DT426B, 21.5 with one office printer.

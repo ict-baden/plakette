@@ -2,7 +2,7 @@
 
 # Data & privacy
 
-What Plakette keeps where, which connections it makes, and how to get rid of everything. In short: your labels and settings stay on your computer, and the only data Plakette sends anywhere is the ZPL of a job – to the printer or file you chose. If you let an AI assistant work with Plakette, what the assistant reads goes to its provider – see [AI assistants](#ai-assistants).
+What Plakette keeps where, which connections it makes, and how to get rid of everything. In short: your labels and settings stay on your computer, and Plakette only connects to the printers, data sources and form targets you set up – never to us. If you let an AI assistant work with Plakette, what the assistant reads goes to its provider – see [AI assistants](#ai-assistants).
 
 **Contents:** [What is stored where](#what-is-stored-where) · [Labels and ZPL files](#labels-and-zpl-files) · [Temporary files](#temporary-files) · [Network connections](#network-connections) · [AI assistants](#ai-assistants) · [Other programs Plakette starts](#other-programs-plakette-starts) · [Removing everything](#removing-everything)
 
@@ -42,7 +42,13 @@ Apart from these recovery copies, the print log and the activity log of AI assis
 
 ## Labels and ZPL files
 
-Labels (`.plakette`) and ZPL files go only where **you** save them – with *Save*, *Save as ZPL …*, a *ZPL file* printer or `convert`. A label contains everything it needs, including embedded images, and nothing about your computer or printer. Values entered on the page *Print* are not saved in the label; they stay in memory while the label is open.
+Labels (`.plakette`) and ZPL files go only where **you** save them – with *Save*, *Save as ZPL …*, a *ZPL file* printer or `convert`. Values entered on the page *Print* are not saved in the label; they stay in memory while the label is open.
+
+What a label file can contain besides its texts and objects – look at it before you pass a label on:
+
+- **embedded pictures and PDF files**: a PDF page on a label carries the whole PDF, also its other pages and the part outside the section you chose when you [imported it onto a label size](usage.md#pdf-pages-onto-your-labels). An embedded picture normally is the original file with its name and everything stored in it, for example where a photo was taken.
+- the **name of the printer** it is bound to (*Printer for new labels*, *Print path* in the designer), with the settings of its driver if you store them in the label,
+- the **paths** of linked pictures and files, and the **definition of its databases**: file path or server, port, database, user name, tables and filters – never a password.
 
 A label or ZPL file is written atomically and keeps the permissions of an existing file (Linux and macOS); a new one follows your umask.
 
@@ -58,19 +64,26 @@ A label or ZPL file is written atomically and keeps the permissions of an existi
 
 ## Network connections
 
-**Only to the printers you set up – and to the release page if you switch the version check on.** Plakette has no telemetry, no usage statistics, no licence check, no online fonts and no cloud service; it sends no data about you or your computer to ICT Baden GmbH or anyone else.
+**Only to the printers, data sources and form targets you set up – and to the release page if you switch the version check on.** Plakette has no telemetry, no usage statistics, no licence check, no online fonts and no cloud service; it sends no data about you or your computer to ICT Baden GmbH or anyone else.
 
 | Connection | When | What is sent |
 |---|---|---|
-| TCP to a **network printer** (`host:port`, default 9100) | when you print, print a test label, or run `print --network` / to a network printer | the ZPL of the job – nothing else; replies of the printer are read and discarded |
-| **System queue** | when you print to it | the ZPL goes to the local print spooler or CUPS; where it goes from there is the configuration of your system |
-| **Name resolution** | when a network printer is given by host name | the host name, through your system's DNS |
+| TCP to a **network printer** (`host:port`, default 9100; with *Encrypt (TLS)* over TLS, default 9143) | when you print, print a test label, store a label or font in the printer, or run `print --network` | the printer data of the job. Bytes the printer sends back meanwhile are discarded. If sending breaks off in the middle of a ZPL job, a second connection sends `~JA`, so that the printer drops the incomplete job |
+| **Status query** of a network printer | before and after sending a job in ZPL or cab JScript (without TLS; [`CheckPrinterStatus`](settings.md#printing) switches it off), and when you ask for it: *Status* on the page *Print*, *Query printer*, `status`, `query-printer`, the form action for the printer status, `printer_status` of an AI assistant | `~HS` and `~HQES` (ZPL) or `ESC s` and `ESC z` (cab JScript); *Query printer* also `~HI` (model, firmware) and `^HW` (loaded fonts), `store --verify` `^HW`. Plakette **reads and uses the answer**: a printer that reports an error gets no job, and the loaded fonts are remembered in the settings |
+| **Loaded labels** of a ZPL network printer | right after you add it on the page *Printers* and when an AI assistant calls `printer_media_query` | `~HS` and `^HH`; the answer (media type, label length, print width) is offered for the printer card |
+| **Printer search** in your network | only when you start it: *Find printers in the network*, `discover-printers`, or `printer_discover` of an AI assistant | a connection to port 9100 of every address in your own IPv4 networks (up to 1,024 addresses each) without any data. Only with *Also search via mDNS*: one question to all devices of the local network (mDNS, `224.0.0.251:5353`). Only with *Ask found printers via SNMP*: a read-only SNMP v1 request with the community `public` (setting `SnmpCommunity`) to each printer found. `~HI` goes only to printers that show evidence of ZPL there |
+| **Database server** (SQL Server, PostgreSQL, MySQL/MariaDB, ODBC) | when you test a connection or choose tables, and when a label or form that uses the database shows records or prints | sign-in and read-only queries to the server set up in the label or data source; database actions of a form can also write. SQL Server, PostgreSQL and MySQL/MariaDB on other computers need verified TLS unless `AllowUnencryptedDatabases` is on (ODBC: as set up in the driver). A server named by a label file is contacted only after you agree |
+| **Form action** *Send data to TCP/IP port*, *HTTP request*, *Web service* | when you run a form that contains it – by default after a question that names the target (*Settings › Forms*) | what the form puts into the action, for example inputs of the operator, to the address in the form; a stored sign-in goes only to the computer it was saved for |
+| **Files on other computers** (network drives and shares) | when a setting names them (library, hotfolders, print log, global variables, company data sources) or a label does (pictures, linked files, databases) – for a label after a question (`RemoteFiles`) | your operating system opens them with your account |
+| **Capture** of print data (*Import printer data › Capture …*, `capture`) | only while the capture runs: Plakette **listens** on a TCP port (9100 by default), only for this computer unless you allow the network | it answers nothing. With *Forward to the printer* (`--forward`) each received job goes unchanged to the printer you entered |
+| **System queue** | when you print to it | the printer data (or the picture of the label for raster printing) goes to the local print spooler or CUPS; where it goes from there is the configuration of your system. On Linux and macOS, *Printer system settings* asks the CUPS web interface of this computer (`localhost:631`) whether it is running |
+| **Name resolution** | when a printer, server or form target is given by host name | the host name, through your system's DNS |
 | **Version check** (opt-in, off by default) | at every start only after you switched it on in *Settings › Privacy and updates*, or once when you click *Check now* | one HTTPS `GET` to `https://api.github.com/repos/ict-baden/plakette/releases/latest` (or the address set by your administrator): no cookie, no ID, no version, the user agent is just `Plakette`; the TLS certificate is always checked; the answer is only read for the version number and the link. Nothing is downloaded or installed. A policy can forbid it. |
 | your **browser** | only when you click a link: *Website* or *Open in browser* on the page *About*, the help links (*User guide*, *Technical support*, *Home page* …) in the help and on the page *Start*, *Download* after a version check | the browser opens the page; from then on the browser's privacy rules apply. Only `http` and `https` links are opened; your administrator can replace the help links. |
 | the **local print API** (opt-in, off by default) | only while *Settings › Production and automation › Local print API* is on or `serve` runs: Plakette **listens** on a TCP port (9310 by default) on this computer, or also for private networks | answers only requests with the token, only to the allowed addresses; it sends nothing on its own |
 | a local **pipe** (*Only one Plakette at a time*) | when the setting is on: a second start hands its file to the running Plakette | the path of the file, only on this computer and only to a Plakette of the same user (named pipe / Unix socket, current user only) |
 
-The ZPL can contain everything on the label – including names, addresses or other personal data you print. It travels to a network printer **unencrypted** (raw TCP, as printers expect it); use a trusted network or a system queue for sensitive labels.
+The printer data can contain everything on the label – including names, addresses or other personal data you print. It travels to a network printer **unencrypted** (raw TCP, as printers expect it) unless the printer supports TLS and you switch on *Encrypt (TLS)* on its card; otherwise use a trusted network or a system queue for sensitive labels.
 
 ## AI assistants
 
@@ -86,7 +99,7 @@ From version 0.3 an AI assistant such as Claude Code can use Plakette through it
 
 | Program | When |
 |---|---|
-| `lpstat`, `lp` (Linux, macOS) | listing queues and printing to a system queue – see [CUPS](platform-linux.md) |
+| `lpstat`, `lp`, `lpoptions` (Linux, macOS) | listing queues, printing to a system queue, and showing its driver options – see [CUPS](platform-linux.md) |
 | `lpinfo` (Linux, macOS) | listing USB printers without a queue, whenever the page *Printers* reads the queues and when an AI assistant searches for printers |
 | `lpadmin` (Linux, macOS), `osascript` (macOS) | only after you confirmed *Set up* for a USB printer (or the assistant's `printer_add`): creating its queue; `osascript` only when CUPS refuses for lack of rights – macOS then asks for the administrator password, Plakette does not see it. Details: [USB printers without a queue](platform-linux.md#usb-printers-without-a-queue) |
 | the default browser | links on the page *About*, in the help and on the page *Start* |
@@ -95,6 +108,9 @@ From version 0.3 an AI assistant such as Claude Code can use Plakette through it
 | Plakette itself | *Each label in its own window*: a new Plakette window |
 | Plakette as MCP server | Plakette does not start it – Claude Code or another AI assistant starts `Plakette.exe mcp` when you set it up (see [AI assistants](ai.md#setup)) |
 | the default text editor | *Show* (licence) and *License texts* on the page *About* |
+| the ODBC administrator of Windows (`odbcad32.exe`) | its button in the database wizard |
+| macOS System Settings | *Open Printers & Scanners* in *Printer system settings* |
+| programs and documents named in a form | the form action *Open document or program*, by default after a question that names the program and its arguments |
 
 ## Removing everything
 

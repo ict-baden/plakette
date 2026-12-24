@@ -65,7 +65,7 @@ Loads the label, checks it with the given values and sends the job through the s
 | `--file <target.zpl>` | writes the ZPL into this file; an existing file is replaced. `--file -` is refused – use `convert … -` for stdout. |
 | `--no-status-check` (`--ohne-status`) | does not ask a network printer for its state before and after sending (see below). |
 
-**Printer state:** before sending to a network printer (ZPL, without TLS) Plakette asks it for its state (`~HS`, as `status` does; setting `CheckPrinterStatus`, default on). If the printer reports an error – paper or ribbon out, head open, paused, buffer full, too hot – nothing is sent: the message names the problem and the exit code is 3. If it does not answer, the job is sent, a note says that printing is not confirmed, and the print log records it as *Sent (not confirmed)*. After sending Plakette asks again; an error then (e.g. paper ran out) ends with exit code 1. The check is part of the shared print path, so every way of sending gets it – the page *Print*, the test label on the page *Printers*, `print` (also with `--csv`), `reprint`, forms, hotfolders and the print API; `--no-status-check` works for `print` and `reprint`. Policies, the operator mode, the approval lock and a missing reprint reason refuse the job with exit code 4.
+**Printer state:** before sending to a network printer (ZPL or cab JScript, without TLS) Plakette asks it for its state (as `status` does; setting `CheckPrinterStatus`, default on). If the printer reports an error – paper or ribbon out, head open, paused, buffer full, too hot – nothing is sent: the message names the problem and the exit code is 3. If it does not answer, the job is sent, a note says that printing is not confirmed, and the print log records it as *Sent (not confirmed)*. After sending Plakette asks again; an error then (e.g. paper ran out) ends with exit code 1. The check is part of the shared print path, so every way of sending gets it – the page *Print*, the test label on the page *Printers*, `print` (also with `--csv`), `reprint`, forms, hotfolders and the print API; `--no-status-check` works for `print` and `reprint`. Policies, the operator mode, the approval lock and a missing reprint reason refuse the job with exit code 4.
 
 On success, stdout shows the result of the print service, e.g. *10 label(s) sent to “Warehouse”.* or *… saved as ZPL to “…”.* The label is printed at **its own** resolution. If a printer set up in Plakette has a different one, a note goes to stderr (*The label is set up for 203 dpi, printer “…” has 300 dpi – printing uses 203 dpi.*) and the exit code stays 0; for `--network` and `--file` no resolution is known and no note is shown.
 
@@ -361,12 +361,12 @@ Warning: Object “Price”: text height 1 mm is only 8 dots at 203 dpi – too 
 | Exit code | Meaning |
 |---|---|
 | `0` | printed (the job was handed to the queue, the network printer or the file), or the ZPL written; also for `--help` and `--version` |
-| `1` | partly done: a batch (`convert --batch`, `import`, `migrate`) converted some files, others failed – see the report per file |
+| `1` | partly done: a batch (`convert --batch`, `import`, `migrate`) converted some files, others failed – see the report per file; or `print` sent the job, but the network printer then reported an error (for example paper out) |
 | `2` | found: `check` found errors (with `--strict` also warnings), `compare` found differences, `store --verify` did not find the format in the printer, `status`: the printer is in a critical state; nothing was changed |
 | `3` | error: wrong call, label file missing or invalid, data or object errors, printer unknown or not reachable, file not writable – or cancelled with <kbd>Ctrl</kbd>+<kbd>C</kbd>. Nothing was printed, or – after a cancel or a broken network connection – possibly part of the job. A batch in which no file could be converted also ends with 3. |
-| `4` | refused: the operator mode or a policy does not allow saving, or a library template is checked out by someone else |
+| `4` | refused: the operator mode, a policy, the approval lock or a missing reason for a reprint does not allow it, or a library template is checked out by someone else |
 
-The codes are fixed: scripts can rely on them in every version and language. `print` and `convert` end with 0 or 3, as in 0.1. `status` follows the convention of monitoring plugins: `0` OK, `1` warning, `2` critical, `3` unknown.
+The codes are fixed: scripts can rely on them in every version and language. `status` follows the convention of monitoring plugins: `0` OK, `1` warning, `2` critical, `3` unknown.
 
 <kbd>Ctrl</kbd>+<kbd>C</kbd> cancels a running command cleanly (*Cancelled.*); a target file is never left half-written. A second <kbd>Ctrl</kbd>+<kbd>C</kbd> ends the process at once.
 
@@ -490,9 +490,9 @@ claude mcp add --scope user --transport stdio plakette -- "C:\Program Files\Plak
 | `<file.plakette>` | Opens the label and shows the *Designer*. A file that does not exist or cannot be read is reported in the window. |
 | `--demo` | Opens the window with the demo label and a demo printer of the kind *File*, which writes into a new temporary folder removed when Plakette quits. Nothing is saved. Stands alone. |
 | `--screenshots <folder> [--theme light\|dark\|both]` | Renders every page of the demo as PNG files (`start`, `designer`, `formulare`, `drucken`, `drucker`, `einstellungen`, `info`, each with `-hell` and/or `-dunkel`) into the folder – light, dark or both (default). Works without a visible desktop. Exit code 0, or 3 on errors. |
-| `--version` | Prints e.g. *Plakette 0.1.0 · build 75d0c68 · .NET 10.0.10* – for bug reports. Stands alone. |
+| `--version` | Prints the version, the build and the .NET version (*Plakette … · build … · .NET …*) – for bug reports. Stands alone. |
 | `--new` (`--neu`) | Begins with a new, empty label in the *Designer* (size from *Settings › New objects and labels*). Not together with a file. |
-| `--sample <name>` (`--beispiel`) | Begins with a sample label as a new, untitled label: `shipping-label-100x150`, `product-label-57x32`, `shelf-label-100x50`, `serial-number-50x25`, `asset-tag-50x25`. |
+| `--sample <name>` (`--beispiel`) | Begins with a sample label as a new, untitled label: `shipping-label-100x150`, `product-label-57x32`, `shelf-label-100x50`, `serial-number-50x25`, `asset-tag-50x25`, `ghs-hazard-100x100`, `sscc-pallet-100x150`, `shelf-bin-100x40`, `cable-patch-panel-50x12`, `lab-tube-25x13-600dpi`, `rating-plate-100x60`, `asset-counter-50x25`, `pipe-marker-200x40`, `packaging-data-100x50`, `batch-header-footer-100x50`. |
 | `--page <name>` (`--seite`) | Begins on a page: `start`, `designer`, `forms`, `library`, `datasources`, `print`, `printers`, `history`, `settings`, `about` (German names `formulare`, `bibliothek`, `datenquellen`, `drucken`, `drucker`, `verlauf`, `einstellungen`, `info` too). `Plakette.exe label.plakette --page print` is what a *shortcut for printing* starts. |
 | `--read-only` (`--nur-lesen`) | Read-only mode for this run, the same as the operator mode *Read only*: the *Designer* and saving are locked and nothing is sent to a printer; the preview and saving as ZPL or PDF still work. |
 | `--language <code>` (`--sprache`) | The language for this run (`en`, `de`, `es`, `fr`, `zh-Hans`); the setting stays as it is. |
