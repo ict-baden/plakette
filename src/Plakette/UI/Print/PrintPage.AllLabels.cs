@@ -175,7 +175,7 @@ public partial class PrintPage
         _previewTotal = 0;
         for (int i = 0; i < labels.Count; i++)
         {
-            var (engine, context) = PreviewData(labels[i], i, count, copies, clock, chain, counters.Idle(i));
+            var (engine, context) = PreviewData(labels[i], i, count, copies, clock, chain);
             if (DatabaseJob.HasDatabases(labels[i])) errors.Add((i, new DataError(null, null, JobStrings.Job_All_Database)));
             else errors.AddRange(engine.Validate(count).Select(e => ((int?)i, e)));
             int? pages = PreviewPages(labels[i]);
@@ -200,8 +200,7 @@ public partial class PrintPage
         UpdateState();
     }
 
-    private (LabelDataEngine Engine, DataContext Context) PreviewData(LabelDocument document, int index, int count, int copies, IClock clock, DataJobChain chain,
-        IReadOnlyCollection<string> idle)
+    private (LabelDataEngine Engine, DataContext Context) PreviewData(LabelDocument document, int index, int count, int copies, IClock clock, DataJobChain chain)
     {
         Dictionary<string, string> prompts = PromptValues(index);
         Dictionary<string, long> starts = CounterStarts(index);
@@ -209,7 +208,7 @@ public partial class PrintPage
         {
             try
             {
-                var job = DataJob.Prepare(document, count, copies, prompts, starts, clock, DataOptions() with { Chain = chain, Idle = idle, Preview = true }, reserve: false);
+                var job = DataJob.Prepare(document, count, copies, prompts, starts, clock, DataOptions() with { Chain = chain, Preview = true }, reserve: false);
                 chain.Advance(job);
                 return (job.Engine, job.Context);
             }
@@ -285,7 +284,6 @@ public partial class PrintPage
         var options = DataOptions() with { Chain = sequence.Chain, StartOnce = entered.Names };
         var errors = new List<(int? Label, DataError Error)>();
         var labels = LabelSequence.Split(file);
-        var counters = new SequenceCounters(labels);
         try
         {
             for (int i = 0; i < labels.Count; i++)
@@ -293,7 +291,7 @@ public partial class PrintPage
                 var document = JobPreparation.ApplyOverrides(labels[i], settings.Overrides);
                 Dictionary<string, string> prompts = PromptValues(i);
                 Dictionary<string, long> starts = CounterStarts(i);
-                var data = DataJob.Prepare(document, quantity, copies, prompts, starts, clock, options with { Idle = counters.Idle(i) }, reserve: true);
+                var data = DataJob.Prepare(document, quantity, copies, prompts, starts, clock, options, reserve: true);
                 sequence.Add(new LabelSequenceItem(LabelSequence.Title(labels[i], i), new PrintJob(document, quantity, copies, prompts, starts)
                 {
                     Data = data.Context,

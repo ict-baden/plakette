@@ -17,10 +17,10 @@ internal sealed record CounterSpec
     public long Step { get; init; } = 1;
     public int RepeatEach { get; init; } = 1;
     /// <summary>
-    /// Wie viele Etiketten den Anfangswert schon hatten (gemerkter Stand der Wiederholung); ab <see cref="RepeatEach"/> ist er verbraucht,
-    /// und der Auftrag beginnt mit dem nächsten.
+    /// Wie viele Etiketten den Anfangswert schon hatten (gemerkter Stand der Wiederholung), höchstens <see cref="Each"/>: Dann ist er
+    /// verbraucht, und der Auftrag beginnt mit dem nächsten.
     /// </summary>
-    public int InitialRepeat { get; init; }
+    public int InitialRepeat { get => Math.Min(field, Each); init; }
     public string? Minimum { get; init; }
     public string? Maximum { get; init; }
     public bool Rollover { get; init; }
@@ -46,6 +46,21 @@ internal sealed record CounterSpec
 internal readonly record struct CounterValue(string? Text, long Number, Func<string>? Error, int Repeat)
 {
     public bool Ok => Error is null;
+
+    /// <summary>
+    /// Wiederholung eines verbrauchten Werts, größer als jede Einstellung: Ein anderes Etikett der Datei kann „Etiketten je Wert“ höher
+    /// einstellen und hielte den Wert sonst für angebrochen. In den Dateien steht dafür <see cref="Stored"/>.
+    /// </summary>
+    public const int Used = int.MaxValue;
+
+    /// <summary>
+    /// Die Wiederholung, wie sie in der Datei der gemerkten Werte und im Speicher der globalen Variablen steht: −1 = verbraucht. Versionen
+    /// bis 1.6.0 lesen das als 0 und beginnen mit der letzten Nummer; eine große Zahl zählten sie ohne Grenzen als Schritte dazu.
+    /// </summary>
+    public static int Stored(int repeat) => repeat == Used ? -1 : repeat;
+
+    /// <summary>Die gespeicherte Wiederholung (<see cref="Stored"/>) zum Rechnen.</summary>
+    public static int Read(int stored) => stored < 0 ? Used : stored;
 
     /// <summary>Hinter einer Grenze der Wert, der als nächster käme (zum Anzeigen); null, wenn es keinen gibt.</summary>
     public string? Beyond { get; init; }
@@ -203,7 +218,7 @@ internal sealed class CounterRun(CounterSpec spec)
     }
 
     /// <summary>Der Zähler ist nach <paramref name="last"/> zu Ende; <paramref name="beyond"/> läge hinter der Grenze.</summary>
-    private CounterValue Ended(Func<string> message, string last, string? beyond) => new(last, 0, message, Spec.Each) { Beyond = beyond };
+    private CounterValue Ended(Func<string> message, string last, string? beyond) => new(last, 0, message, CounterValue.Used) { Beyond = beyond };
 
     private static CounterValue Failure(Func<string> message) => new(null, 0, message, 0);
 

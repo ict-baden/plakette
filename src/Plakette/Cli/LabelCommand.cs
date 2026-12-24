@@ -627,7 +627,7 @@ internal static class LabelCommand
                 var label = labels[index];
                 string title = LabelSequence.Title(label, index);
                 int current = index;
-                if (PrepareLabel(options, label, context, new JobSource(file, index), new SequencePlace(sequence.Chain, title, name => counters.Continues(current, name), counters.Idle(index)), out var one) is { } failed)
+                if (PrepareLabel(options, label, context, new JobSource(file, index), new SequencePlace(sequence.Chain, title, name => counters.Continues(current, name)), out var one) is { } failed)
                     return failed;
                 prepared.Add(one!);
                 sequence.Add(new LabelSequenceItem(title, one!.Job, one.Data, one.Printer));
@@ -765,8 +765,7 @@ internal static class LabelCommand
     /// <param name="Chain">Die Zählerstände nach den vorigen Etiketten.</param>
     /// <param name="Title">Das Etikett in Meldungen (<see cref="LabelSequence.Title"/>).</param>
     /// <param name="Continues">Zählt der Zähler mit diesem Namen nach einem früheren Etikett weiter (<see cref="SequenceCounters.Continues"/>)?</param>
-    /// <param name="Idle">Zähler, deren Stand dieses Etikett nicht fortschreibt (<see cref="SequenceCounters.Idle"/>).</param>
-    private sealed record SequencePlace(DataJobChain Chain, string Title, Func<string, bool> Continues, IReadOnlyCollection<string> Idle);
+    private sealed record SequencePlace(DataJobChain Chain, string Title, Func<string, bool> Continues);
 
     /// <summary>
     /// Bereitet ein Etikett vor und prüft es: Eingaben, Drucker, Datenbanken, Menge, Zähler, Daten- und Objektfehler. Bei einem
@@ -846,7 +845,6 @@ internal static class LabelCommand
                 Options = settings.TestPrint || options.Template ? DataEngineOptions.Default with { SkipRequiredCheck = true } : DataEngineOptions.Default,
                 // --etikett alle: Zähler laufen von Etikett zu Etikett weiter (beim Umwandeln nur im Speicher)
                 Chain = place?.Chain,
-                Idle = place?.Idle ?? [],
             };
             // B10: Menge aus Seiten bzw. unbegrenzt; Zähler mit Grenze kürzen Aufträge aus Datenbanken
             if (!settings.TestPrint && !options.Template && settings.Store != StoreMode.Store)

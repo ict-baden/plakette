@@ -316,8 +316,9 @@ internal sealed partial class FormRun(FormSession session, ActionContext context
     {
         if (name.Length == 0) return;
         if (session.Values.IsSystem(name)) throw new FormActionException(Format(FormStrings.Form_Run_SystemVariable, name));
-        await session.SetValueAsync(name, value, ct).ConfigureAwait(false);
+        // Vorher: „Variable geändert“ druckt vielleicht schon damit
         if (!derived) session.Values.Enter(name);
+        await session.SetValueAsync(name, value, ct).ConfigureAwait(false);
     }
 
     /// <summary>Die Textkodierung eines Parameters.</summary>

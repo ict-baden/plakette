@@ -117,13 +117,10 @@ public sealed class SequenceCountersTests
         Assert.Null(off.Refusal());
         Assert.Equal([1, 2], off.LabelsWith("Serie"));
         Assert.Equal([false, true, false], Enumerable.Range(0, 3).Select(i => off.Begins(i, "Serie")));
-        Assert.Equal(["Serie"], off.Idle(0));
-        Assert.Empty(off.Idle(1));
 
         var unused = Labels(false, Counter(c => c.Step = -1), Counter());
         Assert.Null(unused.Refusal());
         Assert.Equal([true, false], Enumerable.Range(0, 2).Select(i => unused.Begins(i, "Serie")));
-        Assert.Empty(unused.Idle(0));
     }
 
     [Fact]

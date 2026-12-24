@@ -160,6 +160,8 @@ public sealed partial class FormSession : IDisposable
     private readonly UnsavedCounters _unsaved;
     // Der laufende Ablauf hat Nummern verbraucht
     private bool _numbersUsed;
+    // Die Aktionen des laufenden Ablaufs
+    private IReadOnlyList<FormAction> _running = [];
 
     /// <summary>Umgebung der Daten eines Etiketts aus der Datei <paramref name="path"/>; null = die nicht gespeicherte Datei des Formulars.</summary>
     internal DataJobOptions DataOptions(string? path) => new() { LabelFilePath = path, Unsaved = path is null ? _unsaved : null };
@@ -176,8 +178,14 @@ public sealed partial class FormSession : IDisposable
         if (!Values.HasNext) return;
         foreach (var (counter, first, next) in job.Numbers())
             // Fragt das Etikett nicht nach dem Startwert, wartet eine Eingabe auf das nächste, das fragt
-            if (counter.PromptForStart || !Values.IsEntered(counter.Name)) Values.Printed(counter.Name, first, next, job.LabelPath, given.GetValueOrDefault(counter.Name));
+            if (counter.PromptForStart || !Values.IsStart(counter.Name)) Values.Printed(counter.Name, first, next, job.LabelPath, given.GetValueOrDefault(counter.Name));
+            else Values.PrintedBeside(counter.Name, next);
         _numbersUsed = true;
+    }
+
+    private void FindCounting()
+    {
+        if (Values.HasNext) Values.SetCountedByForm(FormCounting.Names(Current, _running, Document));
     }
 
     // ================= Formulare =================
@@ -200,6 +208,7 @@ public sealed partial class FormSession : IDisposable
         var form = FindForm(formId) ?? throw new FormActionException(string.Format(CultureInfo.CurrentCulture, FormStrings.Form_Run_FormUnknown, formId ?? ""));
         if (Current is { } previous && remember) _history.Push(previous.Id);
         Current = Copy(form);
+        FindCounting();
         Language = null;
         foreach (var obj in Current.AllObjects())
         {
@@ -390,8 +399,8 @@ public sealed partial class FormSession : IDisposable
             string value = obj.Type == FormObjectTypes.CheckBox
                 ? obj.Get(mode == "default" && FormAccess.IsTrue(obj.Get("defaultChecked")) ? "checkedValue" : "uncheckedValue")
                 : mode == "default" ? RenderOrRaw(obj.Get("defaultValue")) : "";
-            Values.Set(variable, value);
             Values.Enter(variable);
+            Values.Set(variable, value);
         }
     }
 
@@ -494,6 +503,11 @@ public sealed partial class FormSession : IDisposable
         if (!nested) Host.Busy(true);
         try
         {
+            if (!nested)
+            {
+                _running = actions;
+                FindCounting();
+            }
             Log(FormTraceKind.Event, eventText, null, 0);
             var run = new FormRun(this, new ActionContext());
             try
@@ -519,7 +533,7 @@ public sealed partial class FormSession : IDisposable
             _depth.Value--;
             if (!nested)
             {
-                if (_numbersUsed)
+                if (_numbersUsed || Values.HoldsPrinted)
                 {
                     _numbersUsed = false;
                     ShowNextNumbers();

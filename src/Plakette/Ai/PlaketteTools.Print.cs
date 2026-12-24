@@ -233,7 +233,6 @@ internal sealed partial class PlaketteTools
                     PrinterName = printer.Name,
                     Databases = databases,
                     Chain = sequence.Chain,
-                    Idle = counters.Idle(i),
                 }, reserve: true);
                 // Ab hier gibt die Folge die reservierten Zähler zurück, wenn nicht gesendet wird
                 sequence.Add(new LabelSequenceItem(title ?? "", new PrintJob(document, jobQuantity, copies, prompts, starts)

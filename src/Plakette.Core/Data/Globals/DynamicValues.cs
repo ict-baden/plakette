@@ -14,7 +14,7 @@ namespace Plakette.Core.Data;
 /// </summary>
 /// <remarks>
 /// Je Variable eine Zeile, Felder durch Tabulator getrennt: Name, Wert (nur ASCII, andere Zeichen als „?“), Stand der
-/// Wiederholung, Datum und Uhrzeit des letzten Laufs (<c>yyyy-MM-dd</c>, <c>HH:mm:ss</c>, Ortszeit mit Versatz als
+/// Wiederholung (−1 = Wert verbraucht, der Zähler ist zu Ende), Datum und Uhrzeit des letzten Laufs (<c>yyyy-MM-dd</c>, <c>HH:mm:ss</c>, Ortszeit mit Versatz als
 /// sechstes Feld), Wert vollständig (UTF-8). Tabulatoren und Zeilenumbrüche im Wert stehen als
 /// <c>&lt;HT&gt;</c>/<c>&lt;CR&gt;</c>/<c>&lt;LF&gt;</c> (Sonderzeichen-Syntax). Beim Lesen gilt der vollständige
 /// Wert, sonst der ASCII-Wert. Die Datei ist UTF-8 ohne BOM.
@@ -166,7 +166,7 @@ public static class DynamicValues
                 time = t.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
                 offset = t.ToString("zzz", CultureInfo.InvariantCulture);
             }
-            sb.Append(name).Append('\t').Append(ascii).Append('\t').Append(value.Repeat.ToString(CultureInfo.InvariantCulture))
+            sb.Append(name).Append('\t').Append(ascii).Append('\t').Append(CounterValue.Stored(value.Repeat).ToString(CultureInfo.InvariantCulture))
               .Append('\t').Append(date).Append('\t').Append(time).Append('\t').Append(offset).Append('\t').Append(full).Append('\n');
         }
         return sb.ToString();
@@ -183,7 +183,7 @@ public static class DynamicValues
             var fields = line.Split('\t');
             if (fields.Length < 2 || !Variable.IsValidName(fields[0])) continue;
             string value = SpecialCharacters.Decode(fields.Length >= 7 && fields[6].Length > 0 ? fields[6] : fields[1]);
-            int repeat = fields.Length >= 3 && int.TryParse(fields[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var r) ? Math.Max(0, r) : 0;
+            int repeat = fields.Length >= 3 && int.TryParse(fields[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var r) ? CounterValue.Read(r) : 0;
             DateTimeOffset? reset = null;
             if (fields.Length >= 5 && fields[3].Length > 0)
             {

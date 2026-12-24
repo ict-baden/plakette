@@ -46,12 +46,6 @@ public sealed record DataJobOptions
     /// <summary>Nur eine Vorschau: Ein nicht lesbarer Stand gemerkter Zähler ist kein Fehler (der Druck liest ihn neu).</summary>
     public bool Preview { get; init; }
 
-    /// <summary>
-    /// Zähler, deren gemerkten Stand dieser Auftrag nicht fortschreibt: Sie stehen nicht auf dem Etikett und zählen anders als in den
-    /// übrigen Etiketten der Folge (<see cref="Printing.Jobs.SequenceCounters.Idle"/>).
-    /// </summary>
-    public IReadOnlyCollection<string> Idle { get; init; } = [];
-
     /// <summary>Die Etikettdatei, neben der die gemerkten Werte liegen – auch wenn sie erst nach dem Vorbereiten gespeichert wurde; null = keine.</summary>
     internal string? RememberedPath => LabelFilePath ?? Unsaved?.SavedPath;
 
@@ -60,6 +54,13 @@ public sealed record DataJobOptions
     /// Nummern, bleibt der gemerkte Stand, und der nächste Druck geht dort weiter.
     /// </summary>
     public IReadOnlyCollection<string> StartOnce { get; init; } = [];
+
+    /// <summary>
+    /// Zähler aus <see cref="StartOnce"/>, die sicher die Nummern des letzten Drucks wiederholen (Nachdruck der Druckstation): Setzen Datum
+    /// bzw. Uhrzeit den Zähler seither zurück, bleibt der gemerkte Stand, und die neue Reihe beginnt mit dem nächsten Druck. Eine Eingabe
+    /// gilt dann dagegen als Anfang der neuen Reihe.
+    /// </summary>
+    public IReadOnlyCollection<string> Reprinted { get; init; } = [];
 }
 
 /// <summary>
@@ -160,12 +161,7 @@ public sealed class DataJob
     }
 
     /// <summary>Die Stände nach dem Auftrag (gemerkte Werte, globale Zähler).</summary>
-    internal DataJobResult Result()
-    {
-        var result = Engine.Finish(_quantity);
-        return _options.Idle.Count == 0 ? result
-            : result with { Remembered = result.Remembered.Where(v => !_options.Idle.Contains(v.Key, StringComparer.OrdinalIgnoreCase)).ToDictionary(StringComparer.OrdinalIgnoreCase) };
-    }
+    internal DataJobResult Result() => Engine.Finish(_quantity);
 
     /// <summary>
     /// Bereitet einen Auftrag vor. Mit <paramref name="reserve"/> werden die verwendeten globalen Zähler für
@@ -232,7 +228,7 @@ public sealed class DataJob
             var before = Remembered(_options, out var problem);
             // Nicht lesbar: Ob die Nummern ein Nachdruck waren, ist offen – die Eingabe setzt den Stand dann nicht zurück
             remembered = remembered.Where(v => !_options.StartOnce.Contains(v.Key, StringComparer.OrdinalIgnoreCase)
-                || (before.TryGetValue(v.Key, out var last) ? !Engine.IsReprint(v.Key, last, v.Value) : problem is null)).ToDictionary(StringComparer.OrdinalIgnoreCase);
+                || (before.TryGetValue(v.Key, out var last) ? !Engine.IsReprint(v.Key, last, v.Value, _options.Reprinted.Contains(v.Key, StringComparer.OrdinalIgnoreCase)) : problem is null)).ToDictionary(StringComparer.OrdinalIgnoreCase);
         }
         if (_options.RememberedPath is null && _options.Unsaved?.Advance(remembered.Where(v => Engine.IsCounter(v.Key))) != false) return null;
         return remembered.Count == 0 || _options.RememberedPath is not { } labelPath ? null : DynamicValues.Write(labelPath, remembered);

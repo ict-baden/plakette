@@ -282,7 +282,7 @@ internal sealed partial class FormRun
 
     /// <summary>
     /// Die Eingaben des Etiketts aus den Werten des Formulars (gleiche Namen). Ein gemerkter Zähler, dessen Startwert niemand eingegeben
-    /// hat (<see cref="FormValues.IsEntered"/>), zählt nach seinem gemerkten Wert weiter; beim Nachdruck beginnt er wie der letzte Druck.
+    /// hat (<see cref="FormValues.IsStart"/>), zählt nach seinem gemerkten Wert weiter; beim Nachdruck beginnt er wie der letzte Druck.
     /// </summary>
     private (Dictionary<string, string> Prompts, Dictionary<string, long> Starts) Inputs(OpenedLabel opened) => Inputs(opened.Document, opened.Path, session.Values.Snapshot());
 
@@ -299,7 +299,7 @@ internal sealed partial class FormRun
                     prompts[variable.Name] = value;
                     break;
                 case CounterVariable { PromptForStart: true }:
-                    if (!session.Values.IsEntered(variable.Name))
+                    if (!session.Values.IsStart(variable.Name))
                     {
                         if (!context.Reprint || session.Values.LastPrinted(variable.Name, path) is not { } last) break;
                         value = last;
@@ -328,10 +328,12 @@ internal sealed partial class FormRun
         }
         int count = quantity ?? (databases?.DrivesQuantity == true ? databases.LabelCount : throw new FormActionException(FormStrings.Form_Run_UnlimitedNeedsDatabase));
         if (count < 1) throw new FormActionException(FormStrings.Form_Run_NoRecords);
+        string[] entered = [.. (document.Variables ?? []).OfType<CounterVariable>().Select(c => c.Name).Where(n => starts.ContainsKey(n) || prompts.ContainsKey(n))];
         var options = session.DataOptions(opened.Path) with
         {
-            // Eine eingegebene Nummer gilt für einen Druck
-            StartOnce = [.. (document.Variables ?? []).OfType<CounterVariable>().Select(c => c.Name).Where(n => starts.ContainsKey(n) || prompts.ContainsKey(n))],
+            // Eine eingegebene Nummer gilt für einen Ablauf
+            StartOnce = entered,
+            Reprinted = context.Reprint ? [.. entered.Where(n => !session.Values.IsStart(n))] : [],
             GlobalVariablesPath = Services.GlobalVariablesPath,
             PrinterName = printer?.Name ?? "",
             DefaultPrinterName = Services.Printing?.DefaultPrinter?.Name ?? "",

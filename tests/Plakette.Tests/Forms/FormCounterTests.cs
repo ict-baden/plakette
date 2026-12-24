@@ -248,7 +248,203 @@ public sealed class FormCounterTests : IDisposable
         Assert.Equal("100,101 100,101 100,101", Numbers(printing));
     }
 
+    // ================= Zwei Etiketten mit derselben Nummer =================
+
+    private static FormAction PrintPart(string label, string quantity = "1") =>
+        A(FormActionTypes.OpenLabel, [("label", label)], A(FormActionTypes.PrintLabel, ("quantityMode", "fixed"), ("quantity", quantity)));
+
+    private static FormAction Step(string step = "1", string variable = "Serie") => A(FormActionTypes.SetVariable, ("variable", variable), ("step", step));
+
+    /// <summary>Ein Formular mit einem Knopf je Aktionsliste, geöffnet für die drei Etiketten der Datei; „Nr“ ist eine eigene Variable.</summary>
+    private async Task<(FormSession Session, TestHost Host, TestPrinting Printing)> Buttons(params FormAction[][] buttons)
+    {
+        File.Delete(Path);
+        File.Delete(DynamicValues.PathNextTo(Path));
+        var document = LabelValidator.Normalize(AllLabelsTests.Three((label, _) => AllLabelsCommandTests.Asked(label)));
+        document.SolutionVariables.Add(new PromptVariable { Name = "Nr", DefaultValue = "100", AskAtPrint = false });
+        LabelFile.Save(document, Path);
+        var result = Session(document, path: Path);
+        await OpenForm(result.Session, Form("knoepfe", buttons));
+        return result;
+    }
+
+    private static FormDefinition Form(string id, params FormAction[][] buttons)
+    {
+        var form = new FormDefinition { Id = id, Name = id };
+        foreach (var actions in buttons)
+            form.Objects.Add(new FormObject { Id = "knopf" + form.Objects.Count, Type = FormObjectTypes.Button, Events = [new FormEventBinding { Event = FormEvents.Click, Actions = [.. actions] }] });
+        return form;
+    }
+
+    public static TheoryData<string, string> OwnCounting => new()
+    {
+        // Je Runde alle Knöpfe („|“) der Reihe nach, A und B sind zwei Etiketten, +1 der eigene Schritt
+        { "A B +1", "100 100 101 101 102 102" },
+        { "A A +1", "100 100 101 101 102 102" },
+        { "A B A +1", "100 100 100 101 101 101 102 102 102" },
+        { "A2 B2 +2", "100,101 100,101 102,103 102,103 104,105 104,105" },
+        // Zu kleiner Schritt: weiter mit der nächsten freien Nummer
+        { "A2 B2 +1", "100,101 100,101 102,103 102,103 104,105 104,105" },
+        { "+1 A B", "101 101 102 102 103 103" },
+        { "A | B | +1", "100 100 101 101 102 102" },
+        { "+1 | A | B", "101 101 102 102 103 103" },
+        // Eigene Variable, aus der die Nummer kommt
+        { "Serie={Nr} A B Nr+1", "100 100 101 101 102 102" },
+        { "Serie={Nr} | A | B | Nr+1", "100 100 101 101 102 102" },
+        { "Serie={Nr} | A | B | Nr={Nr}+1", "100 100 101 101 102 102" },
+        // Von einer Aktion gesetzt, auch wenn dieselbe Nummer schon im Feld steht
+        { "Serie=100 A B", "100 100 100 100 100 100" },
+        { "Serie=500 A B Serie=700 A B", "500 500 700 700 500 500 700 700 500 500 700 700" },
+        // Ohne eigenen Schritt zählt der Zähler
+        { "A B", "100 101 102 103 104 105" },
+        { "A | B", "100 101 102 103 104 105" },
+        { "A Serie={Serie} B", "100 101 102 103 104 105" },
+        // Ein geleertes Feld ist keine Eingabe
+        { "Serie= A B", "100 101 102 103 104 105" },
+    };
+
+    [Theory]
+    [MemberData(nameof(OwnCounting))]
+    public async Task Zusammengehoerende_Etiketten_behalten_die_Nummer_bis_das_Formular_weiterzaehlt(string form, string printed)
+    {
+        static FormAction Action(string text) => text switch
+        {
+            "A" => PrintPart("l1"),
+            "B" => PrintPart("l2"),
+            "A2" => PrintPart("l1", "2"),
+            "B2" => PrintPart("l2", "2"),
+            "Nr+1" => Step("1", "Nr"),
+            "Nr={Nr}+1" => A(FormActionTypes.ExecuteScript, ("script", "Nr + 1"), ("resultVariable", "Nr")),
+            _ when text.StartsWith("Serie=", StringComparison.Ordinal) => Set(("value", text["Serie=".Length..])),
+            _ => Step(text[1..]),
+        };
+        var buttons = form.Split(" | ").Select(b => b.Split(' ').Select(Action).ToArray()).ToArray();
+        var (session, host, printing) = await Buttons(buttons);
+        for (int round = 0; round < 3; round++)
+            for (int i = 0; i < buttons.Length; i++) await Press(session, i);
+        NoMessages(host);
+        Assert.Equal(printed, Numbers(printing));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Eine_eingegebene_Nummer_gilt_fuer_alle_Drucke_des_Ablaufs(bool counts)
+    {
+        // Mit und ohne einen eigenen Knopf zum Weiterzählen
+        var (session, host, printing) = await Buttons([[PrintPart("l1"), PrintPart("l2")], .. counts ? new FormAction[][] { [Step()] } : []]);
+        foreach (var number in new[] { "500", "700" })
+        {
+            await session.SetValueAsync("Serie", number, CancellationToken.None);
+            await Press(session, 0);
+        }
+        Assert.Equal("500 500 700 700", Numbers(printing));
+        // Danach zählt der Zähler bzw. das Formular weiter
+        Assert.Equal(counts ? "700" : "701", session.Values.Get("Serie"));
+        if (counts) await Press(session, 1);
+        await Press(session, 0);
+        Assert.Equal(counts ? "500 500 700 700 701 701" : "500 500 700 700 701 702", Numbers(printing));
+        NoMessages(host);
+    }
+
+    [Fact]
+    public async Task Druckt_daneben_ein_Etikett_ohne_Abfrage_fuehrt_der_Schritt_zur_naechsten_freien_Nummer()
+    {
+        var (session, host, printing) = await Station((counter, i) => counter.PromptForStart = i != 2);
+        for (int round = 0; round < 2; round++) await session.Run(PrintPart("l1"), PrintPart("l2"), PrintPart("l3"), Step());
+        NoMessages(host);
+        // Etikett 2 fragt nicht und nimmt die nächste
+        Assert.Equal("100 101 100 102 103 102", Numbers(printing));
+    }
+
+    [Fact]
+    public async Task Ein_anderes_Formular_ohne_eigenen_Schritt_beginnt_mit_der_naechsten_Nummer()
+    {
+        var (session, host, printing) = await Buttons([PrintPart("l1")], [Step()]);
+        session.Document.Forms.Add(Form("ohne", [PrintPart("l1")]));
+        await Press(session, 0);
+        Assert.Equal("100", session.Values.Get("Serie"));
+        await session.Run(A(FormActionTypes.OpenForm, ("form", "ohne")));
+        Assert.Equal("ohne", session.Current!.Id);
+        Assert.Equal("101", session.Values.Get("Serie"));
+        await Press(session, 0);
+        await Press(session, 0);
+        NoMessages(host);
+        Assert.Equal("100 101 102", Numbers(printing));
+    }
+
+    [Fact]
+    public async Task Druckt_das_Ereignis_Variable_geaendert_gilt_die_gesetzte_Nummer_einmal()
+    {
+        var (session, host, printing) = await Buttons([Set(("value", "500"))], [PrintPart("l1")]);
+        session.Values.Definition("Serie")!.OnChange = [PrintPart("l1")];
+        await Press(session, 0);
+        Assert.Equal("501", session.Values.Get("Serie"));
+        Assert.False(session.Values.IsEntered("Serie"));
+        await Press(session, 1);
+        NoMessages(host);
+        Assert.Equal("500 501", Numbers(printing));
+    }
+
+    [Theory]
+    [InlineData("Schritt", true)]
+    [InlineData("Schritt mit Platzhalter", true)]
+    [InlineData("Schritt in einer Gruppe", true)]
+    [InlineData("Skript", true)]
+    [InlineData("über zwei Variablen", true)]
+    [InlineData("Variable geändert", true)]
+    [InlineData("ausgeschaltet", false)]
+    [InlineData("Gruppe ausgeschaltet", false)]
+    [InlineData("anderes Skript", false)]
+    [InlineData("fester Wert", false)]
+    [InlineData("Variable geändert, nicht im Formular", false)]
+    public void Ein_Formular_das_selbst_zaehlt_wird_erkannt(string what, bool counts)
+    {
+        var off = Step();
+        off.Enabled = false;
+        var closed = A(FormActionTypes.Group, [], Step());
+        closed.Enabled = false;
+        var document = new LabelDocument();
+        document.SolutionVariables.Add(new PromptVariable { Name = "Auftrag", OnChange = [Step()] });
+        FormAction[] actions = what switch
+        {
+            "Schritt" => [Step("-1")],
+            "Schritt mit Platzhalter" => [Step("{Menge}")],
+            "Schritt in einer Gruppe" => [A(FormActionTypes.Group, [], Step())],
+            "Skript" => [A(FormActionTypes.ExecuteScript, ("script", "serie+1"), ("resultVariable", "Serie"))],
+            "über zwei Variablen" => [Set(("value", "{X}")), A(FormActionTypes.SetVariable, ("variable", "X"), ("value", "{Nr}")), Step("1", "Nr")],
+            "Variable geändert" => [A(FormActionTypes.SetVariable, ("variable", "Auftrag"), ("value", "4711"))],
+            "ausgeschaltet" => [off],
+            "Gruppe ausgeschaltet" => [closed],
+            "anderes Skript" => [A(FormActionTypes.ExecuteScript, ("script", "SerieAlt+1"), ("resultVariable", "Serie"))],
+            "fester Wert" => [Set(("value", "100")), Step("1", "Nr")],
+            _ => [],
+        };
+        Assert.Equal(counts, FormCounting.Names(Form("f", actions), [], document).Contains("SERIE"));
+    }
+
     // ================= Nachdruck, Eingabe während des Sendens =================
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Ein_Nachdruck_am_naechsten_Morgen_verschiebt_die_neue_Tagesreihe_nicht(bool saved)
+    {
+        var clock = new Movable(new DateTimeOffset(2026, 11, 27, 15, 0, 0, TimeSpan.Zero));
+        var (session, host, printing) = await Station((counter, _) => counter.DateReset = new CounterDateReset(), saved, s => s with { Clock = clock });
+        foreach (int button in new[] { 0, 0, 0 }) await Press(session, button);
+        clock.Now = clock.Now.AddDays(1);
+        // Zweimal nachgedruckt, dann beginnt der Tag; danach ein Nachdruck wie sonst
+        foreach (int button in new[] { 1, 1, 0, 0, 1, 0 }) await Press(session, button);
+        NoMessages(host);
+        Assert.Equal("100 101 102 102 102 100 101 101 102", Numbers(printing));
+        Assert.Equal("103", session.Values.Get("Serie"));
+    }
+
+    private sealed class Movable(DateTimeOffset now) : IClock
+    {
+        public DateTimeOffset Now { get; set; } = now;
+    }
 
     private static async Task Press(FormSession session, int button) =>
         await session.RaiseAsync(session.Current!.AllObjects().Where(o => o.Type == FormObjectTypes.Button).ElementAt(button), FormEvents.Click, CancellationToken.None);

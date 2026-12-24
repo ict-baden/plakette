@@ -78,7 +78,7 @@ public sealed class GlobalVariable
     /// <summary>Jeder Wert gilt für so viele Etiketten.</summary>
     public int RepeatEach { get; set; } = 1;
 
-    /// <summary>Wie viele Etiketten den aktuellen Wert schon hatten; <see cref="RepeatEach"/> = verbraucht (der letzte vor dem Ende).</summary>
+    /// <summary>Wie viele Etiketten den aktuellen Wert schon hatten; −1 (oder ab <see cref="RepeatEach"/>) = verbraucht, der letzte vor dem Ende.</summary>
     public int RepeatState { get; set; }
 
     /// <summary>Bei Minimum/Maximum neu beginnen.</summary>
@@ -247,8 +247,6 @@ public sealed class GlobalVariableStore
                 if (string.IsNullOrEmpty(variable.PadCharacter)) variable.PadCharacter = " ";
                 if (variable.Step == 0) variable.Step = 1;
                 variable.RepeatEach = Math.Max(1, variable.RepeatEach);
-                // Gleich „Etiketten je Wert“ = verbraucht: der letzte Wert vor dem Ende des Zählers
-                variable.RepeatState = Math.Clamp(variable.RepeatState, 0, variable.RepeatEach);
                 if (string.IsNullOrEmpty(variable.Id)) variable.Id = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
             }
             return list;

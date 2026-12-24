@@ -15,7 +15,9 @@ namespace Plakette.Core.Forms;
 /// Ein Zähler, der nach dem Startwert fragt und seinen letzten Wert merkt, zeigt die nächste Nummer. Solange niemand eine andere
 /// eingibt (<see cref="IsEntered"/>), ist sie kein Startwert: Sonst begänne jeder Druck wieder damit, und die Nummer käme doppelt vor.
 /// Während eines Ablaufs steht nach einem Druck die gedruckte Nummer da: Die Aktionen danach protokollieren sie oder zählen von ihr
-/// weiter (<see cref="StepFrom"/>), wie sie es ohne gemerkte Nummern tun.
+/// weiter (<see cref="StepFrom"/>), wie sie es ohne gemerkte Nummern tun. Eine eingegebene Nummer gilt für alle Drucke des Ablaufs, und
+/// zählt das Formular selbst (<see cref="FormCounting"/>), gilt jede, bis es weiterzählt (<see cref="IsStart"/>): So bekommen zwei
+/// zusammengehörende Etiketten dieselbe.
 /// </remarks>
 public sealed class FormValues
 {
@@ -30,10 +32,12 @@ public sealed class FormValues
         public CounterVariable Counter { get; } = counter;
         /// <summary>Was ohne Eingabe im Feld steht: die nächste Nummer, nach einem Druck bis zum Ende des Ablaufs die gedruckte.</summary>
         public string Shown { get; set; } = shown;
-        /// <summary>Eine Aktion hat nach dem Druck noch einmal die gedruckte Nummer gesetzt.</summary>
+        /// <summary>Eine Aktion hat die Nummer gesetzt, die ohnehin im Feld steht.</summary>
         public bool Entered { get; set; }
-        /// <summary>Steht die gedruckte Nummer im Feld?</summary>
-        public bool ShowsPrinted { get; set; }
+        /// <summary>Die gedruckte Nummer gilt auch für den nächsten Druck.</summary>
+        public bool Held { get; set; }
+        /// <summary>Zählt das Formular den Wert selbst weiter?</summary>
+        public bool CountedByForm { get; set; }
         /// <summary>Die erste Nummer des letzten Drucks, die damals nächste freie und die Etikettdatei; null = noch kein Druck.</summary>
         public (string First, string Next, string? Path)? Printed { get; set; }
         /// <summary>Hat seit dem letzten Druck noch keine Aktion weitergezählt?</summary>
@@ -137,13 +141,28 @@ public sealed class FormValues
     private bool IsEntered(string name, NextNumber next) => next.Entered || _values.GetValueOrDefault(name) != next.Shown;
 
     /// <summary>
-    /// Eine Aktion hat den Wert gesetzt: Er gilt als Eingabe, auch wenn es die gerade gedruckte Nummer ist („nach dem Druck wieder auf
-    /// 100“).
+    /// Beginnt der nächste Druck mit dem Wert im Feld? Ja nach einer Eingabe, bis zum Ende des Ablaufs auch nach dem ersten Druck, und in
+    /// einem Formular, das selbst zählt, bis es weiterzählt.
+    /// </summary>
+    internal bool IsStart(string name)
+    {
+        lock (_gate) return !_next.TryGetValue(name, out var next) || next.Held || IsEntered(name, next);
+    }
+
+    /// <summary>
+    /// Eine Aktion setzt den Wert: Er gilt als Eingabe, auch wenn dieselbe Nummer schon im Feld steht („nach dem Druck wieder auf 100“).
     /// </summary>
     internal void Enter(string name)
     {
         lock (_gate)
-            if (_next.TryGetValue(name, out var next) && next.ShowsPrinted) next.Entered = true;
+            if (_next.TryGetValue(name, out var next)) next.Entered = true;
+    }
+
+    /// <summary>Welche Werte das laufende Formular selbst weiterzählt (<see cref="FormCounting.Names"/>).</summary>
+    internal void SetCountedByForm(IReadOnlySet<string> names)
+    {
+        lock (_gate)
+            foreach (var (name, next) in _next) next.CountedByForm = names.Contains(name);
     }
 
     /// <summary>
@@ -162,9 +181,21 @@ public sealed class FormValues
         {
             if (!_next.TryGetValue(name, out var next)) return;
             typed = _values.GetValueOrDefault(name) != given;
-            (next.Shown, next.Entered, next.ShowsPrinted, next.Printed, next.StepsFromPrinted) = (first, false, true, (first, following, path), true);
+            // Ein leeres Feld ist kein Startwert: Gedruckt ist der gemerkte Stand
+            next.Held = !string.IsNullOrWhiteSpace(given) && (next.Held || next.Entered || next.CountedByForm || given != next.Shown);
+            (next.Shown, next.Entered, next.Printed, next.StepsFromPrinted) = (first, false, (first, following, path), true);
         }
         if (!typed) Set(name, first);
+    }
+
+    /// <summary>
+    /// Ein Etikett, das nicht nach dem Startwert fragt, hat gedruckt, während im Feld die Nummer der übrigen gilt: Der erste Schritt danach
+    /// führt mindestens zu <paramref name="following"/>.
+    /// </summary>
+    internal void PrintedBeside(string name, string following)
+    {
+        lock (_gate)
+            if (_next.TryGetValue(name, out var next) && next.Held && next.Printed is { } printed) next.Printed = printed with { Next = following };
     }
 
     /// <summary>
@@ -197,7 +228,16 @@ public sealed class FormValues
     /// <summary>Gibt es gemerkte Zähler, die nach dem Startwert fragen?</summary>
     internal bool HasNext => _next.Count > 0;
 
-    /// <summary>Zeigt die nächste Nummer der gemerkten Zähler: beim Öffnen und nach jedem Ablauf, der gedruckt hat. Eine Eingabe bleibt stehen.</summary>
+    /// <summary>Gilt noch eine gedruckte Nummer, die nach dem Ablauf nicht mehr gilt?</summary>
+    internal bool HoldsPrinted
+    {
+        get { lock (_gate) return _next.Values.Any(n => n is { Held: true, CountedByForm: false }); }
+    }
+
+    /// <summary>
+    /// Zeigt die nächste Nummer der gemerkten Zähler: beim Öffnen und nach jedem Ablauf, der gedruckt hat. Eine Eingabe bleibt stehen, die
+    /// gedruckte Nummer nur in einem Formular, das selbst weiterzählt.
+    /// </summary>
     /// <param name="remembered">Die gemerkten Werte der Datei des Formulars.</param>
     /// <param name="now">Zeitpunkt für das Rücksetzen mit Datum bzw. Uhrzeit.</param>
     internal void ShowNext(IReadOnlyDictionary<string, RememberedValue> remembered, DateTimeOffset now)
@@ -211,7 +251,8 @@ public sealed class FormValues
             lock (_gate)
             {
                 entered = IsEntered(name, counter);
-                (counter.Shown, counter.Entered, counter.ShowsPrinted) = (next, false, false);
+                if (!entered && counter is { Held: true, CountedByForm: true }) continue;
+                (counter.Shown, counter.Entered, counter.Held) = (next, false, false);
             }
             if (!entered) Set(name, next);
         }

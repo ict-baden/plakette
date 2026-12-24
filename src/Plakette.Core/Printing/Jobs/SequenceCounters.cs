@@ -61,14 +61,6 @@ public sealed class SequenceCounters
     private static bool Same(Variable variable, string name) => string.Equals(variable.Name, name, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Zähler, die im Etikett <paramref name="index"/> keine Nummern vergeben und anders zählen als in den Etiketten, die es tun: Der
-    /// Auftrag dieses Etiketts lässt ihren Stand, wie er ist (<see cref="DataJobOptions.Idle"/>).
-    /// </summary>
-    public IReadOnlyCollection<string> Idle(int index) =>
-        [.. _remembered[index].Where(v => v is { Variable: CounterVariable, Counts: false }
-            && _remembered.SelectMany(l => l).Any(o => o.Counts && Same(o.Variable, v.Variable.Name) && Differences(o.Variable, v.Variable).Count > 0)).Select(v => v.Variable.Name)];
-
-    /// <summary>
     /// Warum sich die Etiketten nicht zusammen ausgeben lassen (übersetzt); null = sie lassen sich. Abgelehnt wird nur, was eine Nummer
     /// zweimal vergeben könnte: Ein gemerkter Zähler zählt in zwei Etiketten in verschiedene Richtungen, mit anderen Zeichen oder
     /// beginnt verschieden neu. Solange er nur vorwärts (bzw. nur rückwärts) weiterzählt, dürfen Schrittweite, Stellen, Grenzen und

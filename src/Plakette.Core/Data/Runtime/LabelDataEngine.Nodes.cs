@@ -254,18 +254,14 @@ public sealed partial class LabelDataEngine
 
         public CounterRun Run => _run;
 
-        /// <summary>Der gemerkte Stand gilt für diesen Auftrag nicht und bleibt, wie er ist (<see cref="Rest"/>).</summary>
-        public bool Resting { get; private set; }
-
         /// <summary>
-        /// Der Zähler steht nicht auf dem Etikett: Ist er zu Ende (ein anderes Etikett der Datei verwendet ihn) oder sein Stand nicht
-        /// lesbar, sperrt das diesen Druck nicht.
+        /// Der Zähler steht nicht auf dem Etikett und vergibt keine Nummer: Ist sein Stand zu Ende, außerhalb der Grenzen (ein anderes
+        /// Etikett der Datei zählt mit anderen) oder nicht lesbar, sperrt das diesen Druck nicht.
         /// </summary>
         public void Rest()
         {
             var spec = _run.Spec;
-            if (spec.Unreadable is null && (spec.InitialRepeat < spec.Each || new CounterRun(spec).At(0, _ => null).Ok)) return;
-            Resting = true;
+            if (new CounterRun(spec).At(0, _ => null).Ok) return;
             _run = new CounterRun(spec with { Initial = spec.Restart, InitialRepeat = 0, Unreadable = null });
         }
 

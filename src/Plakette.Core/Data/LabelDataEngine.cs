@@ -282,18 +282,18 @@ public sealed partial class LabelDataEngine
                     case PromptNode prompt when prompt.Variable.RememberLastValue:
                         remembered[prompt.Name] = new RememberedValue(prompt.Input, 0, JobTime);
                         break;
-                    case CounterNode counter:
+                    // Ein Zähler, der nicht auf dem Etikett steht, hat keine Nummer vergeben
+                    case CounterNode counter when Counts(counter):
                         var next = counter.ValueAt(evaluation, labelCount);
-                        // Auch am Ende merken: Sonst vergäbe der nächste Auftrag die Nummern dieses noch einmal. Ein Zähler, der nicht
-                        // auf dem Etikett steht, hat keine vergeben und kommt nicht ans Ende
-                        if (next.Text is null || counter.Resting || (!next.Ok && !Counts(counter))) break;
+                        // Auch am Ende merken: Sonst vergäbe der nächste Auftrag die Nummern dieses noch einmal
+                        if (next.Text is null) break;
                         if (counter.Variable is CounterVariable { RememberLastValue: true })
                             remembered[counter.Name] = new RememberedValue(next.Text, next.Repeat, JobTime);
                         if (counter.Variable is GlobalVariableReference reference && GlobalOf(reference) is { } global)
                         {
                             var updated = global.Clone();
                             updated.Value = next.Text;
-                            updated.RepeatState = next.Repeat;
+                            updated.RepeatState = CounterValue.Stored(next.Repeat);
                             updated.LastTime = JobTime;
                             globals[updated.Name] = updated;
                         }
@@ -404,11 +404,13 @@ public sealed partial class LabelDataEngine
 
     /// <summary>
     /// Liegt der gemerkte Stand <paramref name="before"/> schon hinter dem Stand <paramref name="after"/> dieses Auftrags, waren seine
-    /// Nummern also ein Nachdruck? Nein, wenn der Zähler im Auftrag neu begonnen hat oder Datum bzw. Uhrzeit ihn seither zurücksetzen.
+    /// Nummern also ein Nachdruck? Nein, wenn der Zähler im Auftrag neu begonnen hat. Setzen Datum bzw. Uhrzeit ihn seither zurück, sagt
+    /// der Stand es nicht: Dann gilt <paramref name="repeats"/> (der Auftrag wiederholt sicher den letzten Druck).
     /// </summary>
-    internal bool IsReprint(string name, RememberedValue before, RememberedValue after)
+    internal bool IsReprint(string name, RememberedValue before, RememberedValue after, bool repeats)
     {
-        if (_byName.GetValueOrDefault(name) is not CounterNode { Variable: CounterVariable counter } node || IsReset(counter, before, JobTime)) return false;
+        if (_byName.GetValueOrDefault(name) is not CounterNode { Variable: CounterVariable counter } node) return false;
+        if (IsReset(counter, before, JobTime)) return repeats;
         var spec = node.Run.Spec;
         // War der gemerkte Wert der letzte vor dem Neubeginn, ginge es ohne Eingabe mit dem ersten weiter
         if (before.Repeat >= spec.Each && new CounterRun(spec with { Initial = before.Value, InitialRepeat = before.Repeat }).At(0, _ => null) is { Ok: true } next)
@@ -530,7 +532,7 @@ public sealed partial class LabelDataEngine
             Restart = restart,
             Step = global.Step == 0 ? 1 : global.Step,
             RepeatEach = Math.Max(1, global.RepeatEach),
-            InitialRepeat = reset ? 0 : global.RepeatState,
+            InitialRepeat = reset ? 0 : CounterValue.Read(global.RepeatState),
             Minimum = NullIfBlank(global.Minimum),
             Maximum = NullIfBlank(global.Maximum),
             Rollover = global.RolloverAtLimits,
@@ -743,6 +745,9 @@ public sealed partial class LabelDataEngine
             // Eigenschaften, die die Engine (noch) nicht kennt, zählen nur, wenn ein Inhalt die Variable verwendet
             if (_used.Contains(name) && DataSupport.FirstUnsupported(variable.Variable) is { } property)
                 Report(name, Format(Strings.Data_PropertyNotYetSupported, name, property));
+
+            // Ein gemerkter oder globaler Zähler, der nicht auf dem Etikett steht, vergibt hier keine Nummer: Sein Stand geht diesen Druck nichts an
+            if (node is CounterNode { Variable: GlobalVariableReference or CounterVariable { RememberLastValue: true } } idle && !Counts(idle)) continue;
 
             // Werte: harte Fehler (nicht berechenbar), dann die Regeln
             var raw = ReferenceEquals(_byName.GetValueOrDefault(name), node) ? variable.Raw(first) : variable.Raw(new Evaluation(this, 0));

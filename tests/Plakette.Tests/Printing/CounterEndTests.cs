@@ -58,7 +58,7 @@ public sealed class CounterEndTests : IDisposable
 
     private const string Refused = "abgelehnt";
 
-    /// <summary>Druckt in eine Datei und nennt die Nummern („-“ = ohne Zähler); <see cref="Refused"/> = nichts gedruckt.</summary>
+    /// <summary>Druckt in eine Datei und nennt die Nummern („-“ = ohne Zähler), gleiche eines Etiketts einmal (^PQ); <see cref="Refused"/> = nichts gedruckt.</summary>
     private string Print(string path, params string[] more)
     {
         var target = _temp.File("aus.zpl");
@@ -128,6 +128,38 @@ public sealed class CounterEndTests : IDisposable
         Assert.Equal(Refused, Print(path));
         Save(Counter(c => (c.Maximum, c.RepeatEach) = ("200", each)));
         Assert.Equal("103,104", Print(path, "--menge", (2 * each).ToString(CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
+    public void Nach_dem_Ende_haelt_kein_Etikett_die_letzte_Nummer_fuer_angebrochen()
+    {
+        // Etikett 1 endet genau am Maximum, Etikett 2 zählt mit mehr „Etiketten je Wert“ weiter
+        var path = Save(Counter(c => c.Maximum = "102"), Counter(c => c.RepeatEach = 2));
+        Assert.Equal("100,101,102,103,104", Print(path, "--etikett", "alle", "--menge", "3"));
+
+        // Dasselbe bei einem Etikett, das nach dem Ende andere Einstellungen bekommt
+        File.Delete(DynamicValues.PathNextTo(path));
+        Save(Counter(c => c.Maximum = "102"));
+        Assert.Equal(["100,101,102", Refused], new[] { Print(path, "--menge", "3"), Print(path) });
+        // −1 = verbraucht: 1.6.0 liest das als 0 (eine große Zahl zählte es ohne Grenzen als Schritte dazu)
+        Assert.StartsWith("Serie\t102\t-1\t", File.ReadAllText(DynamicValues.PathNextTo(path)), StringComparison.Ordinal);
+        Save(Counter(c => c.RepeatEach = 2));
+        Assert.Equal("103,104", Print(path, "--menge", "3"));
+    }
+
+    [Fact]
+    public void Nach_dem_Ende_gilt_auch_die_letzte_Nummer_eines_globalen_Zaehlers_als_verbraucht()
+    {
+        var store = new GlobalVariableStore(_temp.File("global.json"));
+        store.Save([new GlobalVariable { Name = "G", Kind = GlobalVariableKind.Counter, Value = "101", Maximum = "102" }]);
+        var path = Save(new GlobalVariableReference { Name = "Serie", GlobalName = "G" });
+        Assert.Equal(["101,102", Refused], new[] { Print(path, "--menge", "2"), Print(path) });
+        // Wie im Dialog: laden, ändern, speichern
+        var ended = store.Load()[0];
+        Assert.Equal(("102", -1), (ended.Value, ended.RepeatState));
+        (ended.Maximum, ended.RepeatEach) = (null, 3);
+        store.Save([ended]);
+        Assert.Equal("103,104", Print(path, "--menge", "4"));
     }
 
     [Fact]
@@ -207,9 +239,48 @@ public sealed class CounterEndTests : IDisposable
     {
         var path = Save(_ => switchedOff, Counter(c => (c.Start, c.Maximum, c.Enabled) = (1, "2", !switchedOff)));
         Assert.All(Enumerable.Range(0, 5), _ => Assert.Equal(switchedOff ? "" : "-", Print(path)));
-        // Er ist nicht zu Ende: Eingesetzt druckt er seine erste noch gültige Nummer
+        Assert.NotEqual(Refused, Print(path, "--menge", "5"));
+        // Er hat keine Nummer vergeben: Eingesetzt beginnt er mit der ersten
         Save(Counter(c => (c.Start, c.Maximum) = (1, "2")));
-        Assert.Equal(["2", Refused], new[] { Print(path), Print(path) });
+        Assert.Equal(["1", "2", Refused], new[] { Print(path), Print(path), Print(path) });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ein_Etikett_ohne_den_Zaehler_verbraucht_in_der_Folge_keine_Nummer(bool switchedOff)
+    {
+        // Etikett 1 stellt den Zähler genau gleich ein, vergibt aber keine Nummer
+        var path = Save(number => switchedOff || number == 2, Counter(c => (c.Maximum, c.Enabled) = ("104", !switchedOff)), Counter(c => c.Maximum = "104"));
+        string blank = switchedOff ? "" : "-";
+        Assert.Equal([blank + ",100", blank + ",101"], Enumerable.Range(0, 2).Select(_ => Print(path, "--etikett", "alle")));
+        // Bis zum Maximum: drei Nummern sind noch frei
+        Assert.Equal(blank + ",102,103,104", Print(path, "--etikett", "alle", "--menge", "3"));
+        Assert.Equal(Refused, Print(path, "--etikett", "alle"));
+    }
+
+    [Fact]
+    public void Die_Grenzen_eines_Zaehlers_der_nicht_auf_dem_Etikett_steht_gelten_dort_nicht()
+    {
+        var path = Save(number => number == 1, Counter(), Counter(c => c.Maximum = "105"));
+        Assert.Equal("100,101,102,103,104,105,106", Print(path, "--etikett", "1", "--menge", "7"));
+        // Der Stand (107) liegt hinter dem Maximum, das Etikett 2 eingestellt hat
+        Assert.Equal("-", Print(path, "--etikett", "2", "--menge", "2"));
+        Assert.Equal(["107,-", "108,-"], Enumerable.Range(0, 2).Select(_ => Print(path, "--etikett", "alle")));
+
+        // Auch nicht, wenn schon der Startwert außerhalb liegt oder die Nummer dort zu lang ist
+        Save(number => number == 1, Counter(), Counter(c => (c.Minimum, c.Maximum) = ("200", "300")), Counter(c => c.MaxLength = 2));
+        Assert.Equal("109,-,-", Print(path, "--etikett", "alle"));
+    }
+
+    [Fact]
+    public void Ein_globaler_Zaehler_der_nicht_auf_dem_Etikett_steht_bleibt_stehen()
+    {
+        var store = new GlobalVariableStore(_temp.File("global.json"));
+        store.Save([new GlobalVariable { Name = "G", Kind = GlobalVariableKind.Counter, Value = "100", Maximum = "101" }]);
+        var path = Save(number => number == 2, new GlobalVariableReference { Name = "Serie", GlobalName = "G" }, new GlobalVariableReference { Name = "Serie", GlobalName = "G" });
+        Assert.Equal("-", Print(path, "--etikett", "1", "--menge", "5"));
+        Assert.Equal(["-,100", "-,101", Refused], Enumerable.Range(0, 3).Select(_ => Print(path, "--etikett", "alle")));
     }
 
     [Fact]
@@ -296,7 +367,7 @@ public sealed class CounterEndTests : IDisposable
     public void Ein_Etikett_ohne_den_Zaehler_druckt_auch_bei_gesperrter_Datei()
     {
         var path = Save(_ => false, Counter());
-        Assert.Equal("-", Print(path));
+        DynamicValues.Write(path, new Dictionary<string, RememberedValue> { ["Serie"] = new("107") });
         using (new FileStream(DynamicValues.PathNextTo(path), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
             var job = DataJob.Prepare(LabelFile.Load(path), 1, 1, new Dictionary<string, string>(), new Dictionary<string, long>(), new FixedClock(Now), new DataJobOptions { LabelFilePath = path }, reserve: true);
