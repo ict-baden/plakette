@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
+using System.Diagnostics;
 using Plakette.Core.Extensibility;
 using Plakette.Core.Model;
+using Xunit.Abstractions;
 using static Plakette.Tests.Import.ZplImportSupport;
 
 namespace Plakette.Tests.Import;
 
 /// <summary>B12: Felder mit Text – Ursprung, Schriften, Feldblock, Textblock, Zeichensätze, Maskierung, Invertieren.</summary>
-public sealed class ZplImportTextTests
+public sealed class ZplImportTextTests(ITestOutputHelper output)
 {
     private static double Mm(int dots, int dpi = 203) => Units.ToMm(dots, dpi);
 
@@ -24,6 +26,23 @@ public sealed class ZplImportTextTests
         Assert.Equal(90, text.Angle);
         Assert.Equal(Mm(40), text.X, 9);
         Assert.Equal(Mm(30), text.Y, 9);
+    }
+
+    /// <summary>
+    /// Der Import vermisst jeden Text (Lage der Tinte). Vorher wuchs der Aufwand quadratisch mit der Länge: 24.000 Zeichen
+    /// ohne Leerzeichen brauchten hier 21 s statt 0,1 s. Die Grenze ist großzügig (Testrechner unter Last).
+    /// </summary>
+    [Fact]
+    public void Langer_Text_ohne_Leerzeichen_haelt_den_Import_nicht_auf()
+    {
+        var content = string.Concat(Enumerable.Repeat("ABCDEFGHIJKLMNOPQRSTUVWX", 2000));
+        ImportZpl("^XA^FO1,1^A0N,30,30^FDx^FS^XZ"); // Schriften laden
+        var watch = Stopwatch.StartNew();
+        var text = Single<TextItem>("^XA^PW800^LL400^FO10,10^A0N,30,30^FD" + content + "^FS^XZ");
+        watch.Stop();
+        output.WriteLine($"{content.Length} Zeichen: {watch.ElapsedMilliseconds} ms");
+        Assert.Equal(content, text.Content);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15), $"{content.Length} Zeichen brauchten {watch.Elapsed.TotalSeconds:F1} s");
     }
 
     [Fact]

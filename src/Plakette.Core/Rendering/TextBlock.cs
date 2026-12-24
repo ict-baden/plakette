@@ -480,7 +480,7 @@ internal sealed class TextBlock : IDisposable
     {
         if (text.Length == 0) return SKRect.Empty;
         using var path = font.GetTextPath(text, SKPoint.Empty);
-        return path is null || path.IsEmpty ? SKRect.Empty : path.TightBounds;
+        return path is null || path.IsEmpty ? SKRect.Empty : path.ComputeTightBounds();
     }
 
     private static SKFont NewFont(SKTypeface typeface, float size) => new(typeface, size)
@@ -610,7 +610,8 @@ internal sealed class TextBlock : IDisposable
             {
                 using var path = PathOf(piece, 0, 0);
                 if (path is null || path.IsEmpty) continue;
-                var bounds = path.TightBounds;
+                // Nicht TightBounds: Das vereinfacht vorher die Umrisse, der Aufwand wächst bei langen Texten quadratisch
+                var bounds = path.ComputeTightBounds();
                 if (bounds.Width <= 0 && bounds.Height <= 0) continue;
                 all = any ? SKRect.Union(all, bounds) : bounds;
                 any = true;
