@@ -329,6 +329,9 @@
   <data name="Cups_QueueCreateFailed" xml:space="preserve">
     <value>No se pudo crear la cola de impresión para «{0}»: {1}. En el Terminal se puede crear con: {2}</value>
   </data>
+  <data name="Cups_DeviceAddressRefused" xml:space="preserve">
+    <value>Plakette no configura «{0}»: su dirección de dispositivo contiene caracteres que no son seguros en un comando. Configure la impresora en los ajustes del sistema.</value>
+  </data>
   <data name="Cups_QueueSetupCanceled" xml:space="preserve">
     <value>Se canceló la configuración de la impresora.</value>
   </data>
@@ -337,6 +340,12 @@
   </data>
   <data name="Printers_Usb_SetUp" xml:space="preserve">
     <value>Configurar</value>
+  </data>
+  <data name="Printers_Usb_LanguageUnknown" xml:space="preserve">
+    <value>Plakette no sabe qué lenguaje de impresora entiende este dispositivo. Si es una impresora de etiquetas, elija el lenguaje que indica su manual. Una impresora de oficina se configura en los ajustes del sistema.</value>
+  </data>
+  <data name="Printers_Usb_ChooseLanguage" xml:space="preserve">
+    <value>Elegir lenguaje de impresora</value>
   </data>
   <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
     <value>Configurar impresora USB</value>

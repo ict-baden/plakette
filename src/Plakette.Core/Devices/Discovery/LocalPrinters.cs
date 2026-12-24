@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using Plakette.Core.Devices.Profiles;
 using Plakette.Core.Devices.Usb;
+using Plakette.Core.Model;
 using Plakette.Core.Platform;
 using Plakette.Core.Printing.Languages;
 
@@ -83,6 +84,16 @@ public sealed record LocalPrinter(string? QueueName, string? Port, UsbPrinterDev
 
     /// <summary>Vorgeschlagene Sprache und Profil (<see cref="LanguageSuggestion"/>).</summary>
     public Suggestion Suggestion => LanguageSuggestion.Suggest(Evidence);
+
+    /// <summary>
+    /// Ist die Sprache des Geräts unbekannt (kein Beleg oder ein Hersteller ohne eindeutige Sprache)? Dann ist
+    /// <see cref="Suggestion"/> nur die Vorgabe ZPL; für ein Gerät ohne Warteschlange (<see cref="QueueDevice"/>) wählt der
+    /// Benutzer die Sprache selbst – es kann auch ein Bürodrucker sein, der ZPL als Text drucken würde.
+    /// </summary>
+    public bool IsLanguageUnknown => Suggestion.Confidence == SuggestionConfidence.Low;
+
+    /// <summary>Das Profil des Herstellers für eine vom Benutzer gewählte Sprache; null = Standardprofil der Sprache.</summary>
+    public string? ProfileFor(PrinterLanguage language) => LanguageSuggestion.FindManufacturer(Evidence)?.Entry.ProfileFor(language);
 
     /// <summary>Hersteller laut Herstellertabelle; null = unbekannt.</summary>
     public string? Manufacturer => LanguageSuggestion.FindManufacturer(Evidence)?.Entry.Name;

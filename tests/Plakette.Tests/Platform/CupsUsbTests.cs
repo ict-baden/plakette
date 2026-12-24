@@ -100,7 +100,69 @@ public sealed class CupsUsbTests
         Assert.False(cups.CanCreateQueues);
     }
 
+    [Theory]
+    [InlineData("", "lpinfo: Forbidden", 1)]
+    [InlineData("", "", 0)]
+    public void Darf_nur_ein_Administrator_fragen_bleibt_die_Liste_ohne_Meldung_leer(string output, string error, int exitCode)
+    {
+        var runner = Runner();
+        runner.Respond(Lpstat, "-e", new CommandResult(0, "Buero\n", ""));
+        runner.Respond(Lpinfo, "--include-schemes", new CommandResult(exitCode, output, error));
+        var cups = new CupsPrinters("Linux", runner);
+
+        Assert.Single(cups.List());
+        Assert.Empty(cups.ListUsbDevicesWithoutQueue());
+        Assert.Null(cups.UnsupportedReason);
+        // Kurze Zeitgrenze: Die Zeilen sind nur ein Angebot
+        Assert.True(Assert.Single(runner.Timeouts, t => t.FileName == Lpinfo).Timeout <= TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public void Ohne_Antwort_von_lpstat_wird_nichts_angeboten()
+    {
+        var runner = Runner();
+        runner.Respond(Lpinfo, "--include-schemes", new CommandResult(0, "direct " + DtUri + "\n", ""));
+        runner.Respond(Lpstat, "-v", new CommandResult(-1, "", "", TimedOut: true));
+        // Sonst bekäme ein schon eingerichteter Drucker eine zweite Warteschlange
+        Assert.Empty(new CupsPrinters("Linux", runner).ListUsbDevicesWithoutQueue());
+    }
+
     // ---------- Anlegen ----------
+
+    [Theory]
+    [InlineData("usb://MFLABEL/DT426B?serial=1'")]
+    [InlineData("usb://MFLABEL/DT426B?serial=1\"")]
+    [InlineData("usb://MFLABEL/DT426B;reboot")]
+    [InlineData("usb://MFLABEL/DT426B`id`")]
+    [InlineData("usb://MFLABEL/$(id)")]
+    [InlineData("socket://127.0.0.1:9100")]
+    public async Task Unsichere_Geraeteadresse_wird_abgelehnt_ohne_einen_Prozess_zu_starten(string uri)
+    {
+        var runner = Runner();
+        var cups = new CupsPrinters("macOS", runner) { RawQueues = false, AskForAdministrator = true };
+
+        var ex = await Assert.ThrowsAsync<IOException>(() => cups.CreateQueueAsync(new UsbQueueDevice(uri, "MFLABEL", "DT426B"), null, CancellationToken.None));
+
+        Assert.Empty(runner.Calls);
+        Assert.Contains("MFLABEL DT426B", ex.Message);
+        // Kein halber Befehl fürs Terminal
+        Assert.DoesNotContain("lpadmin", ex.Message);
+        Assert.Empty(CupsOutput.ParseUsbDevices("direct " + uri));
+    }
+
+    [Fact]
+    public async Task Ohne_Rechte_unter_Linux_nennt_die_Meldung_den_Raw_Befehl_mit_sudo()
+    {
+        var runner = Runner();
+        runner.Respond(Lpadmin, "-p", new CommandResult(1, "", "lpadmin: Forbidden"));
+        var cups = new CupsPrinters("Linux", runner);
+
+        var ex = await Assert.ThrowsAsync<IOException>(() => cups.CreateQueueAsync(UsbQueueDevice.FromUri(DtUri)!, null, CancellationToken.None));
+
+        Assert.Contains("sudo lpadmin -p DT426B -E -v '" + DtUri + "' -m raw", ex.Message);
+        Assert.Single(runner.Calls, c => c.FileName == Lpadmin);
+        Assert.DoesNotContain(runner.Calls, c => c.FileName == Osascript);
+    }
 
     [Fact]
     public async Task Linux_legt_eine_Raw_Warteschlange_an()
@@ -189,6 +251,15 @@ public sealed class CupsUsbTests
         Assert.Equal(["Xprinter", "usb"], local.Suggestion.ReasonArgs);
     }
 
+    [Theory]
+    [InlineData("usb://HP/LaserJet%20M404?serial=1", true)]
+    [InlineData("usb://Brother/HL-L2350DW?serial=1", true)]
+    [InlineData("usb://MFLABEL/DT426B?serial=1", false)]
+    [InlineData("usb://Zebra/ZD421?serial=1", false)]
+    [InlineData("usb://Brother/QL-820NWB?serial=1", false)]
+    public void Unbekannte_Sprache_wird_nicht_als_ZPL_ausgegeben(string uri, bool unknown) =>
+        Assert.Equal(unknown, new LocalPrinter(null, null, null, null, null, false, UsbQueueDevice.FromUri(uri)).IsLanguageUnknown);
+
     [Fact]
     public void Ohne_Moeglichkeit_zum_Anlegen_nicht_einrichtbar()
     {
@@ -245,6 +316,8 @@ public sealed class CupsUsbTests
 
         public List<(string FileName, IReadOnlyList<string> Arguments)> Calls { get; } = [];
 
+        public List<(string FileName, TimeSpan Timeout)> Timeouts { get; } = [];
+
         public void Respond(string file, string first, CommandResult result, Func<IReadOnlyList<string>, bool>? onlyWhen = null) =>
             _responses.Add((file, first, onlyWhen, result));
 
@@ -253,7 +326,11 @@ public sealed class CupsUsbTests
         public Task<CommandResult> RunAsync(string fileName, IReadOnlyList<string> arguments, byte[]? standardInput, TimeSpan timeout, CancellationToken ct)
         {
             var args = arguments.ToArray();
-            lock (Calls) Calls.Add((fileName, args));
+            lock (Calls)
+            {
+                Calls.Add((fileName, args));
+                Timeouts.Add((fileName, timeout));
+            }
             var first = args.Length > 0 ? args[0] : "";
             var match = _responses.LastOrDefault(r => r.File == fileName && r.First == first && (r.When is null || r.When(args)));
             return Task.FromResult(match.Result ?? new CommandResult(0, "", ""));

@@ -213,6 +213,12 @@
   <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
     <value>«{0}» está conectada por USB, pero aún no tiene cola de impresión. printer_add crea una en el sistema (es posible que el sistema pida la contraseña de un administrador).</value>
   </data>
+  <data name="Ai_Setup_UsbLanguageUnknown" xml:space="preserve">
+    <value>«{0}» está conectada por USB, pero aún no tiene cola de impresión y se desconoce su lenguaje de impresora. Si es una impresora de etiquetas, pregunte al usuario por el lenguaje (figura en su manual) y páselo a printer_add como language; printer_add crea entonces la cola (es posible que el sistema pida la contraseña de un administrador). Una impresora de oficina se configura en los ajustes del sistema.</value>
+  </data>
+  <data name="Ai_Setup_LanguageRequired" xml:space="preserve">
+    <value>Se desconoce el lenguaje de impresora de «{0}». Indique language ({1}) según el manual de la impresora de etiquetas; no se ha configurado nada. Una impresora de oficina se configura en los ajustes del sistema.</value>
+  </data>
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
     <value>Se creó la cola de impresión «{0}» en el sistema.</value>
   </data>

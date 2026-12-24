@@ -23,7 +23,7 @@ Plakette uses the CUPS command-line clients, never the CUPS library or a web int
 - **Where:** `lp` and `lpstat` are looked up on the `PATH` and in `/usr/bin`, `/bin`, `/usr/sbin`, `/sbin`, `/usr/local/bin` and `/opt/homebrew/bin`. If either is missing, system queues are not available and the page *Printers* says why (*System queues on Linux need CUPS (the commands lp and lpstat were not found) – network printers and files do not need it.*).
 - **No shell:** the commands are started directly with an argument list, so no queue name or job name is ever interpreted by a shell.
 - **Fixed language:** `LC_ALL`, `LC_MESSAGES` and `LANG` are set to `C`, `LANGUAGE` is removed, and `SOFTWARE=Plakette` is set (it makes CUPS on macOS follow `LANG` instead of the system language), so the output can be parsed.
-- **Time limits:** `lpstat` 10 seconds, `lp` 60 seconds (handing the data to the local CUPS service, not printing it); after that the process is ended and the error reported.
+- **Time limits:** `lpstat` 10 seconds, the search for USB printers (`lpinfo`, `lpstat -v`) 5 seconds each, `lpadmin` 30 seconds, `lp` 60 seconds (handing the data to the local CUPS service, not printing it); after that the process is ended and the error reported.
 - **Checks before `lp`:** a queue name with spaces or control characters, a `#`, or a `-` at the start is refused, so a value can never be read as an option. Control characters in the job name become spaces; an empty job name leaves out `-t`.
 - **Cancel:** cancelling ends the `lp` process; data already handed to CUPS may still print.
 
@@ -41,7 +41,9 @@ A label printer connected over USB usually has no queue yet. On macOS and Linux 
 - **macOS:** always `drv:///sample.drv/zebra.ppd` (see above). An administrator may create queues without a password; if CUPS refuses (*Forbidden*), macOS asks for an administrator password (`osascript … with administrator privileges`) – Plakette never sees it. Cancelling the question cancels the setup.
 - **Name:** the model from the device URI (`DT426B`), with `_2`, `_3` … if it is taken; the queue is not shared in the network.
 - **Language:** from the manufacturer and model in the device URI (for example `MFLABEL` → Xprinter → TSPL). The borrowed Zebra driver of such a queue does not count as evidence for ZPL.
-- **If it fails,** the message gives the reason and the complete `lpadmin` command to run in Terminal.
+- **Unknown language:** CUPS lists every USB printer, office printers too. When the manufacturer is not in Plakette's table or its printers speak no clear language (for example HP, or Brother except QL), there is no suggestion: *Set up* works only after you have chosen the printer language from the manual of the label printer. Set up an office printer in the system settings instead.
+- **If it fails,** the message gives the reason and the complete `lpadmin` command to run in Terminal (with `sudo` when CUPS refused for lack of rights). A device URI with quotes, `;`, `$`, `` ` `` or a backslash is refused, and no command is started.
+- **No list:** on some Linux systems only an administrator may ask CUPS for devices, or `lpinfo` is not installed. Then no USB printers are listed and there is no message; the queues appear as usual.
 
 The assistant does the same through `printer_discover` and `printer_add` ([AI assistants](ai.md)).
 

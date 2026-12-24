@@ -324,30 +324,39 @@
     <value>Le cadre indique la zone imprimable.</value>
   </data>
   <data name="Cups_QueueSetupUnavailable" xml:space="preserve">
-    <value>Plakette ne peut pas créer de files d’impression sous {0} ici (lpinfo ou lpadmin manque).</value>
+    <value>Plakette ne peut pas créer de files d’attente sous {0} ici (lpinfo ou lpadmin manque).</value>
   </data>
   <data name="Cups_QueueCreateFailed" xml:space="preserve">
-    <value>Impossible de créer la file d’impression pour « {0} » : {1}. Dans le Terminal, vous pouvez la créer avec : {2}</value>
+    <value>Impossible de créer la file d’attente pour « {0} » : {1}. Dans le Terminal, vous pouvez la créer avec : {2}</value>
+  </data>
+  <data name="Cups_DeviceAddressRefused" xml:space="preserve">
+    <value>Plakette ne configure pas « {0} » : son adresse de périphérique contient des caractères qui ne sont pas sûrs dans une commande. Configurez l’imprimante dans les réglages du système.</value>
   </data>
   <data name="Cups_QueueSetupCanceled" xml:space="preserve">
     <value>La configuration de l’imprimante a été annulée.</value>
   </data>
   <data name="Printers_Usb_Row" xml:space="preserve">
-    <value>{0} – connectée en USB, pas encore de file d’impression</value>
+    <value>{0} – connectée en USB, pas encore de file d’attente</value>
   </data>
   <data name="Printers_Usb_SetUp" xml:space="preserve">
     <value>Configurer</value>
+  </data>
+  <data name="Printers_Usb_LanguageUnknown" xml:space="preserve">
+    <value>Plakette ne sait pas quel langage d’imprimante cet appareil comprend. Pour une imprimante d’étiquettes, choisissez le langage indiqué dans son manuel. Une imprimante de bureau se configure dans les réglages du système.</value>
+  </data>
+  <data name="Printers_Usb_ChooseLanguage" xml:space="preserve">
+    <value>Choisir le langage d’imprimante</value>
   </data>
   <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
     <value>Configurer l’imprimante USB</value>
   </data>
   <data name="Printers_Usb_Confirm" xml:space="preserve">
-    <value>Plakette crée dans le système la file d’impression « {1} » pour « {0} » et ajoute l’imprimante. Les étiquettes passent sans modification par cette file. Sous macOS, la file utilise le pilote d’imprimante d’étiquettes fourni avec le système, car macOS ne crée plus de files sans pilote. Le système peut demander le mot de passe d’un administrateur.</value>
+    <value>Plakette crée dans le système la file d’attente « {1} » pour « {0} » et ajoute l’imprimante. Les étiquettes passent sans modification par cette file. Sous macOS, la file utilise le pilote d’imprimante d’étiquettes fourni avec le système, car macOS ne crée plus de files sans pilote. Le système peut demander le mot de passe d’un administrateur.</value>
   </data>
   <data name="Printers_Usb_Created" xml:space="preserve">
-    <value>File d’impression « {0} » créée.</value>
+    <value>File d’attente « {0} » créée.</value>
   </data>
   <data name="Printers_Usb_CannotCreate" xml:space="preserve">
-    <value>{0} est connectée en USB, mais Plakette ne peut pas créer de file d’impression ici. Configurez l’imprimante dans les réglages du système, puis actualisez la liste.</value>
+    <value>{0} est connectée en USB, mais Plakette ne peut pas créer de file d’attente ici. Configurez l’imprimante dans les réglages du système, puis actualisez la liste.</value>
   </data>
 </root>

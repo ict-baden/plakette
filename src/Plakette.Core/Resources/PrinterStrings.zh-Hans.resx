@@ -329,6 +329,9 @@
   <data name="Cups_QueueCreateFailed" xml:space="preserve">
     <value>无法为“{0}”创建打印队列：{1}。可在终端中使用以下命令创建：{2}</value>
   </data>
+  <data name="Cups_DeviceAddressRefused" xml:space="preserve">
+    <value>Plakette 不会设置“{0}”：其设备地址包含在命令中不安全的字符。请在系统设置中设置该打印机。</value>
+  </data>
   <data name="Cups_QueueSetupCanceled" xml:space="preserve">
     <value>已取消设置打印机。</value>
   </data>
@@ -337,6 +340,12 @@
   </data>
   <data name="Printers_Usb_SetUp" xml:space="preserve">
     <value>设置</value>
+  </data>
+  <data name="Printers_Usb_LanguageUnknown" xml:space="preserve">
+    <value>Plakette 不知道此设备支持哪种打印机语言。如果是标签打印机，请选择其手册中注明的语言。办公打印机请改在系统设置中设置。</value>
+  </data>
+  <data name="Printers_Usb_ChooseLanguage" xml:space="preserve">
+    <value>选择打印机语言</value>
   </data>
   <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
     <value>设置 USB 打印机</value>

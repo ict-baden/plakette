@@ -210,6 +210,12 @@
   <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
     <value>“{0}” is connected over USB but has no printer queue yet. printer_add creates one in the system (the system may ask the user for an administrator password).</value>
   </data>
+  <data name="Ai_Setup_UsbLanguageUnknown" xml:space="preserve">
+    <value>“{0}” is connected over USB but has no printer queue yet, and its printer language is unknown. If it is a label printer, ask the user for the language (see its manual) and pass it to printer_add as language; printer_add then creates the queue (the system may ask the user for an administrator password). An office printer is set up in the system settings instead.</value>
+  </data>
+  <data name="Ai_Setup_LanguageRequired" xml:space="preserve">
+    <value>The printer language of “{0}” is unknown. Pass language ({1}) as given in the manual of the label printer; nothing was set up. An office printer is set up in the system settings instead.</value>
+  </data>
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
     <value>Created the printer queue “{0}” in the system.</value>
   </data>

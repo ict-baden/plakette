@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Net;
 using System.Text.Json.Nodes;
-using Plakette.Core.Devices.Usb;
 using Plakette.Core.Model;
-using Plakette.Core.Platform;
 using Plakette.Core.Printing;
 using Plakette.Core.Settings;
 using Plakette.Tests.Security;
@@ -14,7 +12,7 @@ namespace Plakette.Tests.Ai.Setup;
 /// <summary>
 /// Einrichtung durch die KI unter macOS/Linux: ein USB-Drucker ohne Warteschlange erscheint in <c>printer_discover</c>
 /// als hinzufügbar, <c>printer_add</c> legt erst die Warteschlange an und trägt dann den Drucker mit TSPL ein. Das System
-/// ist ein Test-Doppel (<see cref="FakeQueuePlatform"/>) – nie CUPS, nie ein echtes Gerät.
+/// ist ein Test-Doppel (<see cref="FakeUsbQueuePlatform"/>) – nie CUPS, nie ein echtes Gerät.
 /// </summary>
 [Collection(PathGuardCollection.Name)]
 public sealed class AiSetupUsbQueueTests
@@ -23,7 +21,7 @@ public sealed class AiSetupUsbQueueTests
     public async Task Usb_Drucker_ohne_Warteschlange_wird_angelegt_und_eingetragen()
     {
         var host = await McpTestHost.StartAsync(null);
-        var platform = new FakeQueuePlatform();
+        var platform = new FakeUsbQueuePlatform();
         host.Tools.PrintPlatform = () => platform;
         host.Tools.DiscoveryAddresses = [IPAddress.Loopback];
         host.Tools.DiscoveryMdns = _ => Task.FromResult<IReadOnlyList<Core.Devices.Discovery.DiscoveredPrinter>>([]);
@@ -62,7 +60,7 @@ public sealed class AiSetupUsbQueueTests
     public async Task Gescheitertes_Anlegen_meldet_den_Grund_und_traegt_nichts_ein()
     {
         var host = await McpTestHost.StartAsync(null);
-        var platform = new FakeQueuePlatform { Failure = new IOException("lpadmin: Forbidden") };
+        var platform = new FakeUsbQueuePlatform { Failure = new IOException("lpadmin: Forbidden") };
         host.Tools.PrintPlatform = () => platform;
         await using (host)
         {
@@ -74,35 +72,50 @@ public sealed class AiSetupUsbQueueTests
         }
     }
 
-    /// <summary>Ein System mit CUPS-artiger Einrichtung: ein USB-Drucker ohne Warteschlange, anlegen merkt sich die Adresse.</summary>
-    private sealed class FakeQueuePlatform : IPlatform, IPrinterProvider, IUsbQueueSetup
+    [Fact]
+    public async Task Unbekannte_Sprache_verlangt_die_Angabe_bevor_etwas_angelegt_wird()
     {
-        private readonly List<SystemPrinter> _queues = [];
-
-        public string Name => "Test";
-        public IPrinterProvider Printers => this;
-        public bool IsSupported => true;
-        public string? UnsupportedReason => null;
-        public string? DefaultPrinterName => null;
-        public bool CanCreateQueues => true;
-        public List<string> Created { get; } = [];
-        public IOException? Failure { get; set; }
-
-        public IReadOnlyList<SystemPrinter> List() => [.. _queues];
-
-        public Task SendRawAsync(string queueName, byte[] data, string jobName, CancellationToken ct) =>
-            throw new InvalidOperationException("Kein Druck im Test.");
-
-        public IReadOnlyList<UsbQueueDevice> ListUsbDevicesWithoutQueue() =>
-            Created.Count == 0 ? [UsbQueueDevice.FromUri("usb://MFLABEL/DT426B?serial=1")!] : [];
-
-        public Task<string> CreateQueueAsync(UsbQueueDevice device, string? queueName, CancellationToken ct)
+        var host = await McpTestHost.StartAsync(null);
+        var platform = new FakeUsbQueuePlatform("usb://HP/LaserJet%20M404?serial=1");
+        host.Tools.PrintPlatform = () => platform;
+        await using (host)
         {
-            if (Failure is not null) throw Failure;
-            Created.Add(device.Uri);
-            var name = queueName ?? device.SuggestQueueName();
-            _queues.Add(new SystemPrinter(name, false, null));
-            return Task.FromResult(name);
+            var found = await host.OkAsync("printer_discover", new { network = false });
+            var usb = found["printers"]!.AsArray().Single()!.AsObject();
+            Assert.True((bool)usb["languageRequired"]!);
+            Assert.True((bool)usb["canAdd"]!);
+            // Kein fertiger ZPL-Vorschlag für einen Bürodrucker
+            Assert.False(usb.ContainsKey("language"));
+            Assert.False(usb.ContainsKey("reason"));
+
+            var candidate = (string)usb["candidate"]!;
+            var error = await host.FailAsync("printer_add", new { candidate });
+            Assert.Contains("tspl", error.ToJsonString(), StringComparison.Ordinal);
+            Assert.Empty(platform.Created);
+            await host.FailAsync("printer_add", new { candidate, language = "raster" });
+            Assert.Empty(platform.Created);
+            Assert.Empty(SettingsStore.Load(host.SettingsPath).Printers);
+
+            var added = await host.OkAsync("printer_add", new { candidate, language = "epl2" });
+            Assert.True((bool)added["added"]!);
+            Assert.Single(platform.Created);
+            Assert.Equal(PrinterLanguage.Epl2, Assert.Single(SettingsStore.Load(host.SettingsPath).Printers).Language);
+        }
+    }
+
+    [Fact]
+    public async Task Abgelehnte_Passwortabfrage_ist_kein_Fehler_und_traegt_nichts_ein()
+    {
+        var host = await McpTestHost.StartAsync(null);
+        var platform = new FakeUsbQueuePlatform { Failure = new OperationCanceledException("abgelehnt") };
+        host.Tools.PrintPlatform = () => platform;
+        await using (host)
+        {
+            var found = await host.OkAsync("printer_discover", new { network = false });
+            var result = await host.OkAsync("printer_add", new { candidate = (string)found["printers"]!.AsArray().Single()!["candidate"]! });
+            Assert.False((bool)result["added"]!);
+            Assert.True((bool)result["canceled"]!);
+            Assert.Empty(SettingsStore.Load(host.SettingsPath).Printers);
         }
     }
 }

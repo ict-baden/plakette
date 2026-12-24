@@ -23,6 +23,12 @@ public sealed partial class CupsPrinters : IUsbQueueSetup
     /// <summary>Der Treiber für Warteschlangen, wenn es keine Raw-Warteschlangen gibt (bei CUPS mitgeliefert).</summary>
     public const string FallbackModel = "drv:///sample.drv/zebra.ppd";
 
+    /// <summary>
+    /// Höchstdauer für <c>lpinfo</c>. Kurz, weil die Liste nur ein Angebot ist: Unter Linux darf sie je nach System nur ein
+    /// Administrator abfragen, dann bleibt sie ohne Meldung leer.
+    /// </summary>
+    public static TimeSpan DeviceTimeout { get; } = TimeSpan.FromSeconds(5);
+
     /// <summary>Höchstdauer für <c>lpadmin</c>.</summary>
     public static TimeSpan SetupTimeout { get; } = TimeSpan.FromSeconds(30);
 
@@ -44,12 +50,14 @@ public sealed partial class CupsPrinters : IUsbQueueSetup
         if (!IsSupported || _runner.FindExecutable("lpinfo") is not { } lpinfo) return [];
         try
         {
-            var devices = Run(lpinfo, ["--include-schemes", "usb", "-v"]);
+            var devices = Run(lpinfo, ["--include-schemes", "usb", "-v"], DeviceTimeout);
             if (devices.TimedOut || devices.ExitCode != 0) return [];
             var found = CupsOutput.ParseUsbDevices(devices.StandardOutput);
             if (found.Count == 0) return [];
-            var queues = Run(_commands.Value.Lpstat!, ["-v"]);
-            List<string> used = queues.TimedOut ? [] : [.. CupsOutput.ParseQueueDevices(queues.StandardOutput).Values];
+            var queues = Run(_commands.Value.Lpstat!, ["-v"], DeviceTimeout);
+            // Ohne Antwort ist nicht bekannt, welche Geräte schon eine Warteschlange haben: lieber nichts anbieten als eine zweite
+            if (queues.TimedOut) return [];
+            var used = CupsOutput.ParseQueueDevices(queues.StandardOutput).Values;
             return found.Where(d => !used.Any(uri => UsbQueueDevice.SameDevice(uri, d.Uri))).ToList();
         }
         catch (Exception ex) when (IsStartProblem(ex))
@@ -67,7 +75,7 @@ public sealed partial class CupsPrinters : IUsbQueueSetup
         if (!CanCreateQueues || _runner.FindExecutable("lpadmin") is not { } lpadmin)
             throw new IOException(Format(PrinterStrings.Cups_QueueSetupUnavailable, _systemName));
         if (!device.Uri.StartsWith("usb://", StringComparison.OrdinalIgnoreCase) || !UsbQueueDevice.IsSafeUri(device.Uri))
-            throw new IOException(Format(PrinterStrings.Cups_QueueCreateFailed, device.Description, PrinterStrings.Cups_NoDetails, ""));
+            throw new IOException(Format(PrinterStrings.Cups_DeviceAddressRefused, device.Description));
 
         var existing = await Task.Run(List, ct).ConfigureAwait(false);
         var name = CupsOutput.FreeQueueName(queueName ?? device.SuggestQueueName(), existing.Select(q => q.Name));
@@ -93,7 +101,9 @@ public sealed partial class CupsPrinters : IUsbQueueSetup
             if (CupsOutput.IsUserCanceled(result.StandardError)) throw new OperationCanceledException(PrinterStrings.Cups_QueueSetupCanceled);
             details = result.TimedOut ? Format(PrinterStrings.Cups_Timeout, "osascript", Seconds(AdministratorTimeout)) : Details(result);
         }
-        var manual = CupsOutput.ShellCommand("lpadmin", CupsOutput.QueueArguments(name, device.Uri, models[^1], description));
+        // Fehlten die Rechte, ist nur der erste Treiber versucht; im Terminal geht er mit sudo
+        var manual = CupsOutput.ShellCommand(forbidden ? "sudo lpadmin" : "lpadmin",
+            CupsOutput.QueueArguments(name, device.Uri, forbidden ? models[0] : models[^1], description));
         throw new IOException(Format(PrinterStrings.Cups_QueueCreateFailed, device.Description, details, manual));
     }
 

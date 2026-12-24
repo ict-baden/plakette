@@ -87,6 +87,8 @@ From version 0.3 an AI assistant such as Claude Code can use Plakette through it
 | Program | When |
 |---|---|
 | `lpstat`, `lp` (Linux, macOS) | listing queues and printing to a system queue – see [CUPS](platform-linux.md) |
+| `lpinfo` (Linux, macOS) | listing USB printers without a queue, whenever the page *Printers* reads the queues and when an AI assistant searches for printers |
+| `lpadmin` (Linux, macOS), `osascript` (macOS) | only after you confirmed *Set up* for a USB printer (or the assistant's `printer_add`): creating its queue; `osascript` only when CUPS refuses for lack of rights – macOS then asks for the administrator password, Plakette does not see it. Details: [USB printers without a queue](platform-linux.md#usb-printers-without-a-queue) |
 | the default browser | links on the page *About*, in the help and on the page *Start* |
 | the file manager | *Open folder* on the page *Settings*, *Sample files* |
 | `security` (macOS), `secret-tool` (Linux) | storing and reading secret values; the value goes through standard input, never on the command line |

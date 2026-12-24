@@ -163,8 +163,11 @@ public sealed partial class CupsPrinters : IPrinterProvider
     /// Befehl synchron ausführen (für <see cref="List"/> und <see cref="DefaultPrinterName"/>). Läuft im Thread-Pool,
     /// damit ein SynchronizationContext des Aufrufers (Oberfläche) nicht blockiert.
     /// </summary>
-    private CommandResult Run(string command, string[] arguments) =>
-        Task.Run(() => _runner.RunAsync(command, arguments, null, QueryTimeout, CancellationToken.None)).GetAwaiter().GetResult();
+    private CommandResult Run(string command, string[] arguments) => Run(command, arguments, QueryTimeout);
+
+    /// <summary>Wie <see cref="Run(string, string[])"/>, mit eigener Höchstdauer.</summary>
+    private CommandResult Run(string command, string[] arguments, TimeSpan timeout) =>
+        Task.Run(() => _runner.RunAsync(command, arguments, null, timeout, CancellationToken.None)).GetAwaiter().GetResult();
 
     /// <summary>Meldung des Befehls (stderr, sonst stdout) in einer Zeile, sonst „keine weiteren Angaben“.</summary>
     private static string Details(CommandResult result) =>

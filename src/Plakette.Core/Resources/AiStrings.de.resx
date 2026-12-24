@@ -210,6 +210,12 @@
   <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
     <value>„{0}“ hängt am USB, hat aber noch keine Warteschlange. printer_add legt eine im System an (das System fragt eventuell nach dem Passwort eines Administrators).</value>
   </data>
+  <data name="Ai_Setup_UsbLanguageUnknown" xml:space="preserve">
+    <value>„{0}“ hängt am USB, hat aber noch keine Warteschlange, und seine Druckersprache ist unbekannt. Ist es ein Etikettendrucker, fragen Sie den Benutzer nach der Sprache (steht im Handbuch) und übergeben Sie sie printer_add als language; printer_add legt dann die Warteschlange an (das System fragt eventuell nach dem Passwort eines Administrators). Ein Bürodrucker wird stattdessen in den Systemeinstellungen eingerichtet.</value>
+  </data>
+  <data name="Ai_Setup_LanguageRequired" xml:space="preserve">
+    <value>Die Druckersprache von „{0}“ ist unbekannt. Übergeben Sie language ({1}) laut Handbuch des Etikettendruckers; es wurde nichts eingerichtet. Ein Bürodrucker wird stattdessen in den Systemeinstellungen eingerichtet.</value>
+  </data>
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
     <value>Warteschlange „{0}“ im System angelegt.</value>
   </data>

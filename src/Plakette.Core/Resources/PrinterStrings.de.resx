@@ -326,6 +326,9 @@
   <data name="Cups_QueueCreateFailed" xml:space="preserve">
     <value>Die Warteschlange für „{0}“ ließ sich nicht anlegen: {1}. Im Terminal geht es mit: {2}</value>
   </data>
+  <data name="Cups_DeviceAddressRefused" xml:space="preserve">
+    <value>Plakette richtet „{0}“ nicht ein: Die Geräteadresse enthält Zeichen, die in einem Befehl nicht sicher sind. Richten Sie den Drucker in den Systemeinstellungen ein.</value>
+  </data>
   <data name="Cups_QueueSetupCanceled" xml:space="preserve">
     <value>Das Einrichten des Druckers wurde abgebrochen.</value>
   </data>
@@ -334,6 +337,12 @@
   </data>
   <data name="Printers_Usb_SetUp" xml:space="preserve">
     <value>Einrichten</value>
+  </data>
+  <data name="Printers_Usb_LanguageUnknown" xml:space="preserve">
+    <value>Plakette weiß nicht, welche Druckersprache dieses Gerät versteht. Wählen Sie bei einem Etikettendrucker die Sprache aus seinem Handbuch. Einen Bürodrucker richten Sie stattdessen in den Systemeinstellungen ein.</value>
+  </data>
+  <data name="Printers_Usb_ChooseLanguage" xml:space="preserve">
+    <value>Druckersprache wählen</value>
   </data>
   <data name="Printers_Usb_ConfirmTitle" xml:space="preserve">
     <value>USB-Drucker einrichten</value>

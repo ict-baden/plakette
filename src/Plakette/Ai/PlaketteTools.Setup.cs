@@ -33,7 +33,18 @@ internal sealed partial class PlaketteTools
     /// <param name="Name">Vorgeschlagener Name.</param>
     /// <param name="Suggestion">Sprache und Profil.</param>
     /// <param name="UsbDevice">USB-Drucker ohne Warteschlange, für den <c>printer_add</c> erst eine anlegt; null = keiner.</param>
-    internal sealed record SetupCandidate(string Id, PrinterKind? Kind, string Address, string Name, Suggestion Suggestion, UsbQueueDevice? UsbDevice = null);
+    /// <param name="Local">Der Drucker an diesem Rechner (Profil zu einer gewählten Sprache); null = im Netz gefunden.</param>
+    internal sealed record SetupCandidate(string Id, PrinterKind? Kind, string Address, string Name, Suggestion Suggestion, UsbQueueDevice? UsbDevice = null, LocalPrinter? Local = null)
+    {
+        /// <summary>
+        /// Muss <c>printer_add</c> die Sprache nennen? Ja für einen USB-Drucker ohne Warteschlange, dessen Sprache unbekannt ist –
+        /// es kann ein Bürodrucker sein.
+        /// </summary>
+        public bool LanguageRequired => Local is { QueueDevice: not null, IsLanguageUnknown: true };
+    }
+
+    /// <summary>Die Kürzel der Rohsprachen für <c>printer_add</c> (Raster braucht den Treiber des Herstellers).</summary>
+    private static List<string> RawLanguageKeys() => [.. PrinterLanguageCatalog.Implemented.Where(i => i.Raw).Select(i => i.Key)];
 
     private readonly Lock _candidateGate = new();
     private Dictionary<string, SetupCandidate> _candidates = new(StringComparer.OrdinalIgnoreCase);
@@ -66,13 +77,13 @@ internal sealed partial class PlaketteTools
             null, readOnly: true, destructive: false, idempotent: true, openWorld: false), SetupGuide));
 
         tools.Add(Define(Describe("printer_discover", "Find printers",
-            "Searches for label printers: printers on USB (on macOS and Linux also USB printers without a printer queue, which printer_add can set up) and the printer queues of this computer, and – unless network is false – printers in the local network (port 9100; mDNS and SNMP when switched on in Plakette or asked for). Bluetooth is not searched. Returns per printer a candidate ID, the connection (usb, system, network), name, manufacturer, model, the suggested printer language and profile with the reason, whether it is already set up in Plakette (printerId) and whether it can be added. Addresses are not shown. Only reads, never prints. Pass the candidate ID to printer_add after the user agreed; candidate IDs are valid until the next search.",
+            "Searches for label printers: printers on USB (on macOS and Linux also USB printers without a printer queue, which printer_add can set up) and the printer queues of this computer, and – unless network is false – printers in the local network (port 9100; mDNS and SNMP when switched on in Plakette or asked for). Bluetooth is not searched. Returns per printer a candidate ID, the connection (usb, system, network), name, manufacturer, model, the suggested printer language and profile with the reason (languageRequired: true instead when the language of a USB printer is unknown), whether it is already set up in Plakette (printerId) and whether it can be added. Addresses are not shown. Only reads, never prints. Pass the candidate ID to printer_add after the user agreed; candidate IDs are valid until the next search.",
             """{"type": "object", "properties": {"network": {"type": "boolean", "description": "Also search the local network (default true)."}, "mdns": {"type": "boolean", "description": "Also ask with mDNS (sends one query to all devices in the network); default: the setting in Plakette."}, "snmp": {"type": "boolean", "description": "Also ask each printer found over SNMP for name and description; default: the setting in Plakette."}}, "additionalProperties": false}""",
             null, readOnly: true, destructive: false, idempotent: false, openWorld: true), DiscoverAsync));
 
         var add = Describe("printer_add", "Add printer",
-            "Adds a printer found by printer_discover to Plakette (like Add on the page Printers), with the suggested printer language, profile and resolution. For a USB printer without a printer queue (macOS, Linux) it first creates the queue in the system; the system may ask the user for an administrator password. Only call it after the user agreed to add exactly this printer; the user confirms every call. Needs the operator mode Full and ai.allowWrite; when a policy sets the printers, ai.setup.locked. A printer that is already set up is not added twice (alreadySetUp). Returns the new printer ID and nextStep: right after adding, find out which labels are loaded (printer_media_query where canReportMedia is true, otherwise ask the user) and remember them with printer_media_set – new labels for this printer then start with them preselected.",
-            """{"type": "object", "properties": {"candidate": {"type": "string", "description": "Candidate ID from printer_discover (\"cand_…\")."}, "name": {"type": "string", "description": "Name of the printer in Plakette (default: the suggested name)."}, "makeDefault": {"type": "boolean", "description": "Make it the default printer (the first printer always becomes the default)."}}, "required": ["candidate"], "additionalProperties": false}""",
+            "Adds a printer found by printer_discover to Plakette (like Add on the page Printers), with the suggested printer language, profile and resolution. For a USB printer without a printer queue (macOS, Linux) it first creates the queue in the system; the system may ask the user for an administrator password. When printer_discover says languageRequired, ask the user for the printer language and pass language. Only call it after the user agreed to add exactly this printer; the user confirms every call. Needs the operator mode Full and ai.allowWrite; when a policy sets the printers, ai.setup.locked. A printer that is already set up is not added twice (alreadySetUp). Returns the new printer ID and nextStep: right after adding, find out which labels are loaded (printer_media_query where canReportMedia is true, otherwise ask the user) and remember them with printer_media_set – new labels for this printer then start with them preselected.",
+            """{"type": "object", "properties": {"candidate": {"type": "string", "description": "Candidate ID from printer_discover (\"cand_…\")."}, "name": {"type": "string", "description": "Name of the printer in Plakette (default: the suggested name)."}, "makeDefault": {"type": "boolean", "description": "Make it the default printer (the first printer always becomes the default)."}, "language": {"type": "string", "description": "Printer language key (zpl, epl2, cpcl, tspl, dpl, sbpl, jscript, brotherQl, brotherPt) when the user names it; required when printer_discover says languageRequired. Default: the suggested language."}}, "required": ["candidate"], "additionalProperties": false}""",
             null, readOnly: false, destructive: false, idempotent: false, openWorld: false);
         add.Meta = new JsonObject { [RequiresUserInteractionKey] = true };
         tools.Add(Define(add, PrinterAddAsync));
@@ -163,10 +174,11 @@ internal sealed partial class PlaketteTools
             var connection = local.IsUsb ? "usb" : "system";
             var name = local.DisplayName;
             var usbDevice = local.QueueName is null && local.CanSetUp ? local.QueueDevice : null;
-            var candidate = new SetupCandidate(NewCandidateId(), local.CanSetUp ? PrinterKind.System : null, local.QueueName ?? "", name, suggestion, usbDevice);
+            var candidate = new SetupCandidate(NewCandidateId(), local.CanSetUp ? PrinterKind.System : null, local.QueueName ?? "", name, suggestion, usbDevice, local);
             candidates[candidate.Id] = candidate;
             var node = CandidateJson(candidate, connection, local.Manufacturer, local.QueueDevice?.Model ?? local.Model ?? local.Device?.Description, settings);
-            if (usbDevice is not null) node["note"] = string.Format(CultureInfo.CurrentCulture, AiStrings.Ai_Setup_UsbWithoutQueue, name);
+            if (usbDevice is not null)
+                node["note"] = string.Format(CultureInfo.CurrentCulture, candidate.LanguageRequired ? AiStrings.Ai_Setup_UsbLanguageUnknown : AiStrings.Ai_Setup_UsbWithoutQueue, name);
             else if (local.QueueName is null) node["note"] = string.Format(CultureInfo.CurrentCulture, AiStrings.Ai_Setup_NoQueue, name);
             if (local.IsDefault) node["systemDefault"] = true;
             found.Add(node);
@@ -218,12 +230,20 @@ internal sealed partial class PlaketteTools
             ["name"] = candidate.Name,
             ["manufacturer"] = Clean(manufacturer),
             ["model"] = Clean(model),
-            ["language"] = LanguageSuggestion.LanguageKey(suggestion),
-            ["languageName"] = LanguageSuggestion.DisplayName(suggestion with { ProfileId = null }),
-            ["profile"] = suggestion.ProfileId,
-            ["confidence"] = suggestion.ConfidenceCode,
-            ["reason"] = suggestion.Reason,
         };
+        if (candidate.LanguageRequired)
+        {
+            // Kein fertiger ZPL-Vorschlag für ein unbekanntes Gerät: printer_add verlangt die Sprache
+            node["languageRequired"] = true;
+        }
+        else
+        {
+            node["language"] = LanguageSuggestion.LanguageKey(suggestion);
+            node["languageName"] = LanguageSuggestion.DisplayName(suggestion with { ProfileId = null });
+            node["profile"] = suggestion.ProfileId;
+            node["confidence"] = suggestion.ConfidenceCode;
+            node["reason"] = suggestion.Reason;
+        }
         var existing = candidate.Kind is { } kind && candidate.UsbDevice is null ? PrinterSetup.FindSameTarget(settings, kind, candidate.Address) : null;
         node["alreadySetUp"] = existing is not null;
         if (existing is not null) node["printerId"] = existing.Id;
@@ -256,6 +276,10 @@ internal sealed partial class PlaketteTools
         if (candidate.Kind is not { } kind) throw ToolArguments.Error(AiStrings.Ai_Setup_NoQueue, candidate.Name);
         var name = LoadedMedia.CleanName(args.Text("name")) ?? candidate.Name;
         bool makeDefault = args.Bool("makeDefault");
+        // Die Sprache klären, bevor etwas angelegt wird
+        PrinterLanguage? chosen = args.Text("language") is null ? null : PrinterLanguageCatalog.Find(args.Choice("language", RawLanguageKeys()))!.Language;
+        if (chosen is null && candidate.LanguageRequired)
+            throw ToolArguments.Error(AiStrings.Ai_Setup_LanguageRequired, candidate.Name, string.Join(", ", RawLanguageKeys()));
         // Einen gesperrten Druckerbereich vor dem Anlegen der Warteschlange melden, nicht erst danach
         if (_env.Layers().IsLocked(nameof(PlaketteSettings.Printers))) throw new AutomationException(AutomationCodes.SetupLocked, AiStrings.Ai_Setup_Locked);
         string? createdQueue = null;
@@ -271,6 +295,11 @@ internal sealed partial class PlaketteTools
             {
                 throw new AutomationException(AutomationCodes.Io, ex.Message);
             }
+            catch (OperationCanceledException) when (!call.CancellationToken.IsCancellationRequested)
+            {
+                // Der Mensch hat die Passwortabfrage des Systems abgelehnt: kein Fehler, nichts angelegt
+                return Json(new JsonObject { ["added"] = false, ["canceled"] = true, ["message"] = PrinterStrings.Cups_QueueSetupCanceled });
+            }
             candidate = candidate with { Address = createdQueue, UsbDevice = null };
             lock (_candidateGate) _candidates[candidate.Id] = candidate;
         }
@@ -281,10 +310,12 @@ internal sealed partial class PlaketteTools
             existing = PrinterSetup.FindSameTarget(settings, kind, candidate.Address);
             if (existing is not null) return settings;
             var suggestion = candidate.Suggestion;
+            // Eine genannte Sprache geht vor; dann das Profil des Herstellers für sie, sonst das Standardprofil
+            bool suggested = chosen is null || chosen == suggestion.Language && !candidate.LanguageRequired;
             var printer = new PrinterDefinition(PrinterSetup.NewId(settings.Printers), name, kind, candidate.Address)
             {
-                Language = suggestion.Language,
-                ProfileId = suggestion.ProfileId,
+                Language = chosen ?? suggestion.Language,
+                ProfileId = suggested ? suggestion.ProfileId : candidate.Local?.ProfileFor(chosen!.Value),
             };
             added = UI.Pages.PrintersPage.WithProfileDpi(printer);
             var next = PrinterSetup.Add(settings, added);

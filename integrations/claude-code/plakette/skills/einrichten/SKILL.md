@@ -31,7 +31,9 @@ settings for any of this.
    network), manufacturer and model, suggested printer language, already set up or not – and ask which ones to add.
    Call `printer_add` with the `candidate` of each printer the user wants (optionally a `name`). On macOS and Linux a USB
    printer without a printer queue can be added too: `printer_add` creates the queue (tell the user first that the system
-   may ask for an administrator password); on Windows it needs the manufacturer's driver first. Bluetooth printers are
+   may ask for an administrator password). With `languageRequired: true` Plakette does not know the printer language: ask
+   whether it is a label printer and which language its manual names, and pass it as `language`; an office printer belongs
+   in the system settings, not in `printer_add`. On Windows such a printer needs the manufacturer's driver first. Bluetooth printers are
    not searched (the user can add them on the page *Printers*). Candidate IDs are valid until the next search.
 3. **Loaded labels:** for each printer call `printer_media_query`. Brother P-touch over USB reports the tape; ZPL network
    printers report gap/black mark/continuous, the label length and the print method, but not the label width. Where the

@@ -158,8 +158,8 @@ OW = `openWorldHint`; all four and a title are set on every tool.
 | `library_history` | `template`, `library`, `cursor` | versions and approvals | yes | no | yes | no | |
 | `library_open` | `template`, `version`, `library` | document ID (read only) | yes | no | no | no | |
 | `setup_guide` | – | the setup steps, the printers set up with their loaded labels, `canAddPrinters`, `allowPrint`, the rules | yes | no | yes | no | |
-| `printer_discover` | `network`, `mdns`, `snmp` | per printer: `candidate`, `connection` (`usb`, `system`, `network`), name, manufacturer, model, suggested language and profile with reason, `alreadySetUp`/`printerId`, `canAdd` (no addresses) | yes | no | no | **yes** | |
-| `printer_add` | `candidate`, `name`, `makeDefault` | `{added, printerId, language, profile, dpi, default, canReportMedia, nextStep, queueCreated?}` or `alreadySetUp`; creates the CUPS queue of a USB printer without one first | no | no | no | no | operator mode *Full*, `ai.allowWrite`, no policy for the printers; confirmation on every call |
+| `printer_discover` | `network`, `mdns`, `snmp` | per printer: `candidate`, `connection` (`usb`, `system`, `network`), name, manufacturer, model, suggested language and profile with reason (or `languageRequired`), `alreadySetUp`/`printerId`, `canAdd` (no addresses) | yes | no | no | **yes** | |
+| `printer_add` | `candidate`, `name`, `makeDefault`, `language` | `{added, printerId, language, profile, dpi, default, canReportMedia, nextStep, queueCreated?}`, `alreadySetUp` or `canceled`; creates the CUPS queue of a USB printer without one first | no | no | no | no | operator mode *Full*, `ai.allowWrite`, no policy for the printers; confirmation on every call |
 | `printer_media_query` | `printerId` | `queried`, what the printer reports (`reported`), `widthReported`, `printWidthMm`, what Plakette remembers (`loadedMedia`) | yes | no | yes | **yes** | |
 | `printer_media_set` | `printerId`, `widthMm`, `lengthMm`, `media`, `method`, `name`, `fromPrinter`, `clear` | the remembered `loadedMedia` | no | no | yes | no | like `printer_add`, without the confirmation |
 | `datasource_list` | `name`, `cursor` | saved data sources: id, name, origin, kind, target, fields, search field and a ready `database` object for `label_edit` (never a password) | yes | no | yes | no | records only through `data_resolve`/`label_preview` with `ai.readData` |
@@ -245,7 +245,8 @@ three steps with you. You do not have to open the settings of Plakette for this.
    On Windows a USB printer is matched with its queue through the USB port (as for the direct USB way of Brother
    P-touch); a USB printer without a queue is listed with the hint to install the manufacturer's driver. On macOS and
    Linux the USB printers that CUPS sees without a queue are listed too (`canAdd: true`, with a `note`); `printer_add`
-   creates their queue. Each printer
+   creates their queue. If the printer language of such a device is unknown – it may be an office printer –, it comes with
+   `languageRequired: true` instead of a suggestion. Each printer
    comes with a `candidate` ID, the connection, manufacturer and model, the suggested printer language and profile with
    the reason, and whether it is already set up. **Addresses are not given to the assistant**; a network printer without
    a name of its own is called *Network printer 1*, *2* … When the organisation switched off printing over the network
@@ -255,7 +256,8 @@ three steps with you. You do not have to open the settings of Plakette for this.
    suggested language, profile and a resolution of that profile; the first printer becomes the default. A printer that
    is already set up is not added twice. For a USB printer without a queue (macOS, Linux) `printer_add` first creates
    the CUPS queue, like *Set up* on the page *Printers* (`queueCreated` in the result); macOS may ask you for an
-   administrator password.
+   administrator password. If you decline, nothing is created (`canceled: true`). With `languageRequired` it needs the
+   printer language you name (`language`, a key such as `tspl`) and creates nothing without it.
 3. **Loaded labels.** `printer_media_query` asks the printer where it can tell – **Brother P-touch over USB** reports the
    tape (width, laminated or not; `ESC i S`), **ZPL network printers** report the media type (gap, black mark,
    continuous), the label length, the print method and the print width (`~HS`, `^HH`), but not the real width of the

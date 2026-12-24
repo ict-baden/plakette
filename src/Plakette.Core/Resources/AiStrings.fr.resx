@@ -211,9 +211,15 @@
     <value>Imprimante réseau {0}</value>
   </data>
   <data name="Ai_Setup_UsbWithoutQueue" xml:space="preserve">
-    <value>« {0} » est connectée en USB mais n’a pas encore de file d’impression. printer_add en crée une dans le système (le système peut demander le mot de passe d’un administrateur).</value>
+    <value>« {0} » est connectée en USB mais n’a pas encore de file d’attente. printer_add en crée une dans le système (le système peut demander le mot de passe d’un administrateur).</value>
+  </data>
+  <data name="Ai_Setup_UsbLanguageUnknown" xml:space="preserve">
+    <value>« {0} » est connectée en USB mais n’a pas encore de file d’attente, et son langage d’imprimante est inconnu. S’il s’agit d’une imprimante d’étiquettes, demandez le langage à l’utilisateur (il figure dans son manuel) et transmettez-le à printer_add comme language ; printer_add crée alors la file (le système peut demander le mot de passe d’un administrateur). Une imprimante de bureau se configure dans les réglages du système.</value>
+  </data>
+  <data name="Ai_Setup_LanguageRequired" xml:space="preserve">
+    <value>Le langage d’imprimante de « {0} » est inconnu. Indiquez language ({1}) d’après le manuel de l’imprimante d’étiquettes ; rien n’a été configuré. Une imprimante de bureau se configure dans les réglages du système.</value>
   </data>
   <data name="Ai_Setup_QueueCreated" xml:space="preserve">
-    <value>File d’impression « {0} » créée dans le système.</value>
+    <value>File d’attente « {0} » créée dans le système.</value>
   </data>
 </root>
