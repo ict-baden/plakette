@@ -263,22 +263,40 @@ public sealed class TransportTests
     // „abgelehnt“ meldet – so lässt sich ein Abbruch bzw. eine Zeitüberschreitung beim Verbinden zuverlässig auslösen,
     // ohne fremde Adressen. Abbruch und Zeitüberschreitung beim Schreiben prüfen die Tests mit SilentPeer auf jedem System.
 
+    /// <summary>
+    /// Sendet an einen geschlossenen Port, bis Abbruch bzw. Zeitüberschreitung schneller war als das „abgelehnt“ von Windows: Steht der
+    /// Testprozess auf einem ausgelasteten Rechner 2 s lang still, kommt sonst dieses zuerst.
+    /// </summary>
+    private static async Task<Exception> BeforeRefusal(Func<string, Task> send)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            string address = $"127.0.0.1:{ClosedPort()}";
+            var ex = await Record.ExceptionAsync(() => send(address));
+            Assert.NotNull(ex);
+            if (attempt == 5 || !(ex.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionRefused })) return ex;
+        }
+    }
+
     [WindowsFact]
     public async Task Abbruch_waehrend_des_Verbindens_ist_kein_Fehler_sondern_Abbruch()
     {
-        int port = ClosedPort();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
-        var ex = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => NetworkTransport.SendAsync($"127.0.0.1:{port}", [1], cts.Token));
-        Assert.Equal(cts.Token, ex.CancellationToken);
+        var token = CancellationToken.None;
+        var ex = await BeforeRefusal(async address =>
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+            token = cts.Token;
+            await NetworkTransport.SendAsync(address, [1], token);
+        });
+        Assert.Equal(token, Assert.IsAssignableFrom<OperationCanceledException>(ex).CancellationToken);
     }
 
     [WindowsFact]
     public async Task Zeitueberschreitung_beim_Verbinden_meldet_uebersetzten_Fehler()
     {
-        int port = ClosedPort();
-        var ex = await Assert.ThrowsAsync<IOException>(() =>
-            NetworkTransport.SendAsync($"127.0.0.1:{port}", [1], TimeSpan.FromMilliseconds(300), CancellationToken.None));
-        Assert.Equal($"Der Drucker 127.0.0.1:{port} hat nicht innerhalb von 1 Sekunden geantwortet.", ex.Message);
+        string target = "";
+        var ex = await BeforeRefusal(address => NetworkTransport.SendAsync(target = address, [1], TimeSpan.FromMilliseconds(300), CancellationToken.None));
+        Assert.Equal($"Der Drucker {target} hat nicht innerhalb von 1 Sekunden geantwortet.", Assert.IsType<IOException>(ex, exactMatch: false).Message);
     }
 
     /// <summary>
