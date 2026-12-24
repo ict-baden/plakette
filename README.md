@@ -70,7 +70,7 @@
     <td valign="top"><b>Designer</b><br>
       Text, barcodes, images, shapes, symbols, tables and RFID on the label – shown the way it is printed, at the printer's resolution in black and white, with layers, groups, rulers, undo and a label check.</td>
     <td valign="top"><b>Print</b><br>
-      Quantity, copies and inputs, a preview of every label, and errors before anything is sent. Or save the job as printer data or PDF.</td>
+      Quantity, copies and inputs, a preview of every label, and errors before anything is sent. One label or all labels of a file at once. Or save the job as printer data or PDF.</td>
   </tr>
   <tr>
     <td align="center" valign="middle">

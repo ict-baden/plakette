@@ -227,6 +227,7 @@ The rules for every change – also in [CONTRIBUTING.md](../CONTRIBUTING.md):
 - Every `.cs` file starts with `// SPDX-License-Identifier: MIT`, every `.axaml` file with `<!-- SPDX-License-Identifier: MIT -->`; scripts carry the SPDX comment of their language.
 - Public types and methods have a `<summary>` (in German, like the code comments).
 - No `TODO` without an entry in [`docs/limitations.md`](limitations.md).
+- The documentation follows the program: `DocumentationTests` fails when a setting is missing in `settings.md`, an MSI property in `installation.md`, a documented option in `--help` or a kind of network connection in `data-and-privacy.md`. `SampleTests` keeps the sample labels free of findings of the label check, also with the longest inputs.
 - Commit messages in German; `CHANGELOG.md` and the documentation in English, changes under *Unreleased*.
 - New third-party libraries only with a permissive licence (MIT, BSD, Apache-2.0, ISC) and an entry in `THIRD-PARTY-NOTICES.txt`.
 - Tests that need something that may be missing skip themselves (`TestSupport/*FactAttribute`); no test may reach a real printer.
