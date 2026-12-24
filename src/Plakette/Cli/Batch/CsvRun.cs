@@ -16,12 +16,17 @@ namespace Plakette.Cli.Batch;
 /// ein Etikett (mit <c>--menge</c> je Zeile so viele); Spalten mit dem Namen einer Eingabe setzen deren Wert, andere
 /// Spalten werden mit Hinweis übergangen. Trennzeichen, Kodierung und Kopfzeile erkennt Plakette wie im
 /// Datenbank-Assistenten. Alle Zeilen werden vorher geprüft; ein Fehler in einer Zeile druckt nichts.
-/// Zähler beginnen je Zeile neu – fortlaufende Nummern über alle Zeilen gibt eine CSV-Datenbank im Etikett (B9).
+/// Gewöhnliche Zähler beginnen je Zeile neu; globale Zähler und solche mit „Letzten Wert merken“ laufen über alle Zeilen
+/// weiter (<see cref="DataJobChain"/>). Beim Drucken sind ihre Nummern vor dem Senden reserviert und danach verbraucht,
+/// beim Umwandeln bleiben Speicher und gemerkte Werte unverändert.
 /// </summary>
 internal static class CsvRun
 {
     /// <summary>Höchstens so viele Zeilen.</summary>
     public const int MaxRows = ZplWriter.MaxQuantity;
+
+    /// <summary>So oft wird der Lauf neu vorbereitet, wenn währenddessen ein anderer Auftrag dieselben globalen Zähler weiterzählt.</summary>
+    private const int MaxAttempts = 10;
 
     public static int Run(LabelCommandOptions options, CliContext context)
     {
@@ -76,55 +81,28 @@ internal static class CsvRun
             return CommandLine.ExitError;
         }
 
-        // Je Zeile prüfen und das ZPL erzeugen – erst wenn alle stimmen, wird gesendet
-        var output = new MemoryStream();
-        var errors = new List<DataError>();
-        // SEC-007: je Zeile ein Auftrag mit seinen Daten – für Freigabesperre, Nur-lesen und Druckprotokoll wie im Druckdienst
-        var jobs = new List<PrintJob>();
-        var parts = new List<byte[]>();
-        // Spezifikation 0.3 §4.4: je Auftrag seine Profilwarnungen (stderr, --json, Druckprotokoll)
-        var warnings = new List<IReadOnlyList<Core.Devices.Profiles.PrintWarning>>();
-        for (int r = 0; r < rows.Rows.Count; r++)
+        // Je Zeile prüfen und das ZPL erzeugen – erst wenn alle stimmen, werden die globalen Nummern reserviert und es wird
+        // gesendet. Hat inzwischen ein anderer Auftrag weitergezählt, noch einmal mit dem neuen Stand
+        Rows generated;
+        DataJobChain chain;
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            var prompts = new Dictionary<string, string>(basePrompts, StringComparer.OrdinalIgnoreCase);
-            foreach (var (index, prompt) in columns) prompts[prompt] = index < rows.Rows[r].Length ? rows.Rows[r][index] ?? "" : "";
-            var job = DataJob.Prepare(document, options.Quantity, options.Copies, prompts, starts, context.Clock,
-                new DataJobOptions { LabelFilePath = options.LabelPath, PrinterName = printer?.Name ?? "" }, reserve: false);
-            var engine = job.Engine;
-            var rowErrors = engine.Validate(options.Quantity);
-            var all = rowErrors.Concat(LabelCommand.CheckItems(document, engine, options.Quantity, rowErrors, ct)).ToList();
-            if (all.Count > 0)
+            for (int attempt = 1; ; attempt++)
             {
-                int line = r + 1;
-                errors.AddRange(all.Select(e => e with { Message = string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_CsvRow, line, e.Message) }));
-                continue;
-            }
-            if (errors.Count > 0) continue;
-            try
-            {
-                var printJob = new PrintJob(document, options.Quantity, options.Copies, prompts, starts)
-                {
-                    Data = job.Context,
-                    Origin = new Core.Production.PrintOrigin { Source = Core.Production.ProductionSource.CommandLine, DocumentPath = options.LabelPath, DataFile = options.CsvPath, Agent = Core.Automation.AiPrintAgent.CommandLine(context.Environment) },
-                };
-                // Spezifikation 0.3 §4.2: in der Sprache des Druckers bzw. des Etiketts (umwandeln: --druckersprache), nicht immer ZPL;
-                // §4.4: mit dem Profil des Druckers und seinen Warnungen
-                var jobWarnings = new List<Core.Devices.Profiles.PrintWarning>();
-                var data = options.LanguageOverride is { } language
-                    ? Core.Printing.Languages.PrinterLanguages.WriteJobBytes(printJob, engine, language, ZplWriter.MaxJobBytes - output.Length, ct)
-                    : Core.Printing.Languages.PrinterLanguages.WriteForPrinter(printJob, engine, printer, ZplWriter.MaxJobBytes - output.Length, ct, jobWarnings);
-                output.Write(data);
-                jobs.Add(printJob);
-                parts.Add(data);
-                warnings.Add(jobWarnings);
-            }
-            catch (ZplException ex)
-            {
-                int line = r + 1;
-                errors.AddRange(ex.Errors.Select(e => e with { Message = string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_CsvRow, line, e.Message) }));
+                chain = new DataJobChain();
+                generated = Generate(options, document, rows, columns, basePrompts, starts, printer, chain, context, ct);
+                if (generated.Errors.Count > 0 || options.Kind != LabelCommandKind.Print || chain.TryReserve()) break;
+                if (attempt == MaxAttempts)
+                    throw new GlobalVariableException(string.Format(CultureInfo.CurrentCulture, DataStrings.Data_Global_StoreLocked,
+                        LabelCommand.GlobalVariablesPath(document, context) is { Length: > 0 } store ? store : GlobalVariableStore.DefaultPath));
             }
         }
+        catch (GlobalVariableException ex)
+        {
+            LabelCommand.WriteError(context, ex.Message);
+            return CommandLine.ExitError;
+        }
+        var (bytesOut, jobs, parts, warnings, errors) = generated;
         string header = options.Kind == LabelCommandKind.Print ? CliStrings.Cli_NotPrinted : LabelCommand.NotConvertedHeader(options, document);
         if (errors.Count > 0)
         {
@@ -132,7 +110,6 @@ internal static class CsvRun
             return CommandLine.ExitError;
         }
 
-        var bytesOut = output.ToArray();
         int labels = rows.Rows.Count * options.Quantity * options.Copies;
         if (options.Kind == LabelCommandKind.Convert)
         {
@@ -161,9 +138,19 @@ internal static class CsvRun
         // SEC-006/SEC-007/SEC-010: über den gemeinsamen Druckweg – Rückfragen nur über Schalter, Nur-lesen, Freigabesperre,
         // Druckersperren, TLS, Gruppen, seriell, Protokoll mit Archiv für den Nachdruck
         var settings = B14Commands.Settings(context);
-        var (refusal, _) = Task.Run(() => PrintGate.ApproveAsync(jobs[0], new CliPrintConfirmation(options.Job, context), ct, settings), ct).GetAwaiter().GetResult();
+        string? refusal;
+        try
+        {
+            (refusal, _) = Task.Run(() => PrintGate.ApproveAsync(jobs[0], new CliPrintConfirmation(options.Job, context), ct, settings), ct).GetAwaiter().GetResult();
+        }
+        catch
+        {
+            chain.Abort();
+            throw;
+        }
         if (refusal is not null)
         {
+            chain.Abort();
             LabelCommand.WriteError(context, string.Format(CultureInfo.CurrentCulture, PrintStrings.Print_Service_Failed, printer!.Name, refusal));
             return CommandLine.ExitError;
         }
@@ -176,16 +163,105 @@ internal static class CsvRun
             // UX-007: Zustand des Netzwerkdruckers vor und nach dem Senden wie beim Einzeldruck (abschaltbar mit --ohne-status)
             CheckStatus = settings.CheckPrinterStatus && !options.Job.NoStatusCheck,
         };
-        var result = Task.Run(() => PrintGate.SendWithProductionAsync(printer!, parts, jobs, route, Core.Production.ProductionSource.CommandLine, warnings, ct), ct).GetAwaiter().GetResult();
+        PrintResult result;
+        try
+        {
+            result = Task.Run(() => PrintGate.SendWithProductionAsync(printer!, parts, jobs, route, Core.Production.ProductionSource.CommandLine, warnings, ct), ct).GetAwaiter().GetResult();
+        }
+        catch
+        {
+            // Abbruch: nichts gedruckt, reservierte globale Zähler zurückgeben
+            chain.Abort();
+            throw;
+        }
         if (!result.Success)
         {
+            chain.Abort();
             LabelCommand.WriteError(context, result.Message);
             return CommandLine.ExitError;
+        }
+        try
+        {
+            chain.Complete();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            context.Error.WriteLine(string.Format(CultureInfo.CurrentCulture, CliStrings.Cli_Note, ex.Message));
         }
         context.Output.WriteLine(result.Message);
         // Spezifikation 0.3 §4.4: Profilwarnungen (jede einmal) auf stderr bzw. in --json – nie still weggelassen
         LabelCommand.ReportWarnings(context, warnings.SelectMany(w => w));
         // UX-007: Fehler des Druckers nach dem Senden wie beim Einzeldruck
         return result.PrinterState == Core.Printing.Jobs.PrinterState.Error ? CommandLine.ExitPartial : CommandLine.ExitOk;
+    }
+
+    /// <summary>Die erzeugten Zeilen: alle Druckdaten hintereinander, je Zeile Auftrag, Daten und Profilwarnungen, oder die Fehler.</summary>
+    private sealed record Rows(byte[] All, List<PrintJob> Jobs, List<byte[]> Parts, List<IReadOnlyList<Core.Devices.Profiles.PrintWarning>> Warnings, List<DataError> Errors);
+
+    /// <summary>Prüft und erzeugt alle Zeilen; <paramref name="chain"/> hat danach die Zählerstände nach der letzten.</summary>
+    /// <exception cref="GlobalVariableException">Der Speicher der globalen Variablen ist gesperrt oder kaputt.</exception>
+    private static Rows Generate(LabelCommandOptions options, LabelDocument document, RecordSet rows, List<(int Index, string Prompt)> columns,
+        Dictionary<string, string> basePrompts, Dictionary<string, long> starts, PrinterDefinition? printer, DataJobChain chain, CliContext context, CancellationToken ct)
+    {
+        var output = new MemoryStream();
+        var errors = new List<DataError>();
+        // SEC-007: je Zeile ein Auftrag mit seinen Daten – für Freigabesperre, Nur-lesen und Druckprotokoll wie im Druckdienst
+        var jobs = new List<PrintJob>();
+        var parts = new List<byte[]>();
+        // Spezifikation 0.3 §4.4: je Auftrag seine Profilwarnungen (stderr, --json, Druckprotokoll)
+        var warnings = new List<IReadOnlyList<Core.Devices.Profiles.PrintWarning>>();
+        var dataOptions = new DataJobOptions
+        {
+            LabelFilePath = Path.GetFullPath(options.LabelPath),
+            GlobalVariablesPath = LabelCommand.GlobalVariablesPath(document, context),
+            PrinterName = printer?.Name ?? "",
+            Chain = chain,
+        };
+        // --start gibt einem Zähler, der seinen letzten Wert merkt, den Anfang des Laufs, nicht jeder Zeile
+        var running = document.Variables.OfType<CounterVariable>().Where(v => v.RememberLastValue).Select(v => v.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (int r = 0; r < rows.Rows.Count; r++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var prompts = new Dictionary<string, string>(basePrompts, StringComparer.OrdinalIgnoreCase);
+            foreach (var (index, prompt) in columns) prompts[prompt] = index < rows.Rows[r].Length ? rows.Rows[r][index] ?? "" : "";
+            var job = DataJob.Prepare(document, options.Quantity, options.Copies, prompts, starts, context.Clock, dataOptions, reserve: false);
+            var engine = job.Engine;
+            var rowErrors = engine.Validate(options.Quantity);
+            var all = rowErrors.Concat(LabelCommand.CheckItems(document, engine, options.Quantity, rowErrors, ct)).ToList();
+            if (all.Count > 0)
+            {
+                int line = r + 1;
+                errors.AddRange(all.Select(e => e with { Message = string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_CsvRow, line, e.Message) }));
+                continue;
+            }
+            if (errors.Count > 0) continue;
+            try
+            {
+                var printJob = new PrintJob(document, options.Quantity, options.Copies, prompts, starts)
+                {
+                    Data = job.Context,
+                    Origin = new Core.Production.PrintOrigin { Source = Core.Production.ProductionSource.CommandLine, DocumentPath = options.LabelPath, DataFile = options.CsvPath, Agent = Core.Automation.AiPrintAgent.CommandLine(context.Environment) },
+                };
+                // Spezifikation 0.3 §4.2: in der Sprache des Druckers bzw. des Etiketts (umwandeln: --druckersprache), nicht immer ZPL;
+                // §4.4: mit dem Profil des Druckers und seinen Warnungen
+                var jobWarnings = new List<Core.Devices.Profiles.PrintWarning>();
+                var data = options.LanguageOverride is { } language
+                    ? Core.Printing.Languages.PrinterLanguages.WriteJobBytes(printJob, engine, language, ZplWriter.MaxJobBytes - output.Length, ct)
+                    : Core.Printing.Languages.PrinterLanguages.WriteForPrinter(printJob, engine, printer, ZplWriter.MaxJobBytes - output.Length, ct, jobWarnings);
+                output.Write(data);
+                jobs.Add(printJob);
+                parts.Add(data);
+                warnings.Add(jobWarnings);
+                chain.Advance(job);
+                if (starts.Keys.Any(running.Contains))
+                    starts = starts.Where(s => !running.Contains(s.Key)).ToDictionary(StringComparer.OrdinalIgnoreCase);
+            }
+            catch (ZplException ex)
+            {
+                int line = r + 1;
+                errors.AddRange(ex.Errors.Select(e => e with { Message = string.Format(CultureInfo.CurrentCulture, LibraryStrings.Library_Cli_CsvRow, line, e.Message) }));
+            }
+        }
+        return new Rows(output.ToArray(), jobs, parts, warnings, errors);
     }
 }
