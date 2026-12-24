@@ -68,12 +68,12 @@ internal sealed class McpTestHost : IAsyncDisposable
     /// <param name="rotateBytes">Größe, ab der das Aktivitätsprotokoll rotiert.</param>
     /// <param name="live">Das Etikett der App (Attrappe); null = ohne Live-Verbindung.</param>
     public static async Task<McpTestHost> StartAsync(PlaketteSettings? settings = null, string? protocolVersion = null, ISecretSource? secrets = null,
-        ModuleCatalog? modules = null, long rotateBytes = AiActivityLog.RotateBytes, ILiveDocuments? live = null)
+        ModuleCatalog? modules = null, long rotateBytes = AiActivityLog.RotateBytes, ILiveDocuments? live = null, string client = "plakette-tests")
     {
         var host = new McpTestHost(new C8TempFolder());
         host.Start(settings, secrets, modules, rotateBytes, live);
         host.Client = await McpClient.CreateAsync(new StreamClientTransport(host._toServer.Writer.AsStream(), host._toClient.Reader.AsStream()),
-            new McpClientOptions { ProtocolVersion = protocolVersion, ClientInfo = new Implementation { Name = "plakette-tests", Version = "0.3" } });
+            new McpClientOptions { ProtocolVersion = protocolVersion, ClientInfo = new Implementation { Name = client, Version = "0.3" } });
         return host;
     }
 

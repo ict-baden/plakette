@@ -64,10 +64,10 @@ public sealed class LiveConnectionUiTests
             Dispatcher.UIThread.RunJobs();
         }
 
-        public static async Task<Fixture> StartAsync(SettingsLayers? layers = null, bool live = true, bool mcpLive = true)
+        public static async Task<Fixture> StartAsync(SettingsLayers? layers = null, bool live = true, bool mcpLive = true, string client = "plakette-tests")
         {
             var fixture = new Fixture(layers, live);
-            fixture.Host = await McpTestHost.StartAsync(live: new LiveDocuments(() => fixture.Server.Location, helloTimeout: TimeSpan.FromSeconds(10)));
+            fixture.Host = await McpTestHost.StartAsync(client: client, live: new LiveDocuments(() => fixture.Server.Location, helloTimeout: TimeSpan.FromSeconds(10)));
             fixture.Host.WriteSettings(fixture.Host.Default() with { AiLive = mcpLive });
             if (fixture.State.Settings.AiLive) await fixture.WaitOfferAsync(null);
             return fixture;
@@ -377,6 +377,23 @@ public sealed class LiveConnectionUiTests
         Dispatcher.UIThread.RunJobs();
         Assert.Empty(f.State.Settings.AiLiveTrusted);
         Assert.Contains(list.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == LiveStrings.Live_Settings_TrustedNone);
+    });
+
+    /// <summary>Ein Programm, das sich „*“ nennt, darf nicht als Platzhalter für jedes Programm in die Liste kommen.</summary>
+    [Fact]
+    public void Programm_namens_Stern_laesst_sich_nicht_merken() => UiSession.Run(async () =>
+    {
+        await using var f = await Fixture.StartAsync(client: "*");
+        f.Server.AskConsent = null;
+        var connect = f.Host.CallAsync("live_connect");
+        var dialog = await WaitDialogAsync();
+        Assert.False(dialog.Remember.IsVisible);
+        dialog.Remember.IsChecked = true; // auch angekreuzt (unsichtbar) wird nichts gemerkt
+        dialog.Allow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True((await connect).IsError != true);
+        await f.WaitConnectedAsync(true);
+        Assert.Empty(f.State.Settings.AiLiveTrusted);
+        Assert.Empty(SettingsStore.Load(f.Temp.File("app", "einstellungen.json")).AiLiveTrusted);
     });
 
     [Fact]

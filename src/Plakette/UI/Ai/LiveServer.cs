@@ -624,6 +624,9 @@ internal sealed class LiveServer : IDisposable
         return clean.Length <= SettingsStore.MaxAiLiveTrustedLength ? clean : null;
     }
 
+    /// <summary>Eintrag der vertrauten Programme, der jedem Programm vertraut (nur von Hand oder per Richtlinie).</summary>
+    private const string AnyProgram = "*";
+
     /// <summary>
     /// Steht der Client in den vertrauten Programmen? „*“ vertraut jedem; sonst gleicht ein Eintrag dem Namen mit oder ohne
     /// Version (<paramref name="label"/> bzw. <paramref name="program"/>), Groß-/Kleinschreibung egal. Ein Client ohne Namen
@@ -636,7 +639,7 @@ internal sealed class LiveServer : IDisposable
         {
             var name = entry?.Trim();
             if (string.IsNullOrEmpty(name)) continue;
-            if (name == "*") return true;
+            if (name == AnyProgram) return true;
             if (program is not null && (name.Equals(program, StringComparison.OrdinalIgnoreCase) || name.Equals(label, StringComparison.OrdinalIgnoreCase))) return true;
         }
         return false;
@@ -646,8 +649,9 @@ internal sealed class LiveServer : IDisposable
     {
         if (AskConsent is { } ask) return await ask(client, cancellationToken);
         if (_window() is not { IsVisible: true } window) return false;
-        // Das Kästchen „immer ohne Rückfrage zulassen“ nur mit Namen und nur, wenn keine Richtlinie die Liste festlegt
-        bool canRemember = program is not null && !_state.IsLocked(nameof(PlaketteSettings.AiLiveTrusted));
+        // Das Kästchen „immer ohne Rückfrage zulassen“ nur mit Namen und nur, wenn keine Richtlinie die Liste festlegt. Nie für
+        // ein Programm, das sich „*“ nennt: gemerkt wäre das der Platzhalter für jedes Programm
+        bool canRemember = program is not null && program != AnyProgram && !_state.IsLocked(nameof(PlaketteSettings.AiLiveTrusted));
         var (allowed, remember) = await LiveConsentDialog.AskAsync(window, client, canRemember ? program : null, ConsentTimeout, cancellationToken);
         if (allowed && remember && canRemember) Remember(program!);
         return allowed;
@@ -656,6 +660,7 @@ internal sealed class LiveServer : IDisposable
     /// <summary>Merkt ein Programm in den vertrauten Programmen der Einstellungen des Benutzers (nur nach dem Kästchen im Dialog).</summary>
     private void Remember(string program)
     {
+        if (program == AnyProgram) return;
         _state.UpdateSettings(s => s with { AiLiveTrusted = [.. s.AiLiveTrusted, program] });
         if (IsTrusted(_state.Settings.AiLiveTrusted, program, program))
             _state.Report(NoticeKind.Info, string.Format(CultureInfo.CurrentCulture, LiveStrings.Live_Notice_Remembered, program));

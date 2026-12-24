@@ -295,7 +295,7 @@ the label you are looking at, or to show you something.
   the version: for *claude-code 2.1.0* enter `claude-code` (the full *claude-code 2.1.0* matches too, but only that
   version); case does not matter; `*` trusts every program. There are three ways to fill it:
   - In the question, tick **Always allow claude-code without asking** before *Allow for this session*. The box is off by
-    default, missing when the client gives no name, and hidden when a policy sets the list.
+    default, missing when the client gives no name or calls itself `*`, and hidden when a policy sets the list.
   - Write it into `einstellungen.json` of the user (with the app closed, or the app reads it again when the file
     changes): `"AiLiveTrusted": ["claude-code"]` – the key in the file is `AiLiveTrusted`, as for every setting.
   - As an administrator, as a policy with the short name: `"ai.liveTrusted": ["claude-code"]` in `policies.json`
