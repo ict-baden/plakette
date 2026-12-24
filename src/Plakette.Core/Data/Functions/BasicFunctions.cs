@@ -149,8 +149,7 @@ internal static class BasicFunctions
 
     /// <summary>Eine Zahl in der Kultur der Variablen, sonst in invarianter Schreibweise (Punkt als Dezimaltrenner).</summary>
     internal static bool TryNumber(string text, CultureInfo culture, out decimal value) =>
-        NumberFormatting.TryParse(text, null, culture, currency: false, out value)
-        || decimal.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        NumberFormatting.TryRead(text, null, culture, currency: false, out value);
 
     /// <summary>
     /// Datumsversatz: das Datum des Eingangs (Format oder Kultur) um Jahre, Monate und Tage versetzt (je fest oder aus

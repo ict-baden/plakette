@@ -64,7 +64,8 @@ public static class NumberFormatting
 
     /// <summary>
     /// Liest eine Zahl nach dem Eingabeformat (DA-099): Dezimal- und Tausendertrenner des Formats bzw. der Kultur,
-    /// Währungssymbol, Minus vorn oder hinten, Klammern für negative Werte. Leerraum ist erlaubt.
+    /// Währungssymbol, Minus vorn oder hinten, Klammern für negative Werte. Leerraum außen ist erlaubt; Tausendertrenner nur
+    /// vor dem Dezimaltrenner und nur zwischen Dreiergruppen (<see cref="TryRead"/> für Werte mit Dezimalpunkt).
     /// </summary>
     public static bool TryParse(string? text, NumberFormatSettings? format, CultureInfo culture, bool currency, out decimal value)
     {
@@ -91,17 +92,43 @@ public static class NumberFormatting
             if (s.EndsWith(sign, StringComparison.Ordinal)) { negative = !negative; s = s[..^sign.Length].Trim(); break; }
         }
         if (s.StartsWith('+')) s = s[1..].Trim();
-        if (groupSeparator.Length > 0 && groupSeparator != decimalSeparator)
-        {
-            s = s.Replace(groupSeparator, "", StringComparison.Ordinal);
-            // Ein schmales oder geschütztes Leerzeichen der Kultur auch als normales Leerzeichen
-            if (groupSeparator.Trim().Length == 0) s = s.Replace(" ", "", StringComparison.Ordinal);
-        }
-        if (decimalSeparator.Length > 0 && decimalSeparator != ".") s = s.Replace(decimalSeparator, ".", StringComparison.Ordinal);
-        if (s.Length == 0 || !s.All(c => char.IsAsciiDigit(c) || c == '.')) return false;
-        if (!decimal.TryParse(s, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var parsed)) return false;
+        int point = decimalSeparator.Length > 0 ? s.IndexOf(decimalSeparator, StringComparison.Ordinal) : -1;
+        string integer = point < 0 ? s : s[..point];
+        string fraction = point < 0 ? "" : s[(point + decimalSeparator.Length)..];
+        if (groupSeparator.Length > 0 && groupSeparator != decimalSeparator) integer = WithoutGroups(integer, groupSeparator, currency ? info.CurrencyGroupSizes : info.NumberGroupSizes);
+        if (integer.Length + fraction.Length == 0 || !integer.All(char.IsAsciiDigit) || !fraction.All(char.IsAsciiDigit)) return false;
+        if (!decimal.TryParse(integer + "." + fraction, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var parsed)) return false;
         value = negative ? -parsed : parsed;
         return true;
+    }
+
+    /// <summary>
+    /// Liest eine Zahl wie <see cref="TryParse"/> und, wenn das nicht geht, in invarianter Schreibweise (Punkt als
+    /// Dezimaltrenner, ohne Gruppen) – der eine Weg für Werte, die eine Datei, Waage oder ein anderes Programm liefert.
+    /// Im Deutschen ist „1.5“ damit 1,5; „1.234“ bleibt 1234, weil es eine gültige Gruppe ist.
+    /// </summary>
+    public static bool TryRead(string? text, NumberFormatSettings? format, CultureInfo culture, bool currency, out decimal value) =>
+        TryParse(text, format, culture, currency, out value)
+        || decimal.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+    /// <summary>
+    /// Der Vorkommateil ohne Tausendertrenner. Sie gelten nur an den richtigen Stellen: vorn ein bis drei Ziffern ohne
+    /// führende Null, dahinter Dreiergruppen (oder die Gruppen der Kultur, z. B. 12,34,567 in Indien). Sonst bleibt der
+    /// Text stehen und ist damit keine Zahl – „1.5“ ist im Deutschen nicht 15 und „0.500“ nicht 500.
+    /// </summary>
+    private static string WithoutGroups(string integer, string separator, int[] sizes)
+    {
+        // Ein schmales oder geschütztes Leerzeichen der Kultur auch als normales Leerzeichen (nicht tippbar)
+        if (separator.Trim().Length == 0)
+        {
+            integer = integer.Replace('\u00A0', ' ').Replace('\u202F', ' ');
+            separator = " ";
+        }
+        var groups = integer.Split(separator);
+        if (groups.Length == 1 || groups[0].Length is < 1 or > 3 || groups[0][0] == '0' || groups[^1].Length != 3) return integer;
+        int inner = groups.Length == 2 ? 3 : groups[1].Length;
+        bool valid = inner == 3 || (sizes is [3, var size, ..] && inner == size && groups[0].Length <= size);
+        return valid && groups[1..^1].All(g => g.Length == inner) ? string.Concat(groups) : integer;
     }
 
     /// <summary>Anzahl der Ziffern einer Zahl als Text (ohne Vorzeichen, Trenner und Symbol) – für „Länge begrenzen“ bei Zahlen (DA-193).</summary>

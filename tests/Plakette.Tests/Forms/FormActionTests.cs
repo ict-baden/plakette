@@ -257,6 +257,18 @@ public sealed class FormActionTests
         Assert.Equal("11", session.Values.Get("Menge"));
     }
 
+    [Theory]
+    [InlineData("1,5", "2.5")]
+    [InlineData("1.5", "2.5")]
+    [InlineData("1.234,5", "1235.5")]
+    public async Task Schrittweite_auf_einer_Zahl_mit_Nachkommastellen(string value, string expected)
+    {
+        var (session, host, _) = Session();
+        await session.Run(Set("Ergebnis", value), A(FormActionTypes.SetVariable, ("variable", "Ergebnis"), ("step", "1")));
+        NoMessages(host);
+        Assert.Equal(expected, session.Values.Get("Ergebnis"));
+    }
+
     [Fact]
     public async Task Variablen_leeren_nur_innerhalb_Etikett_oeffnen()
     {

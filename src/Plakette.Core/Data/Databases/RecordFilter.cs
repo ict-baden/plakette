@@ -142,8 +142,7 @@ public static class RecordFilter
 
     /// <summary>Zahl in der Kultur, sonst invariant.</summary>
     public static bool TryNumber(string text, CultureInfo culture, out decimal value) =>
-        decimal.TryParse(text.Trim(), NumberStyles.Number, culture, out value)
-        || decimal.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        BasicFunctions.TryNumber(text, culture, out value);
 
     /// <summary>Datum mit dem Format des Felds, sonst in der Kultur, sonst ISO 8601.</summary>
     public static bool TryDate(string text, string? format, CultureInfo culture, out DateTime value)

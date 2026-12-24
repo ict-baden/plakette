@@ -162,8 +162,7 @@ public sealed partial class LabelDataEngine
                 case InputDataType.Number or InputDataType.Currency:
                 {
                     if (text.Trim().Length == 0) return text;
-                    if (!NumberFormatting.TryParse(text, _prompt.InputNumberFormat, Culture, IsCurrency, out var number)
-                        && !decimal.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number))
+                    if (!NumberFormatting.TryRead(text, _prompt.InputNumberFormat, Culture, IsCurrency, out var number))
                     {
                         problem = Format(DataStrings.Data_Rule_NotANumber, Name, text);
                         return text;
@@ -191,7 +190,7 @@ public sealed partial class LabelDataEngine
                     if (!TryMoment(a, out var x) || !TryMoment(b, out var y)) return null;
                     return _prompt.DataType == InputDataType.Time ? x.TimeOfDay.CompareTo(y.TimeOfDay) : x.CompareTo(y);
                 case InputDataType.Number or InputDataType.Currency or InputDataType.Integer:
-                    bool na = NumberFormatting.TryParse(a, _prompt.InputNumberFormat, Culture, IsCurrency, out var p) || decimal.TryParse(a.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out p);
+                    bool na = NumberFormatting.TryRead(a, _prompt.InputNumberFormat, Culture, IsCurrency, out var p);
                     bool nb = decimal.TryParse(b.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var q) || NumberFormatting.TryParse(b, _prompt.InputNumberFormat, Culture, IsCurrency, out q);
                     return na && nb ? p.CompareTo(q) : null;
                 default:

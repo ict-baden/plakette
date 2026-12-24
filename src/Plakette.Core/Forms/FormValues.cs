@@ -113,7 +113,8 @@ public sealed class FormValues
         if (Definition(name) is not { } variable) return null;
         if (variable is SpecialVariable) return string.Format(CultureInfo.CurrentCulture, FormStrings.Form_Run_SystemVariable, name);
         if (!variable.Enabled) return null;
-        var culture = VariableRules.TryCulture(variable.Culture ?? "") ?? CultureInfo.CurrentCulture;
+        // Wie die Daten-Engine: ohne eigene Kultur die aktuelle (ein leerer Name wäre die invariante, „1,5“ dort keine Zahl)
+        var culture = variable.Culture is { } own ? VariableRules.TryCulture(own) ?? CultureInfo.CurrentCulture : CultureInfo.CurrentCulture;
         var errors = new List<string>();
         bool number = false;
         if (variable is PromptVariable prompt)
@@ -131,7 +132,7 @@ public sealed class FormValues
                 case InputDataType.Number:
                 case InputDataType.Currency:
                     number = true;
-                    if (!NumberFormatting.TryParse(value, prompt.InputNumberFormat, culture, prompt.DataType == InputDataType.Currency, out _))
+                    if (!NumberFormatting.TryRead(value, prompt.InputNumberFormat, culture, prompt.DataType == InputDataType.Currency, out _))
                         return string.Format(CultureInfo.CurrentCulture, FormStrings.Form_Run_NotNumber, name, value);
                     break;
                 case InputDataType.Date:

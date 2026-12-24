@@ -391,7 +391,7 @@ public sealed class DatabaseJob
         if (text.Length == 0) return 0;
         if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var copies) && copies >= 0 && copies <= Zpl.ZplWriter.MaxQuantity)
             return copies;
-        if (decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out var number) && number == decimal.Truncate(number) && number >= 0 && number <= Zpl.ZplWriter.MaxQuantity)
+        if (BasicFunctions.TryNumber(text, CultureInfo.CurrentCulture, out var number) && number == decimal.Truncate(number) && number >= 0 && number <= Zpl.ZplWriter.MaxQuantity)
             return (int)number;
         errors.Add(Error(source, Format(DatabaseStrings.Database_Error_CopiesInvalid, source.Name, text, row + 1, Zpl.ZplWriter.MaxQuantity)));
         return 0;

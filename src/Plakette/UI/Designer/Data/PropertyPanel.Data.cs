@@ -136,7 +136,7 @@ internal sealed partial class PropertyPanel
         {
             // Gleitkomma/Währung: ein gesetzter Initialwert wird Minimum (DA-097)
             if (v is InputDataType.Number or InputDataType.Currency && prompt.Minimum is null && prompt.DefaultValue.Length > 0
-                && NumberFormatting.TryParse(prompt.DefaultValue, null, CultureInfo.CurrentCulture, v == InputDataType.Currency, out _)) prompt.Minimum = prompt.DefaultValue;
+                && NumberFormatting.TryRead(prompt.DefaultValue, null, CultureInfo.CurrentCulture, v == InputDataType.Currency, out _)) prompt.Minimum = prompt.DefaultValue;
             prompt.DataType = v;
         }, rebuild: true));
         var rows = new List<Control> { question.View, value.View, InsertMenu(value, placeholders: false), required.View, ask.View, order.View, type.View };
@@ -480,13 +480,15 @@ internal sealed partial class PropertyPanel
     }
 
     /// <summary>Eine Zeile „AI[*][xFaktor]=Wert“ (Stern = Prüfziffer, x = Multiplikator).</summary>
-    private static Gs1Element ParseGs1(string line)
+    internal static Gs1Element ParseGs1(string line)
     {
         var parts = line.Split('=', 2);
         var head = parts[0].Trim();
         var element = new Gs1Element { Value = parts.Length > 1 ? parts[1] : "" };
         int x = head.IndexOf('x', StringComparison.Ordinal);
-        if (x >= 0 && decimal.TryParse(head[(x + 1)..], NumberStyles.Number, CultureInfo.InvariantCulture, out var multiplier))
+        // Angezeigt wird invariant („x1.5“); getippt gilt auch die Kultur („x1,5“)
+        if (x >= 0 && (decimal.TryParse(head[(x + 1)..], NumberStyles.Float, CultureInfo.InvariantCulture, out var multiplier)
+            || NumberFormatting.TryParse(head[(x + 1)..], null, CultureInfo.CurrentCulture, currency: false, out multiplier)))
         {
             element.Multiplier = multiplier;
             head = head[..x];

@@ -9,6 +9,11 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 - **macOS 13 (Ventura) is now the oldest supported macOS**, before it was macOS 12: current versions of PDFium, the library that reads PDF files, no longer run on macOS 12. On an older Mac stay with [Plakette 1.6.0](https://github.com/ict-baden/plakette/releases/tag/v1.6.0); it does not get the security update below. Windows and Linux requirements stay the same.
 - Updated libraries: Avalonia 12.2.2 (user interface), CoreJ2K 2.4.3 (JPEG 2000), ExcelNumberFormat 1.2.0, Microsoft.Data.Sqlite, System.Data.Odbc and System.IO.Ports 10.0.16, ModelContextProtocol.Core 2.4.1 (MCP server).
 
+### Fixed
+
+- **Numbers with a decimal point were read 10 or 100 times too large with German (and similar) regional settings, without any message**: `1.5` counted as 15 in the linear function, in the multiplier of the GS1 function (a weight of 1.5 kg became `(3103)015000`), in number prompts, in filters and in the form action *Set variable* with a step, and `2.00` in *Labels per record* printed 200 labels. With English settings the same happened to `1,5`. Now the thousands separator counts only between groups of three digits in front of the decimals; `1.5` is one and a half in every language, and a spelling that fits neither way (`1,5` with English settings) is an error instead of a wrong number. **Check labels on which you compensated for this**, for example with a factor of 0.1. `1.234` stays 1234 with German settings; see [Variables and placeholders](docs/usage.md#variables-and-placeholders) for values with exactly three decimals.
+- Forms accept a date in the regional format (`28.11.2026`) in a date field without its own input format, like the page *Print* does; before, it was refused.
+
 ### Security
 
 - PDFium 162.0.8230 instead of 151.0.7920 on Windows, Linux and macOS. It contains the fixes for the memory errors in PDFium published in November and December 2026, several of which allow running code through a crafted PDF file (among them CVE-2026-121113, CVE-2026-121166, CVE-2026-147964 and CVE-2026-148027). PDFium runs when you import a PDF or put a PDF page on a label; we have not checked for each of these errors whether it can be reached in Plakette. Update if you open PDF files from others.

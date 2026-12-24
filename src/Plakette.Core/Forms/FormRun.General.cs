@@ -167,8 +167,9 @@ internal sealed partial class FormRun
             if (!session.Values.Contains(name)) await SetAsync(name, current, ct).ConfigureAwait(false);
             return;
         }
-        if (!decimal.TryParse(current.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
-            && !decimal.TryParse(current.Trim(), NumberStyles.Number, Culture, out number))
+        // Erst invariant: so schreibt die Aktion ihr eigenes Ergebnis
+        if (!decimal.TryParse(current.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+            && !NumberFormatting.TryParse(current, null, Culture, currency: false, out number))
             throw new FormActionException(Format(FormStrings.Form_Run_NotANumber, name, current));
         await SetAsync(name, (number + step).ToString(CultureInfo.InvariantCulture), ct).ConfigureAwait(false);
     }
