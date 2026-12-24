@@ -71,12 +71,26 @@ public sealed class PrintApiSecurityTests : IDisposable
         {
             for (int i = 0; i < 25; i++) TcpReset.Send(server.Port);
             // Nach jeder Runde: der Dienst antwortet noch
-            using var answer = await http.GetAsync(new Uri($"http://127.0.0.1:{server.Port}/api/v1/status"));
+            using var answer = await StatusAsync(http, server.Port);
             Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         }
         Assert.True(server.Running);
         await server.StopAsync().WaitAsync(TimeSpan.FromSeconds(30));
         Assert.False(server.Running);
+    }
+
+    /// <summary>
+    /// Fragt den Zustand ab. macOS nimmt auch schon zurückgesetzte Verbindungen an; bis ihre Bearbeitung endet, belegen sie die
+    /// 8 gleichzeitigen Verbindungen, und eine weitere schließt der Dienst sofort. Deshalb höchstens 10 s lang wiederholen.
+    /// </summary>
+    private static async Task<HttpResponseMessage> StatusAsync(HttpClient http, int port)
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try { return await http.GetAsync(new Uri($"http://127.0.0.1:{port}/api/v1/status")); }
+            catch (HttpRequestException) when (waited.Elapsed < TimeSpan.FromSeconds(10)) { await Task.Delay(20); }
+        }
     }
 
     [Fact]
