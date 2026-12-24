@@ -115,6 +115,13 @@ public sealed class NumberFormattingTests
         Assert.Empty(job.Errors);
         Assert.Equal(5, job.LabelCount);
 
+        // Auch über eine Formel (der Rat für genau drei Nachkommastellen)
+        doc.PrimaryLabel.Functions = [new FormulaFunction { Name = "Gewicht", Expression = "[D.Gewicht]*1" }];
+        doc.Items.Add(new TextItem { Content = "{Gewicht}" });
+        Assert.Equal("1,5", Value(Engine(doc, context: DataContext.Empty with { Databases = job }), "Gewicht"));
+        doc.PrimaryLabel.Functions = [];
+        doc.Items.RemoveAt(1);
+
         source.Records = new RecordSelection();
         source.Filter = new FilterGroup { Conditions = [new FilterCondition { Field = "Gewicht", Operator = FilterOperator.Less, Value = "100" }] };
         job = Load();
