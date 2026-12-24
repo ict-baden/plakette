@@ -181,7 +181,8 @@ public sealed class ServerLinkTests
 
     // ----- Anmeldung des Schemas in den Paketen -----
 
-    private static string Repo([System.Runtime.CompilerServices.CallerFilePath] string source = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "..", "..", ".."));
+    // Nicht über [CallerFilePath]: Der Build im CI schreibt die Quellpfade auf /_/ um
+    private static string Repo() => Ai.McpTestHost.RepositoryRoot();
 
     [Fact]
     public void Installer_uebergeben_den_Verweis_als_ein_Argument_hinter_link()
