@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MIT
+using Plakette.Core.Data;
+using Plakette.Tests.TestSupport;
+
+namespace Plakette.Tests.Data;
+
+/// <summary>
+/// Gemerkte Werte an zwei Orten: Lässt sich neben dem Etikett nicht schreiben, liegt der neue Stand am Ausweichort – gelesen
+/// wird je Variable der jüngere, der Zähler bleibt nicht stehen. (Der Ausweichort der Tests liegt im eigenen Ordner.)
+/// </summary>
+public sealed class DynamicValuesTests : IDisposable
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 28, 11, 0, 0, TimeSpan.FromHours(1));
+    private readonly TempFolder _temp = new();
+
+    private string Next => _temp.File("Etikett.dvv");
+
+    private string Fallback => _temp.File("lokal", "Etikett.dvv");
+
+    public void Dispose()
+    {
+        if (File.Exists(Next)) File.SetAttributes(Next, FileAttributes.Normal);
+        _temp.Dispose();
+    }
+
+    private static Dictionary<string, RememberedValue> N(string value, DateTimeOffset? time, string name = "N") => new() { [name] = new(value, 0, time) };
+
+    private string Read(string name = "N") => DynamicValues.Read(Next, Fallback)[name].Value;
+
+    [WindowsFact]
+    public void Schreibgeschuetzte_Datei_neben_dem_Etikett_haelt_den_Zaehler_nicht_an()
+    {
+        Assert.Equal(Next, DynamicValues.Write(Next, Fallback, N("5", Now)));
+        File.SetAttributes(Next, FileAttributes.ReadOnly);
+
+        Assert.Equal(Fallback, DynamicValues.Write(Next, Fallback, N("15", Now.AddHours(1))));
+        Assert.Equal("15", Read());
+        // Auch in derselben Sekunde (die Datei kennt nur ganze Sekunden) zählt der zuletzt geschriebene Stand
+        Assert.Equal(Fallback, DynamicValues.Write(Next, Fallback, N("16", Now.AddHours(1))));
+        Assert.Equal("16", Read());
+
+        // Wieder beschreibbar: alles kommt neben das Etikett, der Ausweichort verschwindet
+        File.SetAttributes(Next, FileAttributes.Normal);
+        Assert.Equal(Next, DynamicValues.Write(Next, Fallback, N("1", Now.AddHours(2), "M")));
+        Assert.False(File.Exists(Fallback));
+        Assert.Equal("16", Read());
+        Assert.Equal("1", Read("M"));
+    }
+
+    private void Put(string path, Dictionary<string, RememberedValue> values, DateTime writtenUtc)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, DynamicValues.Serialize(values));
+        File.SetLastWriteTimeUtc(path, writtenUtc);
+    }
+
+    [Fact]
+    public void Je_Variable_gilt_der_juengere_Eintrag_ohne_Zeitpunkt_die_Schreibzeit()
+    {
+        var early = new DateTime(2026, 11, 28, 9, 0, 0, DateTimeKind.Utc);
+        Put(Next, new() { ["A"] = new("neu", 0, Now.AddDays(1)), ["B"] = new("alt", 0, Now), ["C"] = new("alt"), ["Nur"] = new("neben") }, early);
+        Put(Fallback, new() { ["A"] = new("alt", 0, Now), ["B"] = new("neu", 0, Now.AddDays(1)), ["C"] = new("neu"), ["Auch"] = new("lokal") }, early.AddHours(1));
+        Assert.Equal(("neu", "neu", "neu", "neben", "lokal"), (Read("A"), Read("B"), Read("C"), Read("Nur"), Read("Auch")));
+
+        // Ist die Datei neben dem Etikett jünger, gewinnt sie
+        File.SetLastWriteTimeUtc(Next, early.AddHours(2));
+        Assert.Equal("alt", Read("C"));
+        Assert.Equal("neu", Read("A"));
+        Assert.Equal("neu", Read("B"));
+    }
+
+    [Fact]
+    public void Ohne_Datei_leer() => Assert.Empty(DynamicValues.Read(Next, Fallback));
+}

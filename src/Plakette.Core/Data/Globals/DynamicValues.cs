@@ -36,22 +36,44 @@ public static class DynamicValues
         return Path.Combine(root, "Plakette", "dynamic-values", Path.GetFileNameWithoutExtension(full) + "-" + hash + Extension);
     }
 
-    /// <summary>Liest die gemerkten Werte des Etiketts (neben dem Etikett, sonst am Ausweichort); fehlt die Datei, leer.</summary>
+    /// <summary>
+    /// Liest die gemerkten Werte des Etiketts; fehlt die Datei, leer. Gibt es neben dem Etikett und am Ausweichort eine
+    /// (neben dem Etikett ließ sich zeitweise nicht schreiben), gilt je Variable der jüngere Eintrag – sonst bliebe der
+    /// Zähler auf dem Stand der nicht beschreibbaren Datei stehen.
+    /// </summary>
     public static IReadOnlyDictionary<string, RememberedValue> Read(string labelPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(labelPath);
-        foreach (var path in new[] { PathNextTo(labelPath), FallbackPath(labelPath) })
+        return Read(PathNextTo(labelPath), FallbackPath(labelPath));
+    }
+
+    /// <summary>Wie <see cref="Read(string)"/> mit beiden Dateien (Tests: eigener Ausweichort).</summary>
+    internal static IReadOnlyDictionary<string, RememberedValue> Read(string next, string fallback)
+    {
+        var (values, written) = ReadFile(next);
+        var (other, otherWritten) = ReadFile(fallback);
+        foreach (var (name, value) in other)
         {
-            try
-            {
-                if (File.Exists(path)) return Parse(File.ReadAllText(path, Encoding.UTF8));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                Trace.TraceWarning($"Plakette: gemerkte Werte „{path}“ nicht lesbar: {ex.GetType().Name}");
-            }
+            // Zeitpunkt des Auftrags; fehlt er oder ist er gleich, die Schreibzeit der Datei
+            if (!values.TryGetValue(name, out var mine)
+                || (value.ResetTime is { } time && mine.ResetTime is { } mineTime && time != mineTime ? time > mineTime : otherWritten > written))
+                values[name] = value;
         }
-        return new Dictionary<string, RememberedValue>(StringComparer.OrdinalIgnoreCase);
+        return values;
+    }
+
+    private static (Dictionary<string, RememberedValue> Values, DateTime Written) ReadFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                return (new Dictionary<string, RememberedValue>(Parse(File.ReadAllText(path, Encoding.UTF8)), StringComparer.OrdinalIgnoreCase), File.GetLastWriteTimeUtc(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Trace.TraceWarning($"Plakette: gemerkte Werte „{path}“ nicht lesbar: {ex.GetType().Name}");
+        }
+        return (new Dictionary<string, RememberedValue>(StringComparer.OrdinalIgnoreCase), DateTime.MinValue);
     }
 
     /// <summary>
@@ -61,20 +83,29 @@ public static class DynamicValues
     /// <remarks>
     /// SEC-032: Lesen, Zusammenführen und Schreiben geschehen unter einer Sperrdatei (parallele Läufe verlieren keine
     /// Aktualisierung); geschrieben wird atomar über eine Temp-Datei, ein Absturz hinterlässt nie eine leere Datei.
+    /// Gelingt es neben dem Etikett, geht ein Stand am Ausweichort darin auf und wird entfernt (unter seiner Sperre).
     /// </remarks>
     public static string? Write(string labelPath, IReadOnlyDictionary<string, RememberedValue> values)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(labelPath);
+        return Write(PathNextTo(labelPath), FallbackPath(labelPath), values);
+    }
+
+    /// <summary>Wie <see cref="Write(string, IReadOnlyDictionary{string, RememberedValue})"/> mit beiden Dateien (Tests: eigener Ausweichort).</summary>
+    internal static string? Write(string next, string fallback, IReadOnlyDictionary<string, RememberedValue> values)
+    {
         ArgumentNullException.ThrowIfNull(values);
         if (values.Count == 0) return null;
-        foreach (var path in new[] { PathNextTo(labelPath), FallbackPath(labelPath) })
+        foreach (var path in new[] { next, fallback })
         {
             try
             {
                 using var gate = Settings.FileLock.Acquire(path, LockTimeout);
-                var merged = new Dictionary<string, RememberedValue>(Read(labelPath), StringComparer.OrdinalIgnoreCase);
+                using var other = path == next && File.Exists(fallback) ? Settings.FileLock.Acquire(fallback, LockTimeout) : null;
+                var merged = new Dictionary<string, RememberedValue>(Read(next, fallback), StringComparer.OrdinalIgnoreCase);
                 foreach (var (name, value) in values) merged[name] = value;
                 Settings.FileLock.Replace(path, new UTF8Encoding(false).GetBytes(Serialize(merged)));
+                if (other is not null) Remove(fallback);
                 return path;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -83,6 +114,19 @@ public static class DynamicValues
             }
         }
         return null;
+    }
+
+    private static void Remove(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Bleibt sie liegen, gewinnen beim Lesen weiter die jüngeren Einträge
+            Trace.TraceWarning($"Plakette: gemerkte Werte „{path}“ nicht entfernt: {ex.GetType().Name}");
+        }
     }
 
     /// <summary>Wie lange auf die Sperre der Datei gewartet wird.</summary>
