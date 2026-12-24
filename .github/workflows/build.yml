@@ -937,7 +937,7 @@ jobs:
         run: |
           v='${{ needs.version.outputs.version }}'
           for arch in arm64 x64; do
-            # libZXing.dylib aus dem Job zxing (ab macOS 12) statt aus dem NuGet-Paket (macOS 26 bzw. 15)
+            # libZXing.dylib aus dem Job zxing (ab macOS 13) statt aus dem NuGet-Paket (macOS 26 bzw. 15)
             dotnet publish src/Plakette/Plakette.csproj -c Release -r osx-$arch --self-contained true "-p:Version=$v" -p:FileVersion=${{ needs.version.outputs.file }} -p:DebugType=none "-p:PlaketteZXingDir=$PWD/zxing" -o out/osx-$arch
             packaging/macos/package.sh out/osx-$arch $arch "$v" dist '${{ needs.version.outputs.suffix }}'
           done

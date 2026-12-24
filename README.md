@@ -6,7 +6,7 @@
   <a href="https://github.com/ict-baden/plakette/releases/latest"><img alt="Download: current version" src="https://img.shields.io/github/v/release/ict-baden/plakette?label=Download&logo=github&logoColor=white&color=2ea44f"></a>
   <img alt="Windows 10 and 11, x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D4">
   <img alt="Linux x64 and arm64" src="https://img.shields.io/badge/Linux-x64%20%7C%20arm64-E95420?logo=linux&logoColor=white">
-  <img alt="macOS 12 or later, Apple Silicon and Intel" src="https://img.shields.io/badge/macOS-12%2B-111111?logo=apple&logoColor=white">
+  <img alt="macOS 13 or later, Apple Silicon and Intel" src="https://img.shields.io/badge/macOS-13%2B-111111?logo=apple&logoColor=white">
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white">
   <img alt="No telemetry – data goes only to the printers you set up" src="https://img.shields.io/badge/Data-stays%20local-2E7D32">
   <img alt="User interface in English, German, Spanish, French and Chinese" src="https://img.shields.io/badge/UI-en%20%7C%20de%20%7C%20es%20%7C%20fr%20%7C%20zh--Hans-6B7280">

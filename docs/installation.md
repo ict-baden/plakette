@@ -13,7 +13,7 @@ Which package to download, what it needs, what happens at the first start, and h
 
 | Topic | Requirement |
 |---|---|
-| **Operating system** | 64-bit Windows 10 version 1809 (build 17763) or later, or Windows 11; Linux (x64 and arm64) with glibc 2.34 or later (Ubuntu 22.04, Debian 12 and newer) and a graphical session for the window; macOS 12 or later (Apple Silicon and Intel). The command line works without a window. |
+| **Operating system** | 64-bit Windows 10 version 1809 (build 17763) or later, or Windows 11; Linux (x64 and arm64) with glibc 2.34 or later (Ubuntu 22.04, Debian 12 and newer) and a graphical session for the window; macOS 13 or later (Apple Silicon and Intel). The command line works without a window. |
 | **.NET** | None for the MSI, `Plakette.exe`, the `.deb`, the `.tar.gz` and the macOS app – they carry the .NET 10 runtime. The ZIP for Windows needs the **.NET 10 Runtime**. |
 | **Printer** | A label printer in one of its languages (ZPL, EPL2, CPCL, TSPL, DPL, SBPL, cab JScript, Brother QL raster, Brother P-touch raster – see [Supported printers](printers.md)), connected as a **system queue** (Windows print spooler, or CUPS on Linux and macOS), a **network printer** that accepts raw data over TCP (port 9100 unless you give another), or none at all – a **file** as target. No printer driver from the manufacturer is needed: Plakette sends the printer data unchanged (raw). Any other printer prints as raster through its system driver. |
 | **CUPS** (Linux, macOS) | Only for system queues: the commands `lp` and `lpstat` and a running CUPS service. Network printers and files work without CUPS. See [CUPS on Linux and macOS](platform-linux.md). |

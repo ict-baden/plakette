@@ -8,7 +8,7 @@
 # (Debian 12 und Ubuntu 22.04 erzeugen damit keinen einzigen Barcode), libZXing.dylib verlangt macOS 26 (arm64)
 # bzw. 15 (x64), und ZXing.dll braucht die VC++-Laufzeit, die kein Plakette-Paket mitbringt. Hier gebaut:
 #   Linux: im Container manylinux_2_28 (glibc 2.28), Aufruf über docker – siehe unten
-#   macOS: mit MACOSX_DEPLOYMENT_TARGET 12.0 (wie LSMinimumSystemVersion in packaging/macos/Info.plist)
+#   macOS: mit MACOSX_DEPLOYMENT_TARGET 13.0 (wie LSMinimumSystemVersion in packaging/macos/Info.plist)
 #   Windows: mit statischer C/C++-Laufzeit (/MT), keine VC++-Laufzeit nötig
 # Prüfen: packaging/zxing/check.sh. Die Version muss zur C-Schnittstelle passen, die das verwendete NuGet-Paket
 # ZXingCpp (src/Plakette.Core/Plakette.Core.csproj) aufruft – siehe versions.env.

@@ -121,14 +121,15 @@
 
   <!-- B7 Bilder: SVG (Svg.Skia, MIT, passend zu SkiaSharp 3.119), TIFF und Fax (LibTiff.Net, BSD-3-Clause), JPEG 2000
        (CoreJ2K, BSD-3-Clause), PDF-Seiten (PDFium, BSD-3-Clause/Apache-2.0, vorgebaut von bblanchon/pdfium-binaries für
-       Windows, Linux und macOS; 151 ist die letzte Fassung für macOS 12). Alle übrigen Formate liest Skia bzw. Plakette selbst (Rendering/Images). -->
+       Windows, Linux und macOS; ab 152 nur noch für macOS 13 und neuer; nie unter 162 zurück, PackageVersionTests).
+       Alle übrigen Formate liest Skia bzw. Plakette selbst (Rendering/Images). -->
   <ItemGroup>
     <PackageReference Include="Svg.Skia" Version="5.1.1" />
     <PackageReference Include="BitMiracle.LibTiff.NET" Version="2.4.660" />
     <PackageReference Include="CoreJ2K" Version="2.4.1.108" />
-    <PackageReference Include="bblanchon.PDFium.Win32" Version="151.0.7920" />
-    <PackageReference Include="bblanchon.PDFium.Linux" Version="151.0.7920" />
-    <PackageReference Include="bblanchon.PDFium.macOS" Version="151.0.7920" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
+    <PackageReference Include="bblanchon.PDFium.Linux" Version="162.0.8230" />
+    <PackageReference Include="bblanchon.PDFium.macOS" Version="162.0.8230" />
   </ItemGroup>
 
   <!-- B9 Datenbanken: nur Treiber mit freizügiger Lizenz (THIRD-PARTY-NOTICES.txt). Excel ohne Office, ODBC unter allen

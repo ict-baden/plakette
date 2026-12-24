@@ -88,7 +88,7 @@ $lines += "- **[$deb]($base/$deb)**: package for Debian/Ubuntu (x64)"
 $lines += "- **[Plakette$Suffix-linux-x64.tar.gz]($base/Plakette$Suffix-linux-x64.tar.gz)** / **[Plakette$Suffix-linux-arm64.tar.gz]($base/Plakette$Suffix-linux-arm64.tar.gz)**: " +
           'unpack, run `plakette/install.sh` (glibc 2.34 or later: Ubuntu 22.04, Debian 12)'
 $lines += ''
-$lines += "**macOS** (12 or later; $macNote)"
+$lines += "**macOS** (13 or later; $macNote)"
 $lines += ''
 $lines += "- **[Plakette$Suffix-macos-arm64.zip]($base/Plakette$Suffix-macos-arm64.zip)**: Apple Silicon"
 $lines += "- **[Plakette$Suffix-macos-x64.zip]($base/Plakette$Suffix-macos-x64.zip)**: Intel"

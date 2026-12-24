@@ -4,6 +4,14 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+
+- **macOS 13 (Ventura) is now the oldest supported macOS**, before it was macOS 12: current versions of PDFium, the library that reads PDF files, no longer run on macOS 12. On an older Mac stay with [Plakette 1.6.0](https://github.com/ict-baden/plakette/releases/tag/v1.6.0); it does not get the security update below. Windows and Linux requirements stay the same.
+
+### Security
+
+- PDFium 162.0.8230 instead of 151.0.7920 on Windows, Linux and macOS. It contains the fixes for the memory errors in PDFium published in November and December 2026, several of which allow running code through a crafted PDF file (among them CVE-2026-121113, CVE-2026-121166, CVE-2026-147964 and CVE-2026-148027). PDFium runs when you import a PDF or put a PDF page on a label; we have not checked for each of these errors whether it can be reached in Plakette. Update if you open PDF files from others.
+
 ## [1.6.0] – 2026-12-13
 
 ### Added
