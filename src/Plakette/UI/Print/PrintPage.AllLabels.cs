@@ -121,6 +121,16 @@ public partial class PrintPage
     private IEnumerable<InputCard> CardsOf(int? label) => label is { } index ? _cards.Where(c => c.Labels.Contains(index)) : _cards.DistinctBy(c => c.Name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Gibt die Karte dem Etikett <paramref name="label"/> einen Startwert? Ein Zähler, der seinen letzten Wert merkt, beginnt nur im
+    /// ersten Etikett seiner Karte damit und zählt in den übrigen weiter (<see cref="DataJobChain"/>). null = ein einzelnes Etikett.
+    /// </summary>
+    private bool Starts(InputCard card, int? label)
+    {
+        bool Remembers(int index) => LabelAt(index).Variables.FirstOrDefault(v => string.Equals(v?.Name, card.Name, StringComparison.OrdinalIgnoreCase)) is CounterVariable { RememberLastValue: true };
+        return label is not { } index || card.Variable is not CounterVariable || !Remembers(index) || !card.Labels.Any(l => l < index && Remembers(l));
+    }
+
+    /// <summary>
     /// Schlüssel, unter denen eingegebene Werte den Neubau der Karten überstehen: der Name, bei mehreren gleichen mit ihrer Nummer
     /// (verschiedene Variablen gleichen Namens in mehreren Etiketten).
     /// </summary>

@@ -52,6 +52,49 @@ public sealed class AllLabelsCommandTests : IDisposable
 
     private List<string> Pages(string file) => AllLabelsTests.Pages(File.ReadAllText(_temp.File(file)));
 
+    /// <summary>Zähler, der nach dem Startwert fragt und seinen letzten Wert merkt.</summary>
+    internal static void Asked(LabelDefinition label, bool remember = true)
+    {
+        label.Variables.Add(new CounterVariable { Name = "Serie", Start = 100, RememberLastValue = remember, PromptForStart = true });
+        label.MainPage.Items.Add(new TextItem { Id = "s", X = 2, Y = 10, Content = "SN{Serie}", FontHeightMm = 3 });
+    }
+
+    // ================= Startwerte =================
+
+    [Theory]
+    [InlineData("drucken")]
+    [InlineData("umwandeln")]
+    public void Startwert_gilt_fuer_den_Anfang_der_Folge(string command)
+    {
+        var path = Save(AllLabelsTests.Three((label, _) => Asked(label)));
+        string[] target = command == "drucken" ? ["--datei", _temp.File("aus.zpl")] : [_temp.File("aus.zpl")];
+        var (code, _, error) = Run([command, path, .. target, "--etikett", "alle", "--start", "Serie=700", "--menge", "2"]);
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1 SN700", "Seite 1 SN701", "Seite 2 SN702", "Seite 2 SN703", "Seite 3 SN704", "Seite 3 SN705"], Pages("aus.zpl"));
+    }
+
+    [Fact]
+    public void Startwert_aus_der_Wertedatei_zaehlt_ebenso_weiter()
+    {
+        var path = Save(AllLabelsTests.Three((label, _) => Asked(label)));
+        File.WriteAllText(_temp.File("werte.values"), "Serie=300\n");
+        var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--datei", _temp.File("aus.zpl"), "--werte", _temp.File("werte.values"));
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1 SN300", "Seite 2 SN301", "Seite 3 SN302"], Pages("aus.zpl"));
+        // Ohne Angabe geht es nach dem Druck dort weiter
+        Assert.Equal(CommandLine.ExitOk, Run("drucken", path, "--etikett", "alle", "--datei", _temp.File("aus.zpl")).Code);
+        Assert.Equal(["Seite 1 SN303", "Seite 2 SN304", "Seite 3 SN305"], Pages("aus.zpl"));
+    }
+
+    [Fact]
+    public void Ein_Zaehler_der_nichts_merkt_beginnt_je_Etikett_mit_dem_Startwert()
+    {
+        var path = Save(AllLabelsTests.Three((label, i) => Asked(label, remember: i > 1)));
+        var (code, _, error) = Run("drucken", path, "--etikett", "alle", "--datei", _temp.File("aus.zpl"), "--start", "Serie=700");
+        Assert.True(code == CommandLine.ExitOk, error);
+        Assert.Equal(["Seite 1 SN700", "Seite 2 SN700", "Seite 3 SN701"], Pages("aus.zpl"));
+    }
+
     // ================= Drucker =================
 
     [Fact]

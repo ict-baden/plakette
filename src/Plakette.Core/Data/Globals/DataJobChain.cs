@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using System.Diagnostics;
 using System.Text.Json;
+using Plakette.Core.Model;
 using Plakette.Core.Settings;
 
 namespace Plakette.Core.Data;
@@ -34,8 +35,11 @@ public sealed class DataJobChain
     private Dictionary<string, GlobalVariable>? _globals;
     private GlobalReservation? _reservation;
 
-    /// <summary>Die gemerkten Werte des Etiketts für den nächsten Auftrag (die Datei wird einmal gelesen).</summary>
-    internal IReadOnlyDictionary<string, RememberedValue> RememberedFor(string labelPath) =>
+    /// <summary>
+    /// Die gemerkten Werte des Etiketts für den nächsten Auftrag (die Datei wird einmal gelesen); null = nicht gespeichert, dann
+    /// gibt es sie nur in der Kette.
+    /// </summary>
+    internal IReadOnlyDictionary<string, RememberedValue> RememberedFor(string? labelPath) =>
         new Dictionary<string, RememberedValue>(Of(labelPath).Current, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Die globalen Variablen für den nächsten Auftrag ohne eigene Reservierung (der Speicher wird einmal gelesen).</summary>
@@ -54,13 +58,29 @@ public sealed class DataJobChain
     {
         ArgumentNullException.ThrowIfNull(job);
         var result = job.Result();
-        if (job.LabelPath is { } path && result.Remembered.Count > 0)
+        if (result.Remembered.Count > 0)
         {
-            var remembered = Of(path);
+            var remembered = Of(job.LabelPath);
             foreach (var (name, value) in result.Remembered) remembered.Current[name] = remembered.Advanced[name] = value;
         }
         if (_globals is null) return;
         foreach (var (name, value) in result.Globals) _globals[name] = value;
+    }
+
+    /// <summary>
+    /// Ein abgefragter Startwert gibt einem Zähler, der seinen letzten Wert merkt, den Anfang der Folge, nicht jedes Auftrags: Hat ein
+    /// früherer Auftrag den Zähler schon fortgeschrieben, entfällt der Startwert, und der nächste zählt dort weiter.
+    /// </summary>
+    /// <param name="document">Das Etikett des nächsten Auftrags.</param>
+    /// <param name="labelPath">Pfad der Etikettdatei; null = nicht gespeichert.</param>
+    /// <param name="starts">Die abgefragten Startwerte; was entfällt, wird entfernt.</param>
+    public void Continue(LabelDocument document, string? labelPath, IDictionary<string, long> starts)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(starts);
+        if (!_remembered.TryGetValue(labelPath ?? "", out var entry)) return;
+        foreach (var counter in (document.Variables ?? []).OfType<CounterVariable>().Where(c => c.RememberLastValue && entry.Advanced.ContainsKey(c.Name ?? "")))
+            starts.Remove(counter.Name);
     }
 
     /// <summary>Vergisst die gemerkten Werte: Der nächste Auftrag liest die Dateien neu (ein anderer Lauf kann weitergezählt haben).</summary>
@@ -102,7 +122,7 @@ public sealed class DataJobChain
         _reservation = null;
         foreach (var (path, remembered) in _remembered)
         {
-            if (remembered.Advanced.Count == 0) continue;
+            if (remembered.Advanced.Count == 0 || path.Length == 0) continue;
             DynamicValues.Write(path, remembered.Advanced);
             remembered.Advanced.Clear();
         }
@@ -123,9 +143,11 @@ public sealed class DataJobChain
         else Complete();
     }
 
-    private Remembered Of(string labelPath)
+    private Remembered Of(string? labelPath)
     {
-        if (!_remembered.TryGetValue(labelPath, out var entry)) _remembered[labelPath] = entry = new Remembered(DynamicValues.Read(labelPath));
+        string path = labelPath ?? "";
+        if (!_remembered.TryGetValue(path, out var entry))
+            _remembered[path] = entry = new Remembered(path.Length == 0 ? new Dictionary<string, RememberedValue>() : DynamicValues.Read(path));
         return entry;
     }
 }

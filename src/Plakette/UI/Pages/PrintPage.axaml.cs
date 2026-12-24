@@ -342,11 +342,11 @@ public partial class PrintPage : UserControl, IPage
 
     /// <summary>Die Eingaben (Name → Text); ein geleertes Feld zählt als leere Eingabe.</summary>
     private Dictionary<string, string> PromptValues(int? label = null) =>
-        CardsOf(label).Where(c => c.TextBox is not null).ToDictionary(c => c.Name, c => c.TextBox!.Text ?? "", StringComparer.OrdinalIgnoreCase);
+        CardsOf(label).Where(c => c.TextBox is not null && Starts(c, label)).ToDictionary(c => c.Name, c => c.TextBox!.Text ?? "", StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Die abgefragten Startwerte (nur gültige).</summary>
     private Dictionary<string, long> CounterStarts(int? label = null) =>
-        CardsOf(label).Where(c => c.Start is not null).ToDictionary(c => c.Name, c => c.Start!.Value, StringComparer.OrdinalIgnoreCase);
+        CardsOf(label).Where(c => c.Start is not null && Starts(c, label)).ToDictionary(c => c.Name, c => c.Start!.Value, StringComparer.OrdinalIgnoreCase);
 
     // ================= Menge, Kopien =================
 

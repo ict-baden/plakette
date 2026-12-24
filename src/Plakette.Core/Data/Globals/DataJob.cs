@@ -182,7 +182,8 @@ public sealed class DataJob
         };
         if (options.SpecialValues is { Count: > 0 } special) context = context with { Values = special };
         bool remembers = (document.Variables ?? []).Any(v => v?.RememberLastValue == true);
-        if (remembers && options.LabelFilePath is { } path) context = context with { Remembered = options.Chain?.RememberedFor(path) ?? DynamicValues.Read(path) };
+        if (remembers && options.Chain is { } chain) context = context with { Remembered = chain.RememberedFor(options.LabelFilePath) };
+        else if (remembers && options.LabelFilePath is { } path) context = context with { Remembered = DynamicValues.Read(path) };
         return context;
     }
 

@@ -485,6 +485,56 @@ public sealed class AllLabelsUiTests : IDisposable
         }, printer);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void Gemerkter_Zaehler_mit_Startwert_vergibt_keine_Nummer_zweimal(bool saved, bool asks)
+    {
+        // Gespeichert reicht die Kette den Wert aus der Datei daneben weiter, ungespeichert (z. B. ein importiertes PDF) nur im Speicher
+        var document = LabelValidator.Normalize(AllLabelsTests.Three((label, _) =>
+        {
+            label.Variables.Add(new CounterVariable { Name = "Serie", Start = 100, RememberLastValue = true, PromptForStart = asks });
+            label.MainPage.Items.Add(new TextItem { Id = "s", X = 2, Y = 10, Content = "SN{Serie}", FontHeightMm = 3 });
+        }));
+        var path = _temp.File("serie.plakette");
+        LabelFile.Save(document, path);
+        WithPage(saved ? null : document, async (state, _, page) =>
+        {
+            if (saved) Assert.True(state.OpenFile(path));
+            page.ChooseLabel(null);
+            Settle(page);
+            if (asks) Assert.Equal(3, Assert.Single(page.Cards).Labels.Count);
+            page.ShowLabel(2);
+            Assert.Equal("102", page.PreviewValues!.Values["Serie"]);
+            Assert.Equal(["Seite 1 SN100", "Seite 2 SN101", "Seite 3 SN102"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+
+            if (!asks) return;
+            page.Cards[0].StartBox!.Value = 500;
+            Settle(page);
+            Assert.Equal("502", page.PreviewValues!.Values["Serie"]);
+            Assert.Equal(["Seite 1 SN500", "Seite 2 SN501", "Seite 3 SN502"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+        });
+    }
+
+    [Fact]
+    public void Gemerkter_Zaehler_ueber_Text_zaehlt_vom_eingegebenen_Startwert_weiter()
+    {
+        WithPage(AllLabelsTests.Three((label, _) =>
+        {
+            label.Variables.Add(new CounterVariable { Name = "Serie", Mode = CounterMode.Smart, StartText = "SN007", RememberLastValue = true, PromptForStart = true });
+            label.MainPage.Items.Add(new TextItem { Id = "s", X = 2, Y = 10, Content = "{Serie}", FontHeightMm = 3 });
+        }), async (_, _, page) =>
+        {
+            page.ChooseLabel(null);
+            Settle(page);
+            Assert.Single(page.Cards).TextBox!.Text = "SN098";
+            Settle(page);
+            Assert.Equal(["Seite 1 SN098", "Seite 2 SN099", "Seite 3 SN100"], AllLabelsTests.Pages(await PrintAsync(page, Target)));
+        });
+    }
+
     [Fact]
     public void Gruppe_mit_PDF_Drucker_druckt_nicht_alle()
     {

@@ -493,7 +493,7 @@ With *All labels of the file*, *Quantity* and *Copies per label* apply to each l
 
 - **All or nothing before sending:** Plakette checks every label first. If one has an error, nothing is printed and the list names the label.
 - **One job per label:** all labels go to the printer chosen on the page (also those bound to another one), one after another, each in its own size and with its own entry in the print log. If sending fails or you cancel, the message says how many labels were sent (*1 of 3 labels of the file sent. Label 2 “Address”: …*).
-- **Counters:** global counters and counters with *Remember the last value* count on from label to label; ordinary counters start again in every label.
+- **Counters:** global counters and counters with *Remember the last value* count on from label to label; when such a counter asks for its start value, the value you enter is the number of the first label. Ordinary counters start again in every label.
 - **Into files:** a printer of the kind *File* and *Save as ZPL …* put all labels into one file, *Save as PDF …* writes one PDF with all of them. A printer that writes a PDF cannot print all labels, because each would replace the one before; neither can a file printer when the labels have different printer languages.
 - Only for a single label: *Number of pages*, *All (unlimited)*, *Label sets*, *Skipped labels*, *Test print* and *Store in printer*. A label that reads a database is also printed on its own.
 

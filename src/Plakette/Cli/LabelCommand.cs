@@ -745,6 +745,8 @@ internal static class LabelCommand
         var starts = ResolveStarts(document, given, problems);
         // B10/B13: Druckwerte aus einer Datei (.values, .defaults, .plakette-values); --var und --start gehen vor
         if (options.ValuesPath is { } valuesPath) ExportCommand.ApplyValues(document, valuesPath, prompts, starts, variables, given, context, problems);
+        // --etikett alle: ein Startwert ist der Anfang der Folge, gemerkte Zähler zählen in den weiteren Etiketten von dort weiter
+        chain?.Continue(document, Path.GetFullPath(options.LabelPath), starts);
         // B17: Variablen mit serieller Eingabe („beim Druck lesen“), die weder --var noch die Wertedatei angibt, vom Gerät lesen
         DeviceCommand.ReadSerial(document, prompts, context, problems);
         PrinterDefinition? printer = null;
