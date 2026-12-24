@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Plakette.Cli;
 using Plakette.Core.Settings;
 using Plakette.Core.Settings.Policies;
@@ -57,6 +58,20 @@ public sealed partial class DocumentationTests
 
         var table = Section(Read("docs", "installation.md"), "## Windows");
         Assert.All(properties, p => Assert.Contains("| `" + p + "=", table, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Das_MSI_startet_den_Rechner_nie_von_selbst_neu()
+    {
+        // Sonst startet Windows Installer ihn mit /qn sofort neu, sobald eine Datei in Benutzung ist (Exitcode 1641 statt 3010)
+        XNamespace wix = "http://wixtoolset.org/schemas/v4/wxs";
+        var reboot = XDocument.Parse(Read("installer", "Package.wxs")).Descendants(wix + "Property").Single(p => (string?)p.Attribute("Id") == "REBOOT");
+        Assert.Equal("ReallySuppress", (string?)reboot.Attribute("Value"));
+
+        // Der Installationstest der CI: auch die alten MSI ohne die Eigenschaft, und der Restart Manager beendet nicht den Runner
+        var calls = Read(".github", "workflows", "build.yml").Split('\n').Where(l => l.Contains("Start-Bounded msiexec.exe", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, calls.Count);
+        Assert.All(calls, l => Assert.Contains("'/norestart', 'MSIRMSHUTDOWN=2'", l, StringComparison.Ordinal));
     }
 
     [GeneratedRegex("^    ([A-Z]{4,})=", RegexOptions.Multiline)]

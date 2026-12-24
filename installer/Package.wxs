@@ -41,6 +41,9 @@
          hätte neue Bytes bei gleicher Version und bliebe sonst alt stehen. Alles liegt nur in Program Files\Plakette,
          nichts wird mit anderen Programmen geteilt. CI prüft nach jedem Update die Prüfsumme jeder Datei. -->
     <Property Id="REINSTALLMODE" Value="emus" />
+    <!-- Nie ungefragt neu starten: Ist beim stillen Installieren (/qn) eine Datei in Benutzung, startet Windows Installer den
+         Rechner sonst sofort neu (Exitcode 1641). So meldet er 3010 (erfolgreich, Neustart nötig). -->
+    <Property Id="REBOOT" Value="ReallySuppress" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/ict-baden/plakette" />
     <Property Id="ARPHELPLINK" Value="https://github.com/ict-baden/plakette/blob/main/SUPPORT.md" />
     <!-- Kein „Ändern“ in Programme und Features (nur Reparieren und Entfernen; ARPNOMODIFY setzt WixUI_InstallDir):

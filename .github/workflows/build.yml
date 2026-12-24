@@ -526,15 +526,20 @@ jobs:
               Write-Host "::warning::${what}: Plakette läuft noch (PID $($left.Id)) – wird beendet"
               Stop-Process -Id $left.Id -Force -ErrorAction SilentlyContinue
             }
-            # /norestart: verlangt Windows Installer einen Neustart (Dateien in Benutzung), startet er sonst mit /qn den
-            # Runner neu; so kommt 3010/1641 als Fehler. Nur eine Vermutung ist, dass die im Dezember 2026 abgebrochenen
-            # Läufe („runner lost communication“) daher kamen; gemessen ist, dass der ungeteilte Testlauf über 11 GB brauchte.
-            $code = Start-Bounded msiexec.exe @($action, "`"$item`"", '/qn', '/norestart', '/l*v', $log) 600 $what $log
-            if ($code -in 1641, 3010) {
+            # Hält etwas eine Datei offen, startet Windows Installer mit /qn den Runner neu (MSI bis 1.6.0; neuere setzen
+            # REBOOT=ReallySuppress), oder der Restart Manager beendet das Programm, das sie offen hält, hier den Lauf selbst:
+            # /norestart und MSIRMSHUTDOWN=2 verhindern beides. Gemessen ist außerdem, dass der ungeteilte Testlauf über 11 GB
+            # brauchte; auch daran können die im Dezember 2026 abgebrochenen Läufe („runner lost communication“) gelegen haben.
+            $code = Start-Bounded msiexec.exe @($action, "`"$item`"", '/qn', '/norestart', 'MSIRMSHUTDOWN=2', '/l*v', $log) 600 $what $log
+            Confirm-Msi $code $what $log
+          }
+          # 3010 = erfolgreich, Neustart nötig: Ob alle Dateien da bzw. weg sind, prüfen Test-Installed und Remove-All
+          function Confirm-Msi([int] $code, [string] $what, [string] $log) {
+            if ($code -eq 3010) {
               Select-String -Path $log -Pattern 'in use|FilesInUse|RMFilesInUse|reboot' -SimpleMatch:$false | Select-Object -Last 20 | ForEach-Object { Write-Host $_.Line }
-              throw "${what}: Windows Installer verlangt einen Neustart (Exitcode $code)"
+              Write-Host "::warning::${what}: Windows Installer verlangt einen Neustart (3010)"
             }
-            if ($code -ne 0) { Get-Content $log -Tail 40 | Write-Host; throw "${what}: Exitcode $code" }
+            elseif ($code -ne 0) { Get-Content $log -Tail 40 | Write-Host; throw "${what}: Exitcode $code" }
           }
           $classes = 'HKLM:\SOFTWARE\Classes'
           function Remove-All {
@@ -608,8 +613,8 @@ jobs:
 
           # Stille Installation mit Eigenschaften (installer/Package.wxs): Desktop-Verknüpfung, „Öffnen mit“ für ZPL,
           # Sprache als Vorgabe, Versionsabfrage per Richtlinie aus; nach der Deinstallation ist alles wieder weg
-          $code = Start-Bounded msiexec.exe @('/i', "`"$msi`"", '/qn', '/norestart', 'DESKTOPSHORTCUT=1', 'ASSOCIATEZPL=1', 'LANGUAGE=de', 'UPDATECHECK=0', 'AIENABLED=0', '/l*v', 'msi-props.log') 600 'Installation mit Eigenschaften' 'msi-props.log'
-          if ($code -ne 0) { Get-Content msi-props.log -Tail 40 | Write-Host; throw "Installation mit Eigenschaften: Exitcode $code" }
+          $code = Start-Bounded msiexec.exe @('/i', "`"$msi`"", '/qn', '/norestart', 'MSIRMSHUTDOWN=2', 'DESKTOPSHORTCUT=1', 'ASSOCIATEZPL=1', 'LANGUAGE=de', 'UPDATECHECK=0', 'AIENABLED=0', '/l*v', 'msi-props.log') 600 'Installation mit Eigenschaften' 'msi-props.log'
+          Confirm-Msi $code 'Installation mit Eigenschaften' 'msi-props.log'
           if (-not (Test-Path "$env:PUBLIC\Desktop\Plakette.lnk")) { throw 'Eigenschaften: Desktop-Verknüpfung fehlt' }
           if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Plakette Samples.lnk")) { throw 'Eigenschaften: Startmenü-Eintrag der Beispiele fehlt' }
           if (-not (Test-Path "$target\Samples\shipping-label-100x150.plakette")) { throw 'Eigenschaften: Beispiele fehlen im Programmordner' }
