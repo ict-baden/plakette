@@ -939,7 +939,7 @@ public partial class PrintPage : UserControl, IPage
             string json = LabelFile.Serialize(source);
             content = ContentHash(json);
             // Kopie ohne Normalize: genau das Etikett, das der Designer zeigt; B10: Einstellungen nur für diesen Auftrag
-            snapshot = JobPreparation.ApplyOverrides(LabelFile.DeserializeExact(json), settings.Overrides);
+            snapshot = JobPreparation.ApplyOverrides(JobPreparation.Snapshot(source, json), settings.Overrides);
         }
         catch (Exception ex) when (ex is LabelFileException or JsonException or NotSupportedException or ArgumentException)
         {

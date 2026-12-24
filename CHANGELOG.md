@@ -41,6 +41,7 @@ All notable changes to Plakette. The format follows [Keep a Changelog](https://k
 - When the first save of a label failed (file in use, folder without write access), the paths of its databases stayed relative to that folder, and saving it elsewhere afterwards pointed to files that do not exist there. Now a failed save changes nothing in the open label; after a failed *Save as* the undo steps and the selection stay, too.
 - **The AI tool `live_screenshot` left out the selection frame, the handles and the object names** on the work surface and showed an empty blue box instead, when the picture was smaller than the window (longest edge above 1,568 pixels). The designer picture in the README had the same error. The window itself was always drawn correctly.
 - The CUPS notes said to create a raw queue with `lpadmin -m raw`; macOS refuses that (*Raw queues are no longer supported on macOS*). The documentation now describes the way that works.
+- **Labels with a picture next to the label file could not be printed from the page *Print***: the preview was right, but *Print* and *Save as ZPL …* ended with *The image path “…” is relative, but the label has not been saved yet*. The same happened with `print` and `convert` when they used `--label` with a file of several labels or settings for this job only (`--darkness`, `--speed` …), in the print station with the open label, and when a form stores a label together with its fonts. Embedded pictures and full paths were not affected.
 
 ### Security
 

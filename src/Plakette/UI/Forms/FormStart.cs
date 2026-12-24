@@ -55,6 +55,7 @@ internal static class FormStart
             return null;
         }
         var copy = LabelFile.Deserialize(LabelFile.Serialize(state.Document));
+        Core.Rendering.Images.LabelImages.SetBaseDirectory(copy, Core.Rendering.Images.LabelImages.BaseDirectory(state.Document));
         var station = BuiltInForms.CreatePrintStation(copy, folder.Length > 0 ? folder : null);
         return await FormRunnerWindow.OpenAsync(owner, state, copy, state.DocumentPath, station.Id, presets, debug: false);
     }

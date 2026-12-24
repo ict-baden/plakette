@@ -191,6 +191,13 @@ public sealed class FormActionTests
         await session.Run(Open(A(FormActionTypes.StoreLabel, ("storedName", "A"), ("storeFonts", "true"))));
         Assert.Single(host.Messages);
 
+        // Die Kopie für die mitgespeicherten Schriften kennt den Ordner der Datei weiter (Bild mit relativem Pfad)
+        var pictures = folder.File("bilder.plakette");
+        Printing.LabelPictureFolderTests.WithPictures(folder);
+        await session.Run(A(FormActionTypes.OpenLabel, [("label", pictures)], A(FormActionTypes.StoreLabel, ("storedName", "B"), ("storeFonts", "true"))));
+        Assert.Single(host.Messages);
+        Assert.Contains("^GF", printing.Text(), StringComparison.Ordinal);
+
         var (blocked, blockedHost, _) = Session(services: s => s with { StoreAllowed = false });
         await blocked.Run(Open(A(FormActionTypes.StoreLabel, ("storedName", "A"))));
         Assert.Single(blockedHost.Messages);

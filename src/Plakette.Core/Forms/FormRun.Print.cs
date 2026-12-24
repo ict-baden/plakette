@@ -687,6 +687,7 @@ internal sealed partial class FormRun
         {
             // Geladene Schriften mitspeichern (B10 RecallSettings.StoreFonts) – auf einer Kopie, das Etikett bleibt unverändert
             document = LabelFile.Deserialize(LabelFile.Serialize(document));
+            Rendering.Images.LabelImages.SetBaseDirectory(document, Rendering.Images.LabelImages.BaseDirectory(opened.Document));
             document.Setup.Print ??= new PrintOptions();
             document.Setup.Print.Recall ??= new RecallSettings();
             document.Setup.Print.Recall.StoreFonts = true;

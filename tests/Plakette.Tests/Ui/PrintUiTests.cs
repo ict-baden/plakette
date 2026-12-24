@@ -71,6 +71,21 @@ public sealed class PrintUiTests
         });
     }
 
+    [Fact]
+    public void Bild_neben_der_gespeicherten_Datei_wird_gedruckt()
+    {
+        using var dir = new TempFolder();
+        Printing.LabelPictureFolderTests.WithPictures(dir);
+        WithPrintPage(new LabelDocument(), dir.File("aus.zpl"), async (state, window, page) =>
+        {
+            Assert.True(state.OpenFile(dir.File("bilder.plakette")));
+            Settle(page);
+            Assert.False(page.HasErrors);
+            await page.PrintAsync();
+            Assert.Contains("^GF", File.ReadAllText(dir.File("aus.zpl")), StringComparison.Ordinal);
+        });
+    }
+
     /// <summary>Tippt <paramref name="text"/> in das Textfeld eines Zahlenfelds und bestätigt mit der Eingabetaste.</summary>
     private static void TypeInto(NumericUpDown box, string text)
     {

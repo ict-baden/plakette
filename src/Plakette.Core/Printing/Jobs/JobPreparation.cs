@@ -7,6 +7,7 @@ using System.Xml.Linq;
 using Plakette.Core.Data;
 using Plakette.Core.Format;
 using Plakette.Core.Model;
+using Plakette.Core.Rendering.Images;
 using Plakette.Core.Resources;
 using Plakette.Core.Zpl;
 
@@ -130,7 +131,7 @@ public static class JobPreparation
         ArgumentNullException.ThrowIfNull(document);
         bool ignore = document.Setup.Printer?.IgnoreStoredSettings == true;
         if (!ignore && (overrides is null || overrides.IsEmpty)) return document;
-        var copy = LabelFile.DeserializeExact(LabelFile.Serialize(document));
+        var copy = Snapshot(document, LabelFile.Serialize(document));
         var setup = copy.Setup;
         if (ignore)
         {
@@ -144,6 +145,19 @@ public static class JobPreparation
         return copy;
     }
 
+    /// <summary>
+    /// Die Kopie des Etiketts für den Auftrag (ohne Normalisieren) aus seinem gespeicherten Stand <paramref name="serialized"/>; sie
+    /// kennt den Ordner der Datei weiter, sonst fänden sich Bilder mit relativem Pfad nicht.
+    /// </summary>
+    /// <exception cref="LabelFileException">Der Stand ist nicht lesbar.</exception>
+    public static LabelDocument Snapshot(LabelDocument document, string serialized)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        var copy = LabelFile.DeserializeExact(serialized);
+        LabelImages.SetBaseDirectory(copy, LabelImages.BaseDirectory(document));
+        return copy;
+    }
+
     /// <summary>Ein Etikett der Datei als eigenes Dokument (für den Druck eines anderen als des ersten Etiketts).</summary>
     /// <exception cref="ArgumentOutOfRangeException">Kein Etikett mit diesem Index.</exception>
     public static LabelDocument ForLabel(LabelDocument document, int index)
@@ -153,13 +167,15 @@ public static class JobPreparation
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Math.Max(1, labels.Count));
         if (index == 0 && labels.Count <= 1) return document;
-        return new LabelDocument
+        var single = new LabelDocument
         {
             Labels = [labels[index]],
             Assets = document.Assets,
             SolutionVariables = document.SolutionVariables,
             Forms = document.Forms,
         };
+        LabelImages.SetBaseDirectory(single, LabelImages.BaseDirectory(document));
+        return single;
     }
 
     /// <summary>Verwendet das Dokument eigene Druckerbefehle (vor/nach dem Etikett, je Feld, je Variable)?</summary>

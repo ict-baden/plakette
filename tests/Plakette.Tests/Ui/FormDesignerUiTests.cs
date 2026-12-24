@@ -373,6 +373,19 @@ public sealed class FormDesignerUiTests
             {
                 window?.Close();
             }
+
+            // Ohne Vorlagenordner druckt die Station das offene Etikett: Bilder neben der Datei gehören dazu
+            state.UpdateSettings(s => s with { PrintStationFolder = "" });
+            Assert.True(state.OpenFile(folder.File("freigegeben.plakette")));
+            var own = await FormStart.OpenStationAsync(null, state);
+            try
+            {
+                Assert.Equal(folder.Path, Core.Rendering.Images.LabelImages.BaseDirectory(own!.View.Session!.Document));
+            }
+            finally
+            {
+                own?.Close();
+            }
         });
     }
 }
