@@ -129,9 +129,9 @@
     <PackageReference Include="Svg.Skia" Version="5.1.1" />
     <PackageReference Include="BitMiracle.LibTiff.NET" Version="2.4.660" />
     <PackageReference Include="CoreJ2K" Version="2.4.3.116" />
-    <PackageReference Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
-    <PackageReference Include="bblanchon.PDFium.Linux" Version="162.0.8230" />
-    <PackageReference Include="bblanchon.PDFium.macOS" Version="162.0.8230" />
+    <PackageReference Include="bblanchon.PDFium.Win32" Version="162.0.8244" />
+    <PackageReference Include="bblanchon.PDFium.Linux" Version="162.0.8244" />
+    <PackageReference Include="bblanchon.PDFium.macOS" Version="162.0.8244" />
   </ItemGroup>
 
   <!-- B9 Datenbanken: nur Treiber mit freizügiger Lizenz (THIRD-PARTY-NOTICES.txt). Excel ohne Office, ODBC unter allen
