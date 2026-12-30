@@ -43,7 +43,7 @@
     <PackageReference Include="Microsoft.Data.SqlClient.SNI.runtime" Version="7.1.2" ExcludeAssets="all" />
     <!-- C9 (Spezifikation 0.3 E8): MCP-Server „Plakette.exe mcp“ – nur das Kernpaket (Apache-2.0), ohne Hosting und DI;
          Version fest, Anheben nur nach erneutem Test beider Protokollgenerationen -->
-    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.1" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
   </ItemGroup>
 
   <ItemGroup>
